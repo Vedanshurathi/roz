@@ -4,4 +4,10 @@
     <color name="rb_green_dark">#FF14682C</color>
     <color name="rb_navy">#FF101B30</color>
     <color name="rb_white">#FFFFFFFF</color>
+    <!-- light / dark pairs (values-night has the dark ones) -->
+    <color name="rb_page">#FFFFFFFF</color>
+    <color name="rb_soft">#FFFCF8F0</color>
+    <color name="rb_text">#FF16150F</color>
+    <color name="rb_text2">#FF5B564C</color>
+    <color name="rb_brand2">#FF101B30</color>
 </resources>

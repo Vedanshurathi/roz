@@ -242,6 +242,27 @@ final class WebBridge {
         PollWorker.enable(act, on);
     }
 
+    // ---------------------------------------------------------------- theme + rating
+    /** "system" | "light" | "dark" */
+    @JavascriptInterface
+    public String getTheme() { return act.themeMode(); }
+
+    @JavascriptInterface
+    public boolean isDark() { return act.isDark(); }
+
+    @JavascriptInterface
+    public void setTheme(final String mode) {
+        if (!trusted()) return;
+        act.runOnUiThread(() -> act.setThemeMode(mode));
+    }
+
+    /** fromTap = the "Rate RozBazaar" row (opens the Play Store page); false = Google's popup after a happy order */
+    @JavascriptInterface
+    public void rateApp(final boolean fromTap) {
+        if (!trusted()) return;
+        act.runOnUiThread(() -> act.rateApp(fromTap));
+    }
+
     // ---------------------------------------------------------------- sharing
     @JavascriptInterface
     public boolean share(String title, String text, String filesJson) {

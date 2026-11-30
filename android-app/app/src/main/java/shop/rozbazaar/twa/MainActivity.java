@@ -109,6 +109,55 @@ public class MainActivity extends ComponentActivity {
 
     // ------------------------------------------------------------------ lifecycle
 
+    /** Theme chosen in My account: "system" (follow the phone), "light" or "dark". */
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        String t = base.getSharedPreferences("rb_app", MODE_PRIVATE).getString("theme", "system");
+        if (!"system".equals(t)) {
+            android.content.res.Configuration c = new android.content.res.Configuration();
+            int ui = base.getResources().getConfiguration().uiMode & ~android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+            c.uiMode = ui | ("dark".equals(t) ? android.content.res.Configuration.UI_MODE_NIGHT_YES
+                                              : android.content.res.Configuration.UI_MODE_NIGHT_NO);
+            applyOverrideConfiguration(c);
+        }
+    }
+
+    String themeMode() { return getSharedPreferences("rb_app", MODE_PRIVATE).getString("theme", "system"); }
+
+    void setThemeMode(String mode) {
+        if (!"light".equals(mode) && !"dark".equals(mode)) mode = "system";
+        if (mode.equals(themeMode())) return;
+        getSharedPreferences("rb_app", MODE_PRIVATE).edit().putString("theme", mode).apply();
+        recreate();   // the page reloads in the new theme (saved state brings back the same page)
+    }
+
+    boolean isDark() {
+        return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Google Play's own rating popup (Google decides if it shows). Falls back to the Play Store page when asked by a tap. */
+    void rateApp(boolean fromTap) {
+        if (fromTap) { openStorePage(); return; }
+        try {
+            com.google.android.play.core.review.ReviewManager rm =
+                    com.google.android.play.core.review.ReviewManagerFactory.create(this);
+            rm.requestReviewFlow().addOnCompleteListener(task -> {
+                if (task.isSuccessful()) rm.launchReviewFlow(this, task.getResult());
+            });
+        } catch (Exception ignored) {}
+    }
+
+    void openStorePage() {
+        Uri market = Uri.parse("market://details?id=" + getPackageName());
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, market).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (ActivityNotFoundException e) {
+            openOutside(Uri.parse("https://play.google.com/store/apps/details?id=" + getPackageName()));
+        }
+    }
+
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -172,13 +221,13 @@ public class MainActivity extends ComponentActivity {
 
     private void buildViews() {
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.WHITE);
+        root.setBackgroundColor(getColor(R.color.rb_page));
 
         FrameLayout content = new FrameLayout(this);
         swipe = new SwipeRefreshLayout(this);
         swipe.setColorSchemeColors(GREEN, 0xFFF2760D);
         web = new WebView(this);
-        web.setBackgroundColor(Color.WHITE);
+        web.setBackgroundColor(getColor(R.color.rb_page));
         swipe.addView(web, new ViewGroup.LayoutParams(-1, -1));
         swipe.setOnChildScrollUpCallback((parent, child) -> !pullAllowed || web.getScrollY() > 0);
         swipe.setOnRefreshListener(() -> {
@@ -258,7 +307,7 @@ public class MainActivity extends ComponentActivity {
         LinearLayout o = new LinearLayout(this);
         o.setOrientation(LinearLayout.VERTICAL);
         o.setGravity(Gravity.CENTER);
-        o.setBackgroundColor(0xFFFCF8F0);
+        o.setBackgroundColor(getColor(R.color.rb_soft));
         o.setPadding(dp(32), dp(32), dp(32), dp(32));
         o.setClickable(true);
         ImageView logo = new ImageView(this);
@@ -267,7 +316,7 @@ public class MainActivity extends ComponentActivity {
         o.addView(logo, new LinearLayout.LayoutParams(dp(96), dp(96)));
         TextView h = new TextView(this);
         h.setText("इंटरनेट नहीं मिल रहा\nNo internet connection");
-        h.setTextColor(0xFF16150F);
+        h.setTextColor(getColor(R.color.rb_text));
         h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         h.setTypeface(Typeface.DEFAULT_BOLD);
         h.setGravity(Gravity.CENTER);
@@ -275,7 +324,7 @@ public class MainActivity extends ComponentActivity {
         hp.topMargin = dp(20);
         o.addView(h, hp);
         offlineMsg = new TextView(this);
-        offlineMsg.setTextColor(MUTED);
+        offlineMsg.setTextColor(getColor(R.color.rb_text2));
         offlineMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         offlineMsg.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-2, -2);
@@ -353,6 +402,9 @@ public class MainActivity extends ComponentActivity {
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setTextZoom(100);
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            androidx.webkit.WebSettingsCompat.setAlgorithmicDarkeningAllowed(s, true);
+        }
         s.setUserAgentString(s.getUserAgentString() + " RozBazaarApp/" + BuildConfigInfo.VERSION);
 
         CookieManager cm = CookieManager.getInstance();

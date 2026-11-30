@@ -82,7 +82,12 @@ docs/              business context
   pitch-deck/        the pitch deck: deck.src.html → `npm run build` → RozBazaar_Pitch_Deck.pdf (see its README)
 android-app/       Play Store app (21 Nov 2026): plain Android WebView of rozbazaar.shop/?source=pwa. NEW Play app (Vedanshu,
                    21 Nov: old shop.rozbazaar.twa kept failing the 14-day test) = package shop.rozbazaar.app, Play name
-                   "RozBazaar: Sabzi Mandi at Home", versionCode 3 = 1.1.0 (never change the package now). No TWA code.
+                   "RozBazaar: Sabzi Mandi at Home", versionCode 4 = 1.2.0 (never change the package now). No TWA code.
+                   1.2.0 (closed-test feedback): Play in-app review (RBApp.rate; My account "Rate RozBazaar" row opens the
+                   store page, 4–5★ order rating asks Google's popup ≤ once/60 days), dark mode = WebView algorithmic
+                   darkening with a DayNight theme (values-night) + My account → Theme (Follow phone / Light / Dark, app only,
+                   RBApp.setTheme → attachBaseContext override → recreate); html.appdark re-colours the logo. Site: 3-card
+                   first-time guide #welcomeSheet (once, Skip, rb_welcome) — Vedanshu OK'd it 30 Nov after the tester report.
                    Notifications (25 Nov): WebView has no Web Push → rb-bridge.js gives the page a Notification stand-in
                    (POST_NOTIFICATIONS question) + window.RBApp; the page registers a per-phone secret with
                    customer_app_device_register, PollWorker (WorkManager, ~15 min) calls app_device_poll and shows

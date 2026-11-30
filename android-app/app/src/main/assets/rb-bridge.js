@@ -106,7 +106,13 @@
       def(window, 'RBApp', {
         push: true,
         token: function () { return String(N.pushToken()); },
-        pushEnable: function (on) { N.pushEnable(!!on); }
+        pushEnable: function (on) { N.pushEnable(!!on); },
+        /* theme: 'system' (follow the phone) | 'light' | 'dark' — the app darkens the page itself */
+        theme: function () { return N.getTheme ? String(N.getTheme()) : 'system'; },
+        setTheme: function (m) { if (N.setTheme) N.setTheme(String(m)); },
+        dark: function () { return N.isDark ? !!N.isDark() : false; },
+        /* rate: fromTap=true opens the Play Store page; false asks Google's in-app rating popup */
+        rate: function (fromTap) { if (N.rateApp) N.rateApp(!!fromTap); }
       });
     }
   } catch (e) {}
