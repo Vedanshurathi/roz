@@ -96,12 +96,12 @@ if MODE == 'base':
         if o:
             m = mat(n + 'Blue', (0.06, 0.16, 0.5), 0.8); o.data.materials.clear(); o.data.materials.append(m)
     # jhoola pivot (swing)
-    piv = bpy.data.objects.new('JhoolaPivot', None); sc.collection.objects.link(piv); piv.location = (15.6, 20.3, 3.65)
+    piv = bpy.data.objects.new('JhoolaPivot', None); sc.collection.objects.link(piv); piv.location = (15.6, 20.3, 3.65); bpy.context.view_layer.update()
     for n in ('JhoolaSeat', 'JhoolaCushion', 'JhoolaChains'):
         o = bpy.data.objects.get(n)
         if o: mw = o.matrix_world.copy(); o.parent = piv; o.matrix_world = mw
     # front door hinge
-    hin = bpy.data.objects.new('DoorHinge', None); sc.collection.objects.link(hin); hin.location = (4.6, 9.03, 0)
+    hin = bpy.data.objects.new('DoorHinge', None); sc.collection.objects.link(hin); hin.location = (4.6, 9.03, 0); bpy.context.view_layer.update()
     for n in ('EntryDoor', 'EntryDoorPull'):
         o = bpy.data.objects.get(n)
         if o: mw = o.matrix_world.copy(); o.parent = hin; o.matrix_world = mw
