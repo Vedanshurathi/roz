@@ -956,6 +956,44 @@ finance dashboard. Everything above verified end-to-end in the browser.
 - Admin: cancel booking (`admin_cancel_booking`, notifies both sides), full product edit
 - Customer phone login, multi-vendor price picker, vendor category auto-detect
 
+## 6b. Play Store + launch status (keep this up to date — last updated 3 Dec 2026)
+
+**App:** `shop.rozbazaar.app`, Play name "RozBazaar: Sabzi Mandi at Home", category Shopping, India only, target age 18+,
+free, no ads (advertising ID = No), content rating "All other app types" (shares location = Yes). Privacy URL
+https://rozbazaar.shop/privacy.html, delete-account URL https://rozbazaar.shop/privacy.html#delete. Reviewer login (Play
+"Sign-in details"): phone 9999900001, no password/OTP. Store listing text, icon, feature graphic, 6 screenshots and the
+honest production-access answers: `android-app/store-listing/` (`listing-text.txt`, `production-answers.txt`).
+
+**Releases (closed testing, Alpha):** 2 = 1.0.1 (first), 3 = 1.1.0 (notifications, fast location, area names),
+4 = 1.2.0 (first-time guide, dark mode, Rate RozBazaar). The old app `shop.rozbazaar.twa` (PWABuilder TWA) is abandoned.
+
+**Testing:** paid Testers Community plan (15 testers, from ~25 Nov 2026; app page testerscommunity.com/app-details/RY90OlcIIBZBGIDa1TXV).
+Their advice: 3+ releases during the 14 days, then "Apply for production" with 250–300-character answers (ours are in
+`production-answers.txt` — they only claim changes that are really in the app). Their feedback report (30 Nov): no bugs;
+asked for onboarding, system theme, rate button → all done in 1.2.0.
+
+**Signing — read before building:** the original `signing.keystore` (67:8E…07:E0) was LOST on 30 Nov. A new upload key was
+made: `rozbazaar-upload.keystore`, alias `rozbazaar-upload`, SHA-256 87:AD:D4:95…2E:BB:57 (SHA-1 61:3D:80:5B…F9:F6:E9:08);
+Play approved the upload-key reset (valid from 2 Dec 2026 22:41). Vedanshu keeps the keystore + `signing-key-info.txt`
+(password) — NEVER in the repo, never print the password. **This cloud workspace is wiped between sessions** (the Android SDK,
+the scratchpad and uploaded files all disappear): before any build, ask Vedanshu to upload both key files again, then follow
+"Rebuild after a workspace reset" in `android-app/README.md`. An AAB signed with any other key is refused by Play.
+
+**Website deploy status:** on 30 Nov the live rozbazaar.shop was still the **1 Nov** `index.html` — the 2 Nov, 25 Nov and 30 Nov
+customer-site changes, the new `privacy.html` (#delete, microphone) and `og-customer-v3.jpg` were NOT uploaded yet. Check with
+`curl -s https://rozbazaar.shop/ | cmp - customer/index.html` before assuming a change is live. DB migration
+`20261125a_app_notifications.sql` IS applied (checked 30 Nov via the public API).
+
+**Network hosts allowed for this cloud environment (Default):** dl.google.com, dl-ssl.google.com (Android SDK),
+rozbazaar.shop, www.testerscommunity.com, srvpfyjmwaruebbkqkdj.supabase.co. Not reachable: cdn.jsdelivr.net (use
+`npm pack` to check SRI), vendor./admin./employ.rozbazaar.shop. No Supabase SQL tool here — DB changes go to Vedanshu as a
+migration file to run in the Supabase SQL editor.
+
+**Capacity on free plans:** about 1,500–2,000 regular customers/month, ~200 at once (Supabase free = 5 GB egress/month;
+each app install's background check ≈ 1.4 MB/month). Upgrade to Supabase Pro ($25) beyond that.
+
+**Company text:** `docs/company-description.md` (300-word description + 2-line Shark-style pitches).
+
 ## 7. Open items / backlog
 
 1. **Admin redesign of remaining tabs** — Vendors, Products, Customers, Areas,
