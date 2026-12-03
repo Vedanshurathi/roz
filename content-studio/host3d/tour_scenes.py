@@ -12,7 +12,7 @@ FF = 3.9                    # first-floor level
 HOUSE_LIGHTS = ['Living*', 'Chandelier*', 'Lounge*', 'Island*', 'Dining*', 'Bed*', 'Closet*', 'Studio*', 'Bridge*', 'Stair*', 'Foyer*',
                 'Pool*', 'Deck*', 'Lantern*', 'Bollard*', 'FrontUp*', 'TreeUp*', 'GatePost*', 'Porch*', 'NameWash', 'Cabana*', 'Nook*',
                 'Kitchen*', 'Guest*', 'Pooja*', 'Library*', 'Bath*', 'FF*', 'GF*', 'Entry*']
-HOUSE_EMIT = ['StudioSlatLED', 'WardrobeWLED', 'WardrobeELED', 'LibraryLED', 'StudioDeskLED', 'NeonSign', 'StudioShelfLED*', 'ClosetSpots',
+HOUSE_EMIT = ['StudioSlatLED', 'WardrobeWLED', 'WardrobeELED', 'LibraryLED', 'StudioDeskLED', 'StudioNeon', 'StudioShelfLED*', 'ClosetSpots',
               'BedSpots', 'BedCove', 'StudioSpots', 'LoungeSpots', 'FFSpotsW', 'PorchSpots', 'PoojaSunGlow', 'FoyerMirrorGlow']
 
 
@@ -171,14 +171,14 @@ def build(name, w, C, OB):
     elif name == 'studio':
         k1, te = walk(0.05, [(9.9, 12.45, FF), (10.3, 11.2, FF)], f1=(10, 8.4)); tap = w(4) + 0.1; cut = w(6) - 0.15; dur = end + 1.6
         seat = (10.0, 10.95, 4.42)
-        S = dict(root=k1, sit=[dict(t0=cut, t1=dur + 1, seat=seat, face=(10.0, 5.0))], lens=20, shake=0.8, cuts=[cut], hide=['StudioDoor'],
+        S = dict(root=k1, sit=[dict(t0=cut, t1=dur + 1, seat=seat, face=(10.0, 5.0))], lens=20, shake=0.8, cuts=[cut], hide=['StudioDoor', 'NeonSign'],
                  cam=[dict(t=0, pos=(9.9, 13.35, FF + 1.6), tgt=(10.1, 9.5, FF + 1.45)), dict(t=tap - 0.2, pos=(9.9, 13.25, FF + 1.6), tgt=(10.1, 9.5, FF + 1.5)),
                       dict(t=tap + 0.6, pos=(9.9, 13.15, FF + 1.62), tgt=(10.0, 8.6, FF + 1.9)), dict(t=cut - 0.01, pos=(9.9, 13.1, FF + 1.62), tgt=(10.0, 8.6, FF + 1.9)),
                       dict(t=cut, pos=(11.8, 9.05, FF + 1.35), tgt='avir', lens=24), dict(t=dur, pos=(11.7, 9.15, FF + 1.35), tgt='avir', lens=24)],
                  acts=[dict(kind='phone', t0=0.5, t1=tap + 0.7, taps=[tap]), dict(kind='wave', t0=w(8) - 0.2, t1=w(11) + 0.3),
                        dict(kind='point', side='Left', at=(11.7, 9.1, FF + 1.2), t0=w(12), t1=dur + 1)],
                  ev=[('phonetap', [tap]), ('light', ['StudioKey', 'StudioFill', 'StudioSlatGraze', 'StudioLampL', 'StudioNeonL'], tap + 0.15, 0.5, 0.04, 1.0),
-                     ('emit', ['NeonSign', 'StudioSlatLED', 'StudioShelfLED*', 'StudioDeskLED', 'StudioMonitorScreen', 'StudioSpots'], tap + 0.1, 0.35, 0.02, 1.0, 0.05, (10, 8.5, 6))],
+                     ('emit', ['StudioNeon', 'StudioSlatLED', 'StudioShelfLED*', 'StudioDeskLED', 'StudioMonitorScreen', 'StudioSpots'], tap + 0.1, 0.35, 0.02, 1.0, 0.05, (10, 8.5, 6))],
                  face=dict(smile=[(tap + 0.3, dur)]))
         S['marks'] = [(tap, 'tap', ''), (tap + 0.15, 'chime', '🎬 Studio ON'), (cut, 'whoosh', '')]
     elif name == 'bedroom':
