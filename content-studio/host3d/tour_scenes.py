@@ -127,7 +127,7 @@ def build(name, w, C, OB):
         k1, te = walk(0.1, [(14.35, 14.4), (14.35, 16.8)]); dur = end + 0.9
         S = dict(root=k1, lens=22, shake=0.9,
                  cam=[dict(t=0, pos=(16.8, 18.55, 1.6), tgt='avir'), dict(t=dur, pos=(16.6, 18.5, 1.6), tgt='avir')],
-                 acts=[dict(kind='present', side='Right', t0=w(1) - 0.2, t1=w(4) + 0.4),
+                 acts=[dict(kind='point', side='Right', at=(15.6, 16.2, 0.8), t0=w(1) - 0.2, t1=w(4) + 0.4),
                        dict(kind='reach', side='Right', at=(15.15, 16.7, 0.8), t0=w(10) - 0.4, t1=w(11) + 0.6, taps=[w(10) + 0.1], bend=10)],
                  look=[(w(10) - 0.3, w(10) + 0.4, (15.2, 16.7, 0.8))], face=dict(smile=[(w(5), dur)]))
     elif name == 'kitchen':
