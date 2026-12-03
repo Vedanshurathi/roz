@@ -195,7 +195,8 @@ def build(name, w, C, OB):
     elif name == 'good_night':
         P = (17.5, 20.1, FF); tap = w(6) + 0.1; dur = end + 4.6
         S = dict(root=[(0, P, 'cam')], lens=24, shake=0.35, lag=0.3,
-                 cam=[dict(t=0, pos=(17.2, 23.6, FF + 1.15), tgt='avir'), dict(t=tap + 0.3, pos=(17.1, 24.4, FF + 1.4), tgt='avir'),
+                 fill=[((17.3, 22.6, FF + 2.2), 260, (17.5, 20.1, FF + 1.5))],
+                 cam=[dict(t=0, pos=(17.2, 23.4, FF + 1.6), tgt=('avir', -0.25)), dict(t=tap + 0.3, pos=(17.1, 24.2, FF + 1.8), tgt=('avir', -0.3)),
                       dict(t=dur, pos=(13.5, 46.0, 17.0), tgt=(13.0, 14.0, 2.5), lens=22)],
                  acts=[dict(kind='phone', t0=w(3), t1=tap + 1.0, taps=[tap]), dict(kind='wave', t0=tap + 1.4, t1=dur + 1)],
                  ev=[('phonetap', [tap]), ('world', 0, 1, 0.3, 0.3), ('light', HOUSE_LIGHTS, tap + 0.2, 0.45, 0.04, 1.0, 0.07, (17.5, 20, 4.5)),
@@ -205,7 +206,8 @@ def build(name, w, C, OB):
     elif name == 'ending':
         P = (17.5, 20.1, FF); dur = end + 1.2
         S = dict(root=[(0, P, 'cam')], lens=24, shake=0.35, lag=0.3,
-                 cam=[dict(t=0, pos=(17.3, 23.3, FF + 1.15), tgt='avir'), dict(t=dur, pos=(17.45, 22.5, FF + 1.1), tgt='avir')],
+                 fill=[((17.3, 22.6, FF + 2.2), 260, (17.5, 20.1, FF + 1.5))],
+                 cam=[dict(t=0, pos=(17.3, 23.2, FF + 1.6), tgt=('avir', -0.25)), dict(t=dur, pos=(17.45, 22.5, FF + 1.55), tgt=('avir', -0.25))],
                  acts=[dict(kind='present', side='Left', t0=w(0) - 0.1, t1=w(2) + 0.3), dict(kind='point', side='Right', at=(17.3, 23.3, FF + 1.1), t0=w(9) - 0.1, t1=w(10) + 0.5),
                        dict(kind='present', side='Right', t0=w(13), t1=w(19) + 0.2), dict(kind='point', side='Right', at=(17.3, 23.3, FF + 0.9), t0=w(20) - 0.1, t1=w(21) + 0.5),
                        dict(kind='point', side='Left', at=(19.5, 5.0, 1.0), t0=w(27), t1=w(30) + 0.3), dict(kind='wave', t0=w(30) + 0.4, t1=dur + 1)],

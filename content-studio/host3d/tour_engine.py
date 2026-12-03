@@ -568,6 +568,10 @@ def pose_frame(f):
     cd.keyframe_insert('lens', frame=f); cd.dof.keyframe_insert('focus_distance', frame=f)
     events(t, f)
 
+for i_, (fp, fe, ft) in enumerate(SPEC.get('fill', [])):       # soft key light on Avir: (pos, watts, aim point)
+    ld = bpy.data.lights.new(f'AvirFill{i_}', 'AREA'); ld.energy = fe; ld.size = 1.2; ld.color = (1.0, 0.92, 0.85)
+    lo = bpy.data.objects.new(f'AvirFill{i_}', ld); sc.collection.objects.link(lo); lo.location = fp
+    lo.rotation_euler = (Vector(ft) - Vector(fp)).to_track_quat('-Z', 'Y').to_euler()
 for n in SPEC.get('hide', []):
     for o in resolve([n]): o.hide_render = True
 sc.frame_start = 0; sc.frame_end = NF - 1
