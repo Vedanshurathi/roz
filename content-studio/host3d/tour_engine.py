@@ -539,8 +539,9 @@ def pose_frame(f):
                 if ac['obj'] not in HOLDS:
                     HOLDS[ac['obj']] = hw.inverted() @ o.matrix_world
                 mw = hw @ HOLDS[ac['obj']]
-                if ac.get('upright'):
-                    mw = Matrix.Translation(mw.translation) @ Matrix.Diagonal((*o.matrix_world.to_scale(), 1))
+                if ac.get('upright'):       # cup-like: sits in the palm, stays level
+                    yv = hw.col[1].xyz.normalized(); p_ = hw.translation + yv * 0.07 + Vector((0, 0, -0.03))
+                    mw = Matrix.Translation(p_) @ Matrix.Diagonal((*o.matrix_world.to_scale(), 1))
                 o.matrix_world = mw
             o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f); o.keyframe_insert('scale', frame=f)
             if t < ac['tg'] and ac.get('_grab_arm') is None and t + 1 / FPS >= ac['tg']:
