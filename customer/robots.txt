@@ -1,4 +1,4 @@
-# rozbazaar.shop — the customer website. Everything public may be crawled.
+# rozbazaar.shop - the customer website. Everything public may be crawled.
 User-agent: *
 Allow: /
 Disallow: /app/
