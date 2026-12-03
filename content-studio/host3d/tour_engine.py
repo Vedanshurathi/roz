@@ -202,7 +202,7 @@ if line and opt('--voice', ''):
 json.dump({'name': NAME, 'dur': TOT, 'lead': LEAD, 'frames': NF, 'words': WORDS, 'marks': SPEC.get('marks', []), 'cuts': SPEC.get('cuts', [])}, open(SD / 'meta.json', 'w'), ensure_ascii=False, indent=1)
 
 # ---------------- root track: waypoints -> walk runs
-KEYS = [(k[0], Vector((k[1][0], k[1][1], k[1][2] if len(k[1]) > 2 else 0.0)), k[2]) for k in SPEC['root']]
+KEYS = sorted([(k[0], Vector((k[1][0], k[1][1], k[1][2] if len(k[1]) > 2 else 0.0)), k[2]) for k in SPEC['root']], key=lambda k: k[0])
 RUNS = []     # (t0, t1, pts, cum, D, face_start, face_end)
 i = 0
 while i < len(KEYS) - 1:

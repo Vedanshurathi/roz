@@ -92,11 +92,11 @@ def build(name, w, C, OB):
         S['marks'] = [(tap, 'tap', '🔓 Unlocked'), (tap + 0.6, 'whoosh', '')]
     elif name == 'foyer':
         k1, te = walk(0.1, [(5.3, 10.0), (4.0, 11.5)], f1=(2.9, 11.5)); dur = end + 1.0
-        k2, te2 = walk(w(11), [(4.0, 11.5), (4.9, 13.2)], f0='cam', f1=(3.9, 16.5))
-        S = dict(root=k1 + [(te + 1.2, (4.0, 11.5), (2.9, 11.5)), (w(6), (4.0, 11.5), 'cam')] + k2 + [(dur - 0.6, (4.9, 13.2), (3.9, 16.5)), (dur, (4.9, 13.2), 'cam')],
+        k2, te2 = walk(max(w(11), te + 1.9), [(4.0, 11.5), (4.9, 13.2)], f0='cam', f1=(3.9, 16.5))
+        S = dict(root=k1 + [(te + 1.15, (4.0, 11.5), (2.9, 11.5)), (te + 1.7, (4.0, 11.5), 'cam')] + k2 + [(dur - 0.6, (4.9, 13.2), (3.9, 16.5)), (dur, (4.9, 13.2), 'cam')],
                  lens=22, shake=0.8,
                  cam=[dict(t=0, pos=(6.4, 12.9, 1.6), tgt='avir'), dict(t=w(11), pos=(6.4, 12.6, 1.6), tgt='avir'), dict(t=dur, pos=(6.3, 11.9, 1.62), tgt=('avir', 0.1))],
-                 acts=[dict(kind='namaste', side='Both', t0=te, t1=te + 1.25), dict(kind='point', side='Left', at=(3.9, 16.5, 2.5), t0=w(13) - 0.1, t1=w(14) + 0.6),
+                 acts=[dict(kind='namaste', side='Both', t0=te, t1=te + 1.1), dict(kind='point', side='Left', at=(3.9, 16.5, 2.5), t0=w(13) - 0.1, t1=w(14) + 0.6),
                        dict(kind='point', side='Left', at=(3.9, 17.5, 5.0), t0=w(15), t1=w(17) + 0.4)],
                  look=[(te - 0.3, te + 1.2, (3.1, 11.5, 2.0)), (w(13), w(17), (3.9, 16.5, 3.0))], face=dict(smile=[(w(6), dur)]))
     elif name == 'living':
