@@ -73,6 +73,7 @@ def build(name, w, C, OB):
         scr = C('SUV4x4Screen') if 'SUV4x4Screen' in OB else (21.0, 4.7, 1.25)
         pas = C('SUV4x4SeatPBase') if 'SUV4x4SeatPBase' in OB else (21.3, 5.4, 0.6)
         S = dict(root=[(0, seat[:2], (seat[0], 0))], sit=[dict(t0=0, t1=dur + 1, seat=seat, face=(seat[0], 0))], lens=15, shake=0.3,
+                 fill=[((seat[0] + 0.45, seat[1] - 0.7, 1.45), 35, (seat[0], seat[1], 1.35))],
                  cam=[dict(t=0, pos=(seat[0] + 0.82, seat[1] - 0.42, 1.08), tgt=('avir', -0.12)), dict(t=dur, pos=(seat[0] + 0.78, seat[1] - 0.48, 1.1), tgt=('avir', -0.12))],
                  acts=[dict(kind='wheel', side='Both', at=whl, t0=-1, t1=w(5) - 0.2, r=0.25),
                        dict(kind='reach', side='Left', at=(pas[0], pas[1], pas[2] + 0.12), t0=w(5) - 0.15, t1=w(6) + 0.5, taps=[w(5) + 0.2, w(6)]),
