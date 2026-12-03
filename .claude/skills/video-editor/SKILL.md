@@ -98,6 +98,17 @@ if the font isn't found libass silently falls back to a default.
 - Music at −20 to −28 dB under voice; duck it during speech. Voice is king.
 - End with a loop (last line flows into the first) or one clear CTA — never both a CTA and a fade to black.
 
+### 2026 research rules (content-studio/VIRAL_PLAYBOOK.md, with sources)
+- Platforms rank on **watch time**, **likes per reach** and **sends per reach** (Instagram) and **viewed vs swiped away** (Shorts):
+  ask for **sends** on screen and in the caption ("ye reel us dost ko bhejo jo…").
+- **Frame 1** = face/visual premise + bold text + first spoken word by **0.4 s**. One **curiosity gap**, a micro-reveal every
+  8–15 s, and the answer at the end. **20–45 s** by default.
+- **Originality:** every video needs a new real demo, fact or experiment. YouTube does not monetise mass-produced/templated AI
+  videos or AI personas posing as experts on sensitive topics. Keep the human decisions recorded in `publish.md`.
+- Label AI content (on screen + platform toggle). No unsourced numbers ("99%", "10x").
+- Test 2 hooks with Instagram **Trial Reels** for important posts.
+- Run `python3 content-studio/host3d/viral_check.py final.mp4 [index.html]` before every approval and fix what it flags.
+
 ## What this toolkit can't do (be upfront)
 
 It's ffmpeg-based: no AI object tracking, rotoscoping, 3D, or After Effects-style
