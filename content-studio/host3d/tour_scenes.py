@@ -152,13 +152,13 @@ def build(name, w, C, OB):
                  look=[(w(9), tap + 0.3, (12.3, 21.4, 1.1)), (tap + 0.2, cut - 0.1, (14, 25, 0))], face=dict(smile=[(tap + 0.3, dur)]))
         S['marks'] = [(tap, 'tap', ''), (tap + 0.2, 'chime', '💧 Pool lights ON'), (cut, 'whoosh', '')]
     elif name == 'cabana':
-        P = (7.4, 24.2); tap = w(2) + 0.15; dur = end + 1.9
+        P = (6.9, 26.4); tap = w(2) + 0.15; dur = end + 1.9
         S = dict(root=[(0, P, 'cam')], lens=22, shake=0.8,
-                 cam=[dict(t=0, pos=(9.0, 21.6, 1.5), tgt='avir'), dict(t=dur, pos=(8.9, 21.9, 1.45), tgt=(6.8, 25.0, 0.9))],
+                 cam=[dict(t=0, pos=(8.15, 24.25, 1.5), tgt=(6.7, 25.9, 1.2)), dict(t=dur, pos=(8.2, 24.1, 1.45), tgt=(6.5, 25.7, 0.9))],
                  acts=[dict(kind='phone', t0=-0.5, t1=tap + 0.7, taps=[tap]), dict(kind='present', side='Right', t0=w(6), t1=w(10) + 0.5)],
-                 ev=[('phonetap', [tap]), ('fire',), ('scale', 'FireTableFlames', tap + 0.15, 0.6, 0.02, 1.0), ('light', ['FireTableL'], tap + 0.15, 0.5, 0.0, 1.0),
+                 ev=[('phonetap', [tap]), ('fire',), ('scale', 'FireTableFlames', tap + 0.15, 0.6, 0.02, 1.7), ('light', ['FireTableL'], tap + 0.15, 0.5, 0.0, 1.0),
                      ('light', ['CabanaDown'], tap + 0.3, 0.6, 0.2, 1.0)],
-                 look=[(tap + 0.1, tap + 1.4, (6.1, 25.5, 0.6))], face=dict(smile=[(tap + 0.4, dur)]))
+                 look=[(tap + 0.1, tap + 1.4, (6.1, 25.5, 0.5))], face=dict(smile=[(tap + 0.4, dur)]))
         S['marks'] = [(tap, 'tap', ''), (tap + 0.2, 'fire', '🔥 Fire table ON')]
     elif name == 'bridge':
         k1, te = walk(0.05, [(6.2, 14.6, FF), (6.4, 13.1, FF), (9.6, 13.05, FF)], speed=1.2, f1=(9.6, 16)); dur = end + 1.0
