@@ -134,7 +134,7 @@ def build(name, w, C, OB):
         k1, te = walk(0.1, [(14.3, 12.95), (16.95, 12.95)], f1=(17, 11)); dur = end + 1.4; P = (16.95, 12.95)
         tg = w(8) + 0.1
         S = dict(root=k1 + [(tg + 0.2, P, (17, 11)), (tg + 0.8, P, 'cam')], lens=22, shake=0.9,
-                 cam=[dict(t=0, pos=(15.6, 9.7, 1.65), tgt='avir'), dict(t=dur, pos=(16.3, 9.75, 1.62), tgt=('avir', -0.2))],
+                 cam=[dict(t=0, pos=(15.6, 9.7, 1.65), tgt='avir'), dict(t=te, pos=(16.1, 9.75, 1.7), tgt=('avir', -0.2), lens=26), dict(t=dur, pos=(16.4, 9.85, 1.7), tgt=('avir', -0.2), lens=30)],
                  acts=[dict(kind='present', side='Right', t0=w(1) - 0.1, t1=w(2) + 0.5),
                        dict(kind='hold', obj='TourMug', side='Right', t0=tg - 0.55, tg=tg, pose='show', upright=True, bend=10)],
                  look=[(tg - 0.6, tg + 0.1, (17.0, 12.22, 0.95))], face=dict(smile=[(w(7), dur)]))
