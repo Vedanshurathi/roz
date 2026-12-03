@@ -148,7 +148,7 @@ def build(name, w, C, OB):
                  acts=[dict(kind='present', side='Right', t0=w(5) - 0.2, t1=w(6) + 0.4), dict(kind='point', side='Left', at=(15.6, 20.3, 0.9), t0=w(7), t1=w(8) + 0.6),
                        dict(kind='phone', t0=w(9) - 0.4, t1=tap + 0.9, taps=[tap]), dict(kind='wave', t0=cut + 0.9, t1=cut + 2.3)],
                  ev=[('phonetap', [tap]), ('light', ['PoolL*', 'PoolGlow', 'DeckDown', 'Lantern*', 'Bollard*'], tap + 0.15, 0.6, 0.06, 1.0, 0.03, (12, 22, 0)),
-                     ('swing', cut, 6, 3.2)],
+                     ('emit', ['PoolWater', 'PoolWalls', 'PoolBed', 'PoolCoping'], tap + 0.15, 0.6, 0.05, 1.0), ('swing', cut, 6, 3.2)],
                  look=[(w(9), tap + 0.3, (12.3, 21.4, 1.1)), (tap + 0.2, cut - 0.1, (14, 25, 0))], face=dict(smile=[(tap + 0.3, dur)]))
         S['marks'] = [(tap, 'tap', ''), (tap + 0.2, 'chime', '💧 Pool lights ON'), (cut, 'whoosh', '')]
     elif name == 'cabana':
