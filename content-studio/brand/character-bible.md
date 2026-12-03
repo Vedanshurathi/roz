@@ -24,6 +24,8 @@ including the failures. His channel can grow beyond AI into technology, experime
 - **Also changes:** expressions, poses, locations (his room/studio as the recurring set, streets, cafés, metro, rooftops).
 
 ## Voice
+**From Dec 2026 (owner's choice): ElevenLabs voice "Mayank – Energetic Hinglish Explainer" (voice_id `39m7C2CL9vJqXNRnEBUD`), model `eleven_v4`.** Write scripts in Roman Hinglish with audio tags like `[excited]`; ElevenLabs returns word timings for lip-sync and captions. Check the ElevenLabs plan allows commercial use before monetised posts. Older videos used Kokoro (below), which is the offline fallback.
+
 Kokoro `hm_omega` (Hindi male), speed 1.0 → tempo 1.05. Scripts for the voice are written in Devanagari, and every
 line is checked with Whisper. Captions mix Devanagari with everyday English words in Latin script.
 
