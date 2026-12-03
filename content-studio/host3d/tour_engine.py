@@ -334,6 +334,7 @@ CURTS = [OB['CurtainL'], OB['CurtainR']]
 tv_on_t = next((e[1] for e in OTHER if e[0] == 'tv'), None)
 if tv_on_t is not None and TVTEX.image:
     TVTEX.image_user.frame_start = int(tv_on_t * FPS); TVTEX.image_user.frame_offset = next((e[2] for e in OTHER if e[0] == 'tv'), 0)
+SCALE0 = {}
 def events(t, f):
     for n, evs in LIGHT_EV.items():
         o = OB[n]; mm = mult(evs, t)
@@ -376,8 +377,10 @@ def events(t, f):
             OB['JhoolaPivot'].rotation_euler = (th, 0, 0); OB['JhoolaPivot'].keyframe_insert('rotation_euler', frame=f)
         elif k == 'scale':       # ('scale', name, t, dur, s0, s1)
             o = OB[e[1]]
-            if '_s0' not in o: o['_s0'] = list(o.scale)
-            s = e[4] + (e[5] - e[4]) * sm((t - e[2]) / e[3]); o.scale = [c * max(1e-4, s) for c in o['_s0']]; o.keyframe_insert('scale', frame=f)
+            if o.name not in SCALE0: SCALE0[o.name] = (o.matrix_world.copy(), C(o.name) - Vector((0, 0, o.dimensions.z / 2)))   # scale about the base centre
+            M0, c = SCALE0[o.name]; s = max(1e-4, e[4] + (e[5] - e[4]) * sm((t - e[2]) / e[3]))
+            o.matrix_world = Matrix.Translation(c) @ Matrix.Diagonal((s, s, s, 1)) @ Matrix.Translation(-c) @ M0
+            o.keyframe_insert('location', frame=f); o.keyframe_insert('scale', frame=f)
         elif k == 'world':       # ('world', t, dur, m0, m1)
             mm = e[3] + (e[4] - e[3]) * sm((t - e[1]) / e[2])
             if WORLD_BG: WORLD_BG.inputs['Strength'].default_value = WB0 * mm; WORLD_BG.inputs['Strength'].keyframe_insert('default_value', frame=f)
