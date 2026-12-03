@@ -165,7 +165,7 @@ def build(name, w, C, OB):
         k1, te = walk(0.05, [(6.2, 14.6, FF), (6.4, 13.1, FF), (9.6, 13.05, FF)], speed=1.2, f1=(9.6, 16)); dur = end + 1.0
         S = dict(root=k1, lens=20, shake=0.9,
                  cam=[dict(t=0, pos=(12.4, 12.95, FF + 1.6), tgt='avir'), dict(t=w(6) - 0.2, pos=(12.3, 12.95, FF + 1.6), tgt='avir'),
-                      dict(t=dur, pos=(12.2, 12.85, FF + 1.7), tgt=(10.0, 15.2, 2.9))],
+                      dict(t=dur, pos=(12.4, 12.8, FF + 1.75), tgt=(10.3, 14.6, 4.3))],
                  acts=[dict(kind='point', side='Left', at=(10.5, 16.5, 1.0), t0=w(8), t1=w(12) + 0.5)],
                  look=[(w(6), dur + 1, (10.2, 16.5, 1.0))], ev=[('tv', -10.0, 300)], face=dict(smile=[(w(4), dur)]), hide=['StudioDoor'])
     elif name == 'studio':
