@@ -163,14 +163,14 @@ def build(name, w, C, OB):
     elif name == 'bridge':
         k1, te = walk(0.05, [(6.2, 14.6, FF), (6.4, 13.1, FF), (9.6, 13.05, FF)], speed=1.2, f1=(9.6, 16)); dur = end + 1.0
         S = dict(root=k1, lens=20, shake=0.9,
-                 cam=[dict(t=0, pos=(12.3, 12.55, FF + 1.6), tgt='avir'), dict(t=w(6) - 0.2, pos=(12.2, 12.6, FF + 1.6), tgt='avir'),
-                      dict(t=dur, pos=(12.0, 12.65, FF + 1.65), tgt=(10.2, 16.4, 1.6))],
+                 cam=[dict(t=0, pos=(12.4, 12.95, FF + 1.6), tgt='avir'), dict(t=w(6) - 0.2, pos=(12.3, 12.95, FF + 1.6), tgt='avir'),
+                      dict(t=dur, pos=(12.2, 12.85, FF + 1.7), tgt=(10.0, 15.2, 2.9))],
                  acts=[dict(kind='point', side='Left', at=(10.5, 16.5, 1.0), t0=w(8), t1=w(12) + 0.5)],
-                 look=[(w(6), dur + 1, (10.2, 16.5, 1.0))], ev=[('tv', -10.0, 300)], face=dict(smile=[(w(4), dur)]))
+                 look=[(w(6), dur + 1, (10.2, 16.5, 1.0))], ev=[('tv', -10.0, 300)], face=dict(smile=[(w(4), dur)]), hide=['StudioDoor'])
     elif name == 'studio':
         k1, te = walk(0.05, [(9.9, 12.7, FF), (10.6, 11.55, FF)], f1=(10, 8.4)); tap = w(4) + 0.1; cut = w(6) - 0.15; dur = end + 1.6
         seat = (10.0, 10.95, 4.42)
-        S = dict(root=k1, sit=[dict(t0=cut, t1=dur + 1, seat=seat, face=(10.0, 5.0))], lens=20, shake=0.8, cuts=[cut],
+        S = dict(root=k1, sit=[dict(t0=cut, t1=dur + 1, seat=seat, face=(10.0, 5.0))], lens=20, shake=0.8, cuts=[cut], hide=['StudioDoor'],
                  cam=[dict(t=0, pos=(11.9, 12.4, FF + 1.6), tgt='avir'), dict(t=tap - 0.2, pos=(11.9, 12.2, FF + 1.6), tgt='avir'),
                       dict(t=tap + 0.6, pos=(11.95, 12.1, FF + 1.6), tgt=(10.2, 9.0, FF + 1.7)), dict(t=cut - 0.01, pos=(11.95, 12.05, FF + 1.6), tgt=(10.2, 9.2, FF + 1.6)),
                       dict(t=cut, pos=(11.8, 9.05, FF + 1.35), tgt='avir', lens=24), dict(t=dur, pos=(11.7, 9.15, FF + 1.35), tgt='avir', lens=24)],
