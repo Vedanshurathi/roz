@@ -157,7 +157,7 @@ def build(name, w, C, OB):
         S = dict(root=[(0, P, 'cam')], lens=22, shake=0.8,
                  cam=[dict(t=0, pos=(8.15, 24.25, 1.5), tgt=(6.7, 25.9, 1.2)), dict(t=dur, pos=(8.2, 24.1, 1.45), tgt=(6.5, 25.7, 0.9))],
                  acts=[dict(kind='phone', t0=-0.5, t1=tap + 0.7, taps=[tap]), dict(kind='present', side='Right', t0=w(6), t1=w(10) + 0.5)],
-                 ev=[('phonetap', [tap]), ('fire',), ('scale', 'FireTableFlames', tap + 0.15, 0.6, 0.02, 1.7), ('light', ['FireTableL'], tap + 0.15, 0.5, 0.0, 1.0),
+                 ev=[('phonetap', [tap]), ('fire',), ('scale', 'FireTableFlames', tap + 0.15, 0.6, 0.02, 1.1), ('emit', ['FireTableFlames'], tap + 0.15, 0.6, 0.3, 0.3), ('light', ['FireTableL'], tap + 0.15, 0.5, 0.0, 1.0),
                      ('light', ['CabanaDown'], tap + 0.3, 0.6, 0.2, 1.0)],
                  look=[(tap + 0.1, tap + 1.4, (6.1, 25.5, 0.5))], face=dict(smile=[(tap + 0.4, dur)]))
         S['marks'] = [(tap, 'tap', ''), (tap + 0.2, 'fire', '🔥 Fire table ON')]
