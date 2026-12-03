@@ -6,6 +6,9 @@
 <title>RozBazaar — स्लॉट बुक करें, सब्ज़ी घर पर</title>
 <meta name="description" content="RozBazaar — book a local sabzi, fruit or pyaaz-aloo vendor for a time slot. Vendor comes to your door, weighs fresh, you pay cash or UPI.">
 <meta name="theme-color" content="#1E8E3E">
+<script>/* website light/dark (3 Dec 2026): set before anything paints; the Play app darkens the page itself */
+(function(){try{if(window.RBApp&&RBApp.theme)return;var m=localStorage.getItem('rb_theme')||'system';
+if(m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('webdark');}catch(e){}})();</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -93,6 +96,15 @@ a{color:inherit;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.wc-dots i{transition:none}}
 /* app in dark theme (the WebView darkens the page): the logo's navy "Bazaar" would vanish on the darkened chip */
 html.appdark .h-chip img,html.appdark .nav-logo,html.appdark .foot-logo{filter:invert(1) hue-rotate(180deg) saturate(1.3) brightness(1.1)}
+/* Website dark mode (3 Dec 2026) = the same idea as the app's darkening: the whole page is inverted (hue kept), then every
+   photo, map and colour drawing is inverted back so it looks real. The root element may carry a filter without breaking
+   position:fixed. The logo stays inverted (navy text → light), like the app's dark logo. */
+html.webdark{filter:invert(1) hue-rotate(180deg);background:#fff}
+html.webdark img,html.webdark video,html.webdark canvas,html.webdark .leaflet-container,
+html.webdark svg:has(radialGradient),html.webdark svg:has(linearGradient){filter:invert(1) hue-rotate(180deg)}
+html.webdark .leaflet-container img,html.webdark .leaflet-container svg,html.webdark .leaflet-container canvas{filter:none}
+html.webdark img.ic.ph{filter:invert(1) hue-rotate(180deg) drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+html.webdark .h-chip img,html.webdark .nav-logo,html.webdark .foot-logo,html.webdark .sp-logo{filter:saturate(1.3) brightness(1.1)}
 
 /* ---------- entrance cascade ---------- */
 .rv{opacity:0;transform:translateY(14px);animation:rv .55s var(--ez) forwards}
@@ -2282,7 +2294,7 @@ img.ic.ph{width:1.45em;height:1.45em;object-fit:contain;vertical-align:-.36em;di
   <div class="sheet">
     <div class="sheet-grab"></div>
     <div class="sheet-hd">
-      <div><b data-en="Theme" data-hi="थीम">Theme</b><span data-en="how the app looks" data-hi="ऐप कैसा दिखे">how the app looks</span></div>
+      <div><b data-en="Theme" data-hi="थीम">Theme</b><span data-en="how RozBazaar looks" data-hi="RozBazaar कैसा दिखे">how RozBazaar looks</span></div>
       <button class="bk" onclick="closeTheme()" aria-label="Close">✕</button>
     </div>
     <div id="themeList" style="padding:4px 0 22px"></div>
@@ -7880,22 +7892,31 @@ function closeWelcome(done){
   try{ localStorage.setItem('rb_welcome', done?'done':'skip'); }catch(e){}
 }
 
-/* ---------------- THEME (Android app only) ----------------
-   The app follows the phone's light/dark setting by default; the WebView darkens the page itself
-   (photos untouched). Here the customer can pin it to Light or Dark instead. Not shown in a browser. */
+/* ---------------- THEME ----------------
+   Android app: follows the phone by default and the WebView darkens the page itself (RBApp.theme/setTheme).
+   Website (3 Dec 2026): the same three choices, saved on this phone/computer (localStorage rb_theme), applied as
+   html.webdark (CSS inversion, photos kept real). The head script sets it before the page paints. */
 const THEMES=[['system','Follow phone','फ़ोन के जैसा','light when the phone is light, dark when it is dark','फ़ोन लाइट हो तो लाइट, डार्क हो तो डार्क'],
               ['light','Light','लाइट','always light','हमेशा लाइट'],['dark','Dark','डार्क','easier on the eyes at night','रात में आँखों के लिए आरामदायक']];
 function themeLabel(m){ const t=THEMES.find(x=>x[0]===m)||THEMES[0]; return T(t[1],t[2]); }
 function markAppDark(){ try{ document.documentElement.classList.toggle('appdark', !!(window.RBApp && RBApp.dark && RBApp.dark())); }catch(e){} }
 markAppDark();
+const APP_THEME=!!(window.RBApp && RBApp.theme);
+const DARK_MQ=window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+function webTheme(){ try{ return localStorage.getItem('rb_theme')||'system'; }catch(e){ return 'system'; } }
+function curTheme(){ return APP_THEME ? RBApp.theme() : webTheme(); }
+function applyWebTheme(){
+  if(APP_THEME) return;
+  const m=webTheme(), d = m==='dark' || (m==='system' && !!(DARK_MQ && DARK_MQ.matches));
+  document.documentElement.classList.toggle('webdark', d);
+}
+if(DARK_MQ){ const f=()=>applyWebTheme(); DARK_MQ.addEventListener ? DARK_MQ.addEventListener('change',f) : DARK_MQ.addListener(f); }
 function paintThemeRow(){
   const row=document.getElementById('acctTheme'); if(!row) return;
-  const ok=!!(window.RBApp && RBApp.theme);
-  row.hidden=!ok; if(ok) document.getElementById('acctThemeSub').textContent=themeLabel(RBApp.theme());
+  row.hidden=false; document.getElementById('acctThemeSub').textContent=themeLabel(curTheme());
 }
 function openTheme(){
-  if(!(window.RBApp && RBApp.theme)) return;
-  const cur=RBApp.theme();
+  const cur=curTheme();
   document.getElementById('themeList').innerHTML=THEMES.map(t=>`<button class="th-opt ${t[0]===cur?'on':''}" onclick="pickTheme('${t[0]}')">
       <i class="rad"></i><div>${T(t[1],t[2])}<span>${T(t[3],t[4])}</span></div></button>`).join('');
   document.getElementById('themeSheet').classList.add('on');
@@ -7903,7 +7924,13 @@ function openTheme(){
 function closeTheme(){ document.getElementById('themeSheet').classList.remove('on'); }
 function pickTheme(m){
   closeTheme();
-  if(!(window.RBApp && RBApp.setTheme) || RBApp.theme()===m) return;
+  if(curTheme()===m) return;
+  if(!APP_THEME){                                  /* website: change at once, remember on this device */
+    try{ localStorage.setItem('rb_theme', m); }catch(e){}
+    applyWebTheme(); paintThemeRow();
+    if(!DEMO) rpc('log_visit',{p_page:'web_theme_'+m}).catch(()=>{});
+    return;
+  }
   rpc('log_visit',{p_page:'theme_'+m}).catch(()=>{});
   toast(T('Changing the theme…','थीम बदल रहे हैं…'));
   setTimeout(()=>RBApp.setTheme(m), 300);       /* the app restarts the screen in the new theme */

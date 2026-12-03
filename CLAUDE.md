@@ -226,6 +226,9 @@ Every `admin_*` RPC begins with `perform admin_guard();`.
   (`rb_home_cache`, one village, no favourites, ≤3 days) → home draws at once, fresh rates replace it; offline → `#offBar`
   ("Offline — rates from 4:16 pm", Retry). App-icon shortcuts open `/?go=voice|bookings|rates` (`RB_LINK.go`, `runShortcut`,
   no welcome guide that visit). The Android app loads the saved page (`LOAD_CACHE_ONLY`) when there is no internet.
+  **Website theme** (3 Dec): My account → Theme now also works in a browser (`rb_theme` system/light/dark, `html.webdark` =
+  CSS inversion with photos/maps/colour drawings inverted back, set by a tiny head script before paint); inside the app the
+  app's own darkening is used (`APP_THEME`). Privacy contact email = rozbazaarinfo@gmail.com.
   Wikimedia: upload.wikimedia.org rate-limits this workspace (429) — `commons.wikimedia.org/w/thumb.php?f=<File>&w=500` works.
 - **Item photos from the website** (1 Nov 2026): the 139 item photos in use (catalog, vendor uploads `u/`, `products/`) are copied
   to `customer/img/p/` as 400 px WebP (avg 17 KB; they were 66 KB JPEGs on Supabase Storage, which used the free plan's data).
