@@ -11,6 +11,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
@@ -84,6 +85,9 @@ public class MainActivity extends ComponentActivity {
     private volatile boolean ownPage = false;
     private volatile boolean pullAllowed = false;
     private boolean mainFrameFailed = false;
+    /* no internet at start: the page opens from the WebView's saved copy and shows the last item list (1.3.0) */
+    private boolean fromCache = false;
+    private ConnectivityManager.NetworkCallback netCb;
     private boolean splashGone = false;
     private String failedUrl = null;
 
@@ -168,6 +172,7 @@ public class MainActivity extends ComponentActivity {
         if (PollWorker.prefs(this).getBoolean("push_on", false)) PollWorker.enable(this, true);
         buildViews();
         setupWebView();
+        watchNetwork();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
                 if (offline.getVisibility() == View.VISIBLE && web.canGoBack()) { hideOffline(); web.goBack(); return; }
@@ -199,6 +204,9 @@ public class MainActivity extends ComponentActivity {
     @Override protected void onDestroy() {
         bridge.release();
         if (geo != null) geo.stopAll();
+        if (netCb != null) {
+            try { ((ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE)).unregisterNetworkCallback(netCb); } catch (Exception ignored) {}
+        }
         if (web != null) { web.stopLoading(); web.destroy(); }
         super.onDestroy();
     }
@@ -367,6 +375,7 @@ public class MainActivity extends ComponentActivity {
 
     private void retry() {
         if (!isOnline()) { showOffline(true); return; }
+        useNetworkAgain();
         hideOffline();
         String u = failedUrl != null ? failedUrl : web.getUrl();
         failedUrl = null;
@@ -382,8 +391,35 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void loadFirst(String url) {
-        if (!isOnline()) { failedUrl = url; showOffline(true); return; }
+        if (!isOnline()) {
+            // open the copy of the website saved on the phone; the website then shows the last rates with an "offline" strip
+            failedUrl = url;
+            fromCache = true;
+            web.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ONLY);
+        }
         web.loadUrl(url);
+    }
+
+    private void useNetworkAgain() {
+        if (!fromCache) return;
+        fromCache = false;
+        web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+    }
+
+    /** Internet came back: normal loading again; if our "no internet" screen is up, try again by itself. */
+    private void watchNetwork() {
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return;
+        netCb = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network n) {
+                ui.post(() -> {
+                    if (isFinishing() || web == null) return;
+                    useNetworkAgain();
+                    if (offline.getVisibility() == View.VISIBLE) retry();
+                });
+            }
+        };
+        try { cm.registerDefaultNetworkCallback(netCb); } catch (Exception ignored) { netCb = null; }
     }
 
     // ------------------------------------------------------------------ WebView
@@ -453,6 +489,7 @@ public class MainActivity extends ComponentActivity {
                 if (!req.isForMainFrame()) return;
                 mainFrameFailed = true;
                 failedUrl = req.getUrl().toString();
+                if (fromCache) { fromCache = false; view.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT); }  // nothing saved yet
                 showOffline(!isOnline());   // our own screen covers the WebView's raw error page
             }
 
@@ -700,5 +737,5 @@ public class MainActivity extends ComponentActivity {
     }
 
     /** Small holder so the user-agent carries the app version without enabling BuildConfig generation. */
-    static final class BuildConfigInfo { static final String VERSION = "1.1.0"; }
+    static final class BuildConfigInfo { static final String VERSION = "1.3.0"; }
 }

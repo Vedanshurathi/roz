@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy item photos from Supabase Storage into the customer website (customer/img/p/) as small WebP files.
+"""Copy item photos from Supabase Storage into the customer website (customer/img/q/) as small WebP files.
 
 Why: photos were most of the free Supabase plan's data. The customer page swaps any Supabase photo link that is in
 PHOTO_V (path → ?v= version) for its copy here, and falls back to Supabase if a copy is missing.
@@ -13,10 +13,10 @@ How (see CLAUDE.md "Item photos from the website"):
 Old files stay (other links may still point to them); names carry the version, so nothing is ever stale.
 """
 import base64, io, json, os, re, sys
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'customer', 'img', 'p')
+OUT = os.path.join(ROOT, 'customer', 'img', 'q')   # img/p = the older 400 px copies (1 Nov), kept for old pages
 PAGE = os.path.join(ROOT, 'customer', 'index.html')
 PRE = {'catalog': 'c', 'products': 'pr', 'u': 'u'}
 
@@ -47,15 +47,16 @@ def main():
         except Exception:
             skipped.append(p); continue
         im = im.convert('RGBA' if im.mode in ('RGBA', 'LA', 'P') else 'RGB')
-        im.thumbnail((400, 400), Image.LANCZOS)
+        im.thumbnail((540, 540), Image.LANCZOS)
+        im = im.filter(ImageFilter.UnsharpMask(radius=1.0, percent=50, threshold=2))
         folder, name = p.split('/'); base = name.rsplit('.', 1)[0]
-        im.save(os.path.join(OUT, f"{PRE[folder]}-{base}{'-' + v if v else ''}.webp"), 'WEBP', quality=74, method=6)
+        im.save(os.path.join(OUT, f"{PRE[folder]}-{base}{'-' + v if v else ''}.webp"), 'WEBP', quality=76, method=6)
         man[p] = v; made += 1
     page = open(PAGE, encoding='utf-8').read()
     js = '{' + ','.join(f"'{p}':'{v}'" for p, v in sorted(man.items())) + '}'
     page = re.sub(r'/\* PHOTO-V-START \*/.*?/\* PHOTO-V-END \*/', lambda _: '/* PHOTO-V-START */' + js + '/* PHOTO-V-END */', page, flags=re.S)
     open(PAGE, 'w', encoding='utf-8').write(page)
-    print(f'{made} photos written to customer/img/p, PHOTO_V updated; not copied (missing/broken): {skipped}')
+    print(f'{made} photos written to customer/img/q, PHOTO_V updated; not copied (missing/broken): {skipped}')
 
 if __name__ == '__main__':
     main()

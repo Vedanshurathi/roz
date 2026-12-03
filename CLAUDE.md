@@ -219,6 +219,14 @@ Every `admin_*` RPC begins with `perform admin_guard();`.
   `{same:true}` (69 bytes) unless the reply changed. A logged-in page used ~100 KB a minute (most of the free plan's 5 GB/month);
   10 minutes open now ≈ 2.5 KB. The 25 s orders check uses the same 30 orders as My bookings (it used 10, which shrank that list).
   The originals are unchanged — the platform/ API and older copies of the site still use them.
+- **1.3.0 / 3 Dec 2026 website changes:** item photos now come from `customer/img/q/` (full-size ≈500 px WebP, sharpened,
+  ≈34 KB; `img/p/` = the old 400 px copies, kept for old pages — upload BOTH folders); `EXTRA_PHOTO` gives catalog keys
+  p123 green garlic / p54 lotus stem / p89 sangri real photos (`img/q/x-*.webp`, Commons — the DB still has none);
+  offer tiles = heaps of cut-out photos (`.pe-ph`); empty screens = `emptyArt(kind)`; the last item list is kept on the phone
+  (`rb_home_cache`, one village, no favourites, ≤3 days) → home draws at once, fresh rates replace it; offline → `#offBar`
+  ("Offline — rates from 4:16 pm", Retry). App-icon shortcuts open `/?go=voice|bookings|rates` (`RB_LINK.go`, `runShortcut`,
+  no welcome guide that visit). The Android app loads the saved page (`LOAD_CACHE_ONLY`) when there is no internet.
+  Wikimedia: upload.wikimedia.org rate-limits this workspace (429) — `commons.wikimedia.org/w/thumb.php?f=<File>&w=500` works.
 - **Item photos from the website** (1 Nov 2026): the 139 item photos in use (catalog, vendor uploads `u/`, `products/`) are copied
   to `customer/img/p/` as 400 px WebP (avg 17 KB; they were 66 KB JPEGs on Supabase Storage, which used the free plan's data).
   `rpc()` runs every reply through `localPhotos()`: a Supabase `item-photos/` link whose path + `?v=` version is in `PHOTO_V`
@@ -965,7 +973,8 @@ https://rozbazaar.shop/privacy.html, delete-account URL https://rozbazaar.shop/p
 honest production-access answers: `android-app/store-listing/` (`listing-text.txt`, `production-answers.txt`).
 
 **Releases (closed testing, Alpha):** 2 = 1.0.1 (first), 3 = 1.1.0 (notifications, fast location, area names),
-4 = 1.2.0 (first-time guide, dark mode, Rate RozBazaar). The old app `shop.rozbazaar.twa` (PWABuilder TWA) is abandoned.
+4 = 1.2.0 (first-time guide, dark mode, Rate RozBazaar),
+5 = 1.3.0 (3 Dec: app-icon shortcuts, opens with no internet, sharper real photos, photo offer tiles / empty screens). The old app `shop.rozbazaar.twa` (PWABuilder TWA) is abandoned.
 
 **Testing:** paid Testers Community plan (15 testers, from ~25 Nov 2026; app page testerscommunity.com/app-details/RY90OlcIIBZBGIDa1TXV).
 Their advice: 3+ releases during the 14 days, then "Apply for production" with 250–300-character answers (ours are in

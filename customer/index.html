@@ -411,6 +411,13 @@ select.field{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg 
 .pt .pe{font-size:34px;align-self:flex-end;filter:drop-shadow(0 3px 5px rgba(0,0,0,.14))}
 .pt-tall{grid-row:span 2;min-height:auto;background:linear-gradient(160deg,#FFEEC2,#FFD98A)}
 .pt-tall .pe{font-size:56px}
+/* real cut-out photos in the offer tiles (3 Dec 2026) — two or three, overlapping, like a little heap */
+.pt .pe-ph{display:flex;align-items:flex-end;justify-content:flex-end;font-size:0;filter:none;margin:4px -4px -4px 0}
+.pt .pe-ph img{width:44px;height:44px;object-fit:contain;margin-left:-14px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.2))}
+.pt .pe-ph img:last-child{width:50px;height:50px}
+.pt-tall .pe-ph{flex-wrap:wrap;justify-content:center;align-self:stretch;margin:6px 0 -6px}
+.pt-tall .pe-ph img{width:64px;height:64px;margin:0 -7px}
+.pt-tall .pe-ph img:first-child{width:78px;height:78px;margin:0 22px -18px;flex-basis:100%;object-position:center}
 .pt-1{background:linear-gradient(160deg,#FFE7D0,#FFCFA6)}
 .pt-2{background:linear-gradient(160deg,#E2F3D2,#C0E5A0)}
 .pt-3{background:linear-gradient(160deg,#FFDCE2,#FFB8C4)}
@@ -962,6 +969,21 @@ details summary::-webkit-details-marker{display:none}
 /* empty + skeleton states */
 .empty{text-align:center;padding:56px 24px}
 .empty .ee{font-size:56px;filter:grayscale(.35);opacity:.7}
+.ee-ph{position:relative;width:150px;height:112px;margin:0 auto 14px}
+.ee-ph .ee-bg{position:absolute;left:19px;top:8px;width:112px;height:104px;border-radius:50%;background:var(--lime-s)}
+.ee-ph img{position:absolute;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(16,27,48,.16));animation:eePop .45s var(--sp) both}
+.ee-ph .e0{width:70px;height:70px;left:6px;top:34px;animation-delay:.04s}
+.ee-ph .e1{width:82px;height:82px;left:34px;top:6px;z-index:1;animation-delay:.12s}
+.ee-ph .e2{width:66px;height:66px;right:4px;top:40px;z-index:2;animation-delay:.2s}
+@keyframes eePop{from{opacity:0;transform:translateY(12px) scale(.8)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ee-ph img{animation:none}}
+.offbar{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:190;
+  display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);background:var(--navy);color:#fff;border-radius:22px;
+  padding:7px 8px 7px 13px;font-size:12.5px;font-weight:700;box-shadow:var(--shl)}
+.offbar[hidden]{display:none}
+.offbar .od{width:8px;height:8px;border-radius:50%;background:var(--or);flex-shrink:0}
+.offbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.offbar button{background:#fff;color:var(--navy);border-radius:14px;padding:5px 10px;font-weight:800;font-size:12px;flex-shrink:0}
 .empty b{display:block;font-family:var(--disp);font-size:19px;font-weight:800;margin-top:14px}
 .empty p{font-size:13.5px;font-weight:600;color:var(--mut);margin-top:6px;line-height:1.5}
 .sk{background:linear-gradient(90deg,var(--grey) 25%,#EAE7E0 37%,var(--grey) 63%);
@@ -1465,10 +1487,10 @@ img.ic.ph{width:1.45em;height:1.45em;object-fit:contain;vertical-align:-.36em;di
   <div class="promo-zone">
     <div class="promo-hd" data-en="TODAY'S OFFERS" data-hi="आज के ऑफ़र">TODAY'S OFFERS</div>
     <div class="promo-grid">
-      <button class="pt pt-tall" onclick="openCat('vegetable')"><div class="pn" data-en="Fresh veggies<br>this morning" data-hi="ताज़ा सब्ज़ी<br>आज सुबह">Fresh sabzi<br>aaj subah</div><div class="pe">🥬</div></button>
-      <button class="pt pt-1" onclick="openCat('onion_potato')"><div class="pn" data-en="Sack rates<br>onion & potato" data-hi="बोरी रेट<br>प्याज़-आलू">Bori rate<br>pyaaz-aloo</div><div class="pe">🧅</div></button>
-      <button class="pt pt-2" onclick="openCat('vegetable')"><div class="pn" data-en="Leafy greens<br>super fresh" data-hi="हरी पत्ती<br>एकदम ताज़ी">Hari patti<br>ekdum taazi</div><div class="pe">🥗</div></button>
-      <button class="pt pt-3" onclick="openCat('fruit')"><div class="pn" data-en="Seasonal<br>fruits" data-hi="मौसमी<br>फल">Mausami<br>fruits</div><div class="pe">🍎</div></button>
+      <button class="pt pt-tall" onclick="openCat('vegetable')"><div class="pn" data-en="Fresh veggies<br>this morning" data-hi="ताज़ा सब्ज़ी<br>आज सुबह">Fresh sabzi<br>aaj subah</div><div class="pe pe-ph"><img src="img/items/tomato.webp" alt="" loading="lazy"><img src="img/items/cabbage.webp" alt="" loading="lazy"><img src="img/items/carrot.webp" alt="" loading="lazy"></div></button>
+      <button class="pt pt-1" onclick="openCat('onion_potato')"><div class="pn" data-en="Sack rates<br>onion & potato" data-hi="बोरी रेट<br>प्याज़-आलू">Bori rate<br>pyaaz-aloo</div><div class="pe pe-ph"><img src="img/items/onion.webp" alt="" loading="lazy"><img src="img/items/potato.webp" alt="" loading="lazy"></div></button>
+      <button class="pt pt-2" onclick="openCat('vegetable')"><div class="pn" data-en="Leafy greens<br>super fresh" data-hi="हरी पत्ती<br>एकदम ताज़ी">Hari patti<br>ekdum taazi</div><div class="pe pe-ph"><img src="img/items/lettuce.webp" alt="" loading="lazy"><img src="img/items/herbs.webp" alt="" loading="lazy"></div></button>
+      <button class="pt pt-3" onclick="openCat('fruit')"><div class="pn" data-en="Seasonal<br>fruits" data-hi="मौसमी<br>फल">Mausami<br>fruits</div><div class="pe pe-ph"><img src="img/items/mango.webp" alt="" loading="lazy"><img src="img/items/apple.webp" alt="" loading="lazy"></div></button>
       <button class="pt pt-4" onclick="soon()"><div class="pn" data-en="2–3 hours<br>⚡ SOON" data-hi="2–3 घंटे<br>⚡ जल्द">2–3 ghante<br>⚡ SOON</div><div class="pe">⚡</div></button>
     </div>
   </div>
@@ -2365,6 +2387,7 @@ img.ic.ph{width:1.45em;height:1.45em;object-fit:contain;vertical-align:-.36em;di
 </div>
 <div class="permbar" id="permBar" role="status"></div>
 <div class="toast" id="toast"></div>
+<div class="offbar" id="offBar" hidden role="status"><i class="od"></i><span id="offT"></span><button onclick="retryOnline()" data-en="Retry" data-hi="फिर से">Retry</button></div>
 
 <script>
 /* links shared as rozbazaar.shop/?v=2 (to get a fresh WhatsApp preview) or with tracking tags show as plain
@@ -2374,9 +2397,11 @@ var RB_LINK={};
   const u0=new URL(location.href), a=u0.searchParams.get('a'), src=u0.searchParams.get('src');
   if(a && /^[A-Za-z][A-Za-z .()-]{1,39}$/.test(a)) RB_LINK.a=a.trim();
   if(src && /^[a-z_]{2,20}$/.test(src)) RB_LINK.src=src;
+  /* app-icon shortcuts (long-press the RozBazaar icon, Play app 1.3.0): ?go=voice | bookings | rates */
+  const go=u0.searchParams.get('go'); if(go && /^(voice|bookings|rates)$/.test(go)) RB_LINK.go=go;
 }catch(e){} })();
 (function(){ try{
-  const u=new URL(location.href), drop=[...u.searchParams.keys()].filter(k=>k==='v'||k==='a'||k==='src'||/^utm_/.test(k)||k==='fbclid'||k==='gclid');
+  const u=new URL(location.href), drop=[...u.searchParams.keys()].filter(k=>k==='v'||k==='a'||k==='src'||k==='go'||/^utm_/.test(k)||k==='fbclid'||k==='gclid');
   if(drop.length){ drop.forEach(k=>u.searchParams.delete(k)); history.replaceState(history.state,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams:'')+u.hash); }
 }catch(e){} })();
 const RB_BUILD='2026.08.12-1';
@@ -3228,7 +3253,7 @@ function safeData(v){
   if(v && typeof v==='object'){ const o={}; for(const k in v) o[k]=safeData(v[k]); return o; }
   return v;
 }
-/* Item photos come from this website (/img/p/, copied 1 Nov 2026, 400 px WebP ≈ 17 KB) instead of Supabase Storage —
+/* Item photos come from this website (/img/q/ since 3 Dec 2026: full-size ≈500 px WebP, sharpened, ≈34 KB; /img/p/ = the 1 Nov 400 px copies, kept for old pages) instead of Supabase Storage —
    photos were most of the free plan's data. PHOTO_V = photo path → the version (?v=) it was copied at. A link with another
    version (photo replaced later) or a photo not in the list keeps its Supabase link. If a copy fails to load, the error
    listener below swaps in the Supabase link once (PHOTO_ORIG) before the usual drawing fallback. */
@@ -3241,7 +3266,7 @@ function localPhoto(u){
   const v=q<0 ? '' : (new URLSearchParams(rest.slice(q+1)).get('v')||'');
   if(!Object.prototype.hasOwnProperty.call(PHOTO_V,path) || PHOTO_V[path]!==v) return u;
   const i=path.indexOf('/'), folder=path.slice(0,i), base=path.slice(i+1).replace(/\.[^.]+$/,'');
-  const loc='/img/p/'+({catalog:'c',products:'pr',u:'u'}[folder])+'-'+base+(v?'-'+v:'')+'.webp';
+  const loc='/img/q/'+({catalog:'c',products:'pr',u:'u'}[folder])+'-'+base+(v?'-'+v:'')+'.webp';
   PHOTO_ORIG[loc]=u; return loc;
 }
 function localPhotos(v){
@@ -3268,6 +3293,9 @@ async function rpc(fn, args={}){
   }
 }
 
+/* the 3 catalogue items that had only a drawing get a real photo from this website (Wikimedia Commons, 3 Dec 2026):
+   p123 green garlic (File:Green garlic 2.jpg), p54 lotus stem (File:Lotus root - 02.jpg), p89 sangri (File:Khejti Pod.jpg) */
+const EXTRA_PHOTO={p123:'/img/q/x-green-garlic.webp', p54:'/img/q/x-lotus-stem.webp', p89:'/img/q/x-sangri.webp'};
 /* map a backend product row onto the shape the UI already renders */
 function mapProduct(p){
   /* The Hindi name field has existed in the vendor's add-product form
@@ -3286,7 +3314,7 @@ function mapProduct(p){
   return {
     id:p.id, em:EMOJI_ALIAS[(p.name||'').trim().toLowerCase()]||'🥬', en:p.name_en||p.name, hi:hi, roman:p.name, unit:p.unit,
     price:Number(p.price), kal:freshPrice, cat:p.category,
-    fresh:p.in_stock!==false, photo:p.image_url||p.stock_image_url||null,
+    fresh:p.in_stock!==false, photo:p.image_url||p.stock_image_url||EXTRA_PHOTO[p.catalog_key]||null,
     vendorId:p.vendor_id||null, vendorName:p.vendor_name||null, vendorRating:Number(p.vendor_rating)||0, ckey:p.catalog_key||null,
     art_key:ART_ALIAS[(p.name||'').trim().toLowerCase()] || null
   };
@@ -3387,13 +3415,25 @@ async function mockApi(fn, args={}){
     case 'getCatalogue': {
       if(!PRODUCTS.length){
         REV.homeArea=null;                         /* always the full list here */
-        const r = await homeIfChanged();
-        if(!r.ok || !r.data) return {ok:false, msg:r.msg};
-        SERVED   = r.data.served;
-        PRODUCTS = (r.data.products||[]).map(mapProduct);
-        LIVE_TYPES = r.data.types || [];
+        const area=AREA, cache=homeCacheGet(area);
+        const fresh = homeIfChanged().then(r=>{
+          if(area!==AREA) return r;                /* village changed meanwhile: that load has its own call */
+          if(r.ok && r.data){
+            OFFLINE_AT=0; paintOffline();
+            FAVS.clear(); (r.data.favourites||[]).forEach(id=>FAVS.add(id));
+            if(PRODUCTS.length) applyCatalogue(r.data);          /* the saved list was shown first */
+            else { SERVED=r.data.served; PRODUCTS=(r.data.products||[]).map(mapProduct); LIVE_TYPES=r.data.types||[]; homeCachePut(area, r.data); }
+          } else if(r.offline && cache){ OFFLINE_AT=cache.t; paintOffline(); }
+          return r;
+        });
+        if(cache){                                 /* draw the saved list now; fresh rates follow */
+          SERVED=cache.data.served; PRODUCTS=(cache.data.products||[]).map(mapProduct); LIVE_TYPES=cache.data.types||[];
+          CAT_T=0; fresh.catch(()=>{});
+        } else {
+          const r = await fresh;
+          if(!r.ok || !r.data) return {ok:false, msg:r.msg, offline:!!r.offline};
+        }
         loadAreas();
-        FAVS.clear(); (r.data.favourites||[]).forEach(id=>FAVS.add(id));
       }
       return {ok:true, data: args.type==='all' ? PRODUCTS : PRODUCTS.filter(p=>p.cat===args.type)};
     }
@@ -4096,6 +4136,7 @@ async function refreshCatalogue(force){
 }
 function applyCatalogue(data){
   CAT_T=Date.now();
+  homeCachePut(AREA, data);
   const next=(data.products||[]).map(mapProduct);
   const sig=l=>l.map(p=>[p.id,p.fresh,p.price,p.en,p.hi,p.photo].join('|')).join(';');
   if(sig(next)===sig(PRODUCTS)) return;
@@ -4110,6 +4151,67 @@ function applyCatalogue(data){
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') refreshCatalogue(); });
 setInterval(()=>{ if(document.visibilityState==='visible') refreshCatalogue(true); }, 180000);
 
+/* App-icon shortcuts (Play app 1.3.0, res/xml/shortcuts.xml): long-press the icon → Order by voice / My bookings /
+   Today's rates. The app opens rozbazaar.shop/?go=…; RB_LINK.go (the tag is removed from the address bar). */
+function runShortcut(){
+  const g=RB_LINK.go;                     /* RB_LINK.go stays set: the first-time guide stays away this visit */
+  if(!DEMO) rpc('log_visit',{p_page:'shortcut_'+g}).catch(()=>{});
+  if(g==='voice') openVoice(true);
+  else if(g==='bookings') go('bookings');
+  else if(g==='rates'){
+    go('home');
+    let n=0; const t=setInterval(()=>{             /* the board shows once the item list has loaded */
+      const el=document.getElementById('ratesSec');
+      if(el && el.style.display!=='none'){ clearInterval(t); el.scrollIntoView({behavior:'smooth',block:'start'}); }
+      else if(++n>40) clearInterval(t);
+    }, 200);
+  }
+}
+
+/* Last item list kept on the phone (3 Dec 2026). The home screen draws from it at once on the next open (no grey
+   boxes while the network wakes up) and when there is no internet; fresh rates replace it within a second online.
+   Only the public catalogue of one village is stored (no favourites, nothing personal); 3 days at most. */
+const HOME_CACHE='rb_home_cache';
+let OFFLINE_AT=0;                     /* time of the list being shown while offline (0 = online) */
+function homeCacheGet(area){
+  try{ const c=JSON.parse(localStorage.getItem(HOME_CACHE)||'null');
+       if(c && c.area===area && c.data && Array.isArray(c.data.products) && Date.now()-c.t < 3*864e5) return c; }catch(e){}
+  return null;
+}
+function homeCachePut(area, data){
+  try{ if(!data || !Array.isArray(data.products)) return;
+       const d={}; for(const k in data) if(k!=='favourites') d[k]=data[k];
+       localStorage.setItem(HOME_CACHE, JSON.stringify({area, t:Date.now(), data:d})); }catch(e){}
+}
+function paintOffline(){
+  const bar=document.getElementById('offBar'); if(!bar) return;
+  const off=!navigator.onLine || OFFLINE_AT>0;
+  bar.hidden=!off;
+  if(!off) return;
+  const t=OFFLINE_AT ? new Date(OFFLINE_AT).toLocaleTimeString(LANG==='en'?'en-IN':'hi-IN',{hour:'numeric',minute:'2-digit'}) : '';
+  document.getElementById('offT').textContent = t
+    ? T('Offline — rates from '+t, 'ऑफ़लाइन — '+t+' के रेट')
+    : T('You are offline — check mobile data or Wi-Fi', 'आप ऑफ़लाइन हैं — मोबाइल डेटा या Wi-Fi देखें');
+}
+window.addEventListener('offline', paintOffline);
+window.addEventListener('online', ()=>{ paintOffline(); retryOnline(); });
+function retryOnline(){
+  if(DEMO) return;
+  const was=OFFLINE_AT; 
+  if(!PRODUCTS.length){ renderHome(); return; }
+  homeIfChanged().then(r=>{
+    if(r.ok){ OFFLINE_AT=0; paintOffline(); if(r.data) applyCatalogue(r.data); }
+    else if(r.offline){ OFFLINE_AT=was||Date.now(); paintOffline(); toast(T('Still offline','अभी भी ऑफ़लाइन')); }
+  }).catch(()=>{});
+}
+
+/* Empty screens show a few real cut-out photos (img/items/, same files as the category tabs) instead of a grey icon (3 Dec 2026). */
+const EMPTY_ART={basket:['tomato','carrot','onion'], book:['banana','capsicum','apple'], veg:['cabbage','potato','chilli'],
+  veg2:['brinjal','peas','tomato'], search:['lettuce','garlic','pumpkin'], fruit:['strawberry','mango','grapes'], off:['onion','potato','tomato']};
+function emptyArt(k){
+  const l=EMPTY_ART[k]||EMPTY_ART.veg;
+  return `<div class="ee-ph" aria-hidden="true"><span class="ee-bg"></span>${l.map((n,i)=>`<img class="e${i}" src="img/items/${n}.webp" alt="" onerror="this.remove()">`).join('')}</div>`;
+}
 /* ---------------- HOME ---------------- */
 async function renderHome(){
   const grid=document.getElementById('homeGrid');
@@ -4117,13 +4219,17 @@ async function renderHome(){
   document.getElementById('dealRail').innerHTML=skeletons(4);
 
   const res=await mockApi('getCatalogue',{type:'all'});
-  if(!res.ok){grid.innerHTML=`<div class="empty"><div class="ee">😕</div><b>${T('Could not load','लोड नहीं हुआ')}</b></div>`;return}
+  if(!res.ok){grid.innerHTML = res.offline
+    ? `<div class="empty" style="grid-column:1/-1">${emptyArt('off')}<b>${T('No internet','इंटरनेट नहीं है')}</b>
+       <p>${T('Turn on mobile data or Wi-Fi — the item list opens again by itself','मोबाइल डेटा या Wi-Fi चालू करें — सामान की लिस्ट अपने-आप खुल जाएगी')}</p>
+       <button class="bigbtn" style="margin-top:20px;padding:14px 28px" onclick="renderHome()">${T('Try again','दोबारा कोशिश करें')}</button></div>`
+    : `<div class="empty"><div class="ee">😕</div><b>${T('Could not load','लोड नहीं हुआ')}</b></div>`; paintOffline(); return}
   const all=res.data;
 
   document.getElementById('dealRail').innerHTML = all.filter(p=>p.kal && p.fresh!==false).slice(0,7).map(card).join('');
   updateHeroArtPrices(all);
   if(!all.length){
-    grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="ee">🌾</div>
+    grid.innerHTML=`<div class="empty" style="grid-column:1/-1">${emptyArt('veg')}
       <b>${SERVED?T('Nothing in stock right now','अभी कुछ स्टॉक में नहीं'):T('No vendor in '+AREA+' yet','अभी '+AREA+' में कोई वेंडर नहीं')}</b>
       <p>${SERVED?T('The vendor is restocking — check back soon','वेंडर सामान भर रहा है — थोड़ी देर में देखें')
                  :T('Tell us you want RozBazaar here and we will bring a vendor','बताइए कि यहाँ RozBazaar चाहिए, हम वेंडर लाएँगे')}</p>
@@ -4292,7 +4398,7 @@ async function renderSearch(){
 
   if(!list.length){
     grid.innerHTML='';
-    cnt.innerHTML=`<div class="empty"><div class="ee">🔍</div>
+    cnt.innerHTML=`<div class="empty">${emptyArt('search')}
       <b>${T('Nothing matched “'+q+'”','“'+q+'” के लिए कुछ नहीं मिला')}</b>
       <p>${T('Try potato, tomato, onion or coriander','आलू, टमाटर, प्याज़ या धनिया खोजें')}</p>
       <button class="bigbtn" style="margin-top:20px;padding:14px 28px" onclick="clearSearch()">${T('Clear search','खोज हटाएँ')}</button></div>`;
@@ -4371,7 +4477,7 @@ async function renderCat(){
   if(catFilter==='drop')  list=list.filter(p=>p.kal);
   document.getElementById('catSub').textContent = list.length+T(' items · ',' सामान · ')+T("today's rate",'आज का रेट');
   g.innerHTML = list.length ? list.map(card).join('')
-    : `<div class="empty" style="grid-column:1/-1"><div class="ee">🧺</div><b>${T('Nothing here right now','अभी कुछ नहीं है')}</b><p>${T('Try another filter','दूसरा फ़िल्टर आज़माएँ')}</p></div>`;
+    : `<div class="empty" style="grid-column:1/-1">${emptyArt('veg2')}<b>${T('Nothing here right now','अभी कुछ नहीं है')}</b><p>${T('Try another filter','दूसरा फ़िल्टर आज़माएँ')}</p></div>`;
 }
 function chip(el,f){document.querySelectorAll('.chip').forEach(c=>{ if(c.id!=='vendorChip') c.classList.remove('on'); });el.classList.add('on');catFilter=f;renderCat();}
 
@@ -4813,7 +4919,7 @@ async function renderSlotScreen(){
           <div><b>${LANG==='en'?v.en:v.hi}</b><span>${sub}</span></div>
         </button>`;
       }).join('')
-    : `<div class="empty" style="padding:30px 10px"><div class="ee">🌾</div>
+    : `<div class="empty" style="padding:30px 10px">${emptyArt('veg')}
         <b>${T('No vendor in '+AREA+' yet','अभी '+AREA+' में कोई वेंडर नहीं')}</b>
         <p>${T('Tell us you want RozBazaar here','बताइए कि यहाँ RozBazaar चाहिए')}</p>
         <button class="bigbtn" style="margin-top:18px;padding:13px 26px" onclick="joinWaitlist()">${T('Notify me','मुझे बताएँ')}</button></div>`;
@@ -5692,7 +5798,7 @@ function renderBasket(){
   const ids=Object.keys(cart);
   if(!ids.length){
     stick.style.display='none';
-    body.innerHTML=`<div class="empty"><div class="ee">🧺</div>
+    body.innerHTML=`<div class="empty">${emptyArt('basket')}
       <b>${T('Your basket is empty','टोकरी खाली है')}</b>
       <p>${T('Add some vegetables and book a vendor for a slot','सब्ज़ी डालें और वेंडर का स्लॉट बुक करें')}</p>
       <button class="bigbtn" style="margin-top:20px;padding:14px 28px" onclick="openCat('vegetable')">${T('Browse vegetables','सब्ज़ी देखें')}</button></div>`;
@@ -7343,7 +7449,7 @@ function renderSaved(){
   document.getElementById('savedList').innerHTML = list.length
     ? `<div class="grid" style="grid-template-columns:1fr 1fr;max-width:none;padding:4px 16px 8px">${list.map(card).join('')}</div>`
       + (away>0 ? `<div class="note" style="margin:6px 16px 0"><span>📍</span><span>${T(away+' saved item(s) are not sold in '+AREA+' right now','आपके सेव किए '+away+' सामान अभी '+AREA+' में नहीं मिल रहे')}</span></div>` : '')
-    : `<div class="empty" style="padding:30px 16px"><div class="ee">♡</div><b>${T('Nothing saved yet','अभी कुछ सेव नहीं किया')}</b>
+    : `<div class="empty" style="padding:30px 16px">${emptyArt('fruit')}<b>${T('Nothing saved yet','अभी कुछ सेव नहीं किया')}</b>
         <p>${T('Tap the heart ♡ on any item to keep it here','किसी भी सामान पर ♡ दबाएँ, वो यहाँ दिखेगा')}</p>
         <button class="bigbtn" style="margin-top:16px;padding:13px 26px" onclick="closeSaved();go('home')">${T('Browse items','सामान देखें')}</button></div>`;
   paintSavedCount();
@@ -7507,7 +7613,7 @@ async function renderBookings(){
   document.getElementById('bkSub').textContent = list.length+' '+T('bookings','बुकिंग');
   document.getElementById('acctBk').textContent = list.length+' '+T('bookings','बुकिंग');
   if(!list.length){
-    b.innerHTML=`<div class="empty"><div class="ee">📋</div>
+    b.innerHTML=`<div class="empty">${emptyArt('book')}
       <b>${T('No bookings yet','कोई बुकिंग नहीं')}</b>
       <p>${T('Book a vendor to get started','वेंडर बुक करके शुरू करें')}</p>
       <button class="bigbtn" style="margin-top:20px;padding:14px 28px" onclick="go('slot')">${T('Pick a slot','स्लॉट चुनें')}</button></div>`;
@@ -7754,7 +7860,7 @@ function paintWelcome(){
   document.getElementById('wcNext').textContent = WC_I<WC.length-1 ? T('Next','आगे') : T('Start shopping','ख़रीदारी शुरू करें');
 }
 function maybeWelcome(){
-  if(DEMO || SESSION) return;
+  if(DEMO || SESSION || RB_LINK.go) return;           /* opened from an app-icon shortcut: do what was asked, no guide */
   try{ if(localStorage.getItem('rb_welcome')) return; }catch(e){ return; }
   if(document.querySelector('.sheet-wrap.on') || document.getElementById('locAsk').classList.contains('on')) return;
   WC_I=0; paintWelcome();
@@ -8225,6 +8331,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   loadAppConfig();
   rememberRates();               /* store today's rates for the ▲/▼ board on the next visit (voice welcome removed 8 Oct) */
   setTimeout(maybeWelcome, 2300);       /* first-time guide; the location question waits until it is closed */
+  if(RB_LINK.go) setTimeout(runShortcut, 2250);
+  paintOffline();
   setTimeout(showLocAsk, 2600);
   setTimeout(nag, 9000);
   paintThemeRow();
