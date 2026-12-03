@@ -1,0 +1,642 @@
+[
+{
+"text": "[curious]",
+"start": 0,
+"end": 0.053
+},
+{
+"text": "Pehle",
+"start": 0.067,
+"end": 0.4
+},
+{
+"text": "shuru",
+"start": 0.56,
+"end": 0.88
+},
+{
+"text": "se\u2026",
+"start": 0.96,
+"end": 1.72
+},
+{
+"text": "ye",
+"start": 2,
+"end": 2.08
+},
+{
+"text": "hai",
+"start": 2.16,
+"end": 2.32
+},
+{
+"text": "main",
+"start": 2.4,
+"end": 2.56
+},
+{
+"text": "door.",
+"start": 2.64,
+"end": 3.08
+},
+{
+"text": "[whispers]",
+"start": 3.28,
+"end": 3.408
+},
+{
+"text": "Smart",
+"start": 3.44,
+"end": 3.76
+},
+{
+"text": "lock",
+"start": 3.84,
+"end": 4
+},
+{
+"text": "hai",
+"start": 4.08,
+"end": 4.56
+},
+{
+"text": "\u2014",
+"start": 4.587,
+"end": 4.613
+},
+{
+"text": "sirf",
+"start": 4.64,
+"end": 4.88
+},
+{
+"text": "mere",
+"start": 5,
+"end": 5.12
+},
+{
+"text": "phone",
+"start": 5.2,
+"end": 5.36
+},
+{
+"text": "se",
+"start": 5.44,
+"end": 5.52
+},
+{
+"text": "khulta",
+"start": 5.56,
+"end": 5.84
+},
+{
+"text": "hai.",
+"start": 6.08,
+"end": 6.36
+},
+{
+"text": "[excited]",
+"start": 6.4,
+"end": 6.56
+},
+{
+"text": "Andar",
+"start": 6.6,
+"end": 6.72
+},
+{
+"text": "aate",
+"start": 6.8,
+"end": 7.04
+},
+{
+"text": "hi\u2026",
+"start": 7.12,
+"end": 7.56
+},
+{
+"text": "pooja",
+"start": 7.6,
+"end": 7.92
+},
+{
+"text": "ki",
+"start": 7.96,
+"end": 8
+},
+{
+"text": "jagah,",
+"start": 8.08,
+"end": 8.6
+},
+{
+"text": "aur",
+"start": 8.64,
+"end": 8.8
+},
+{
+"text": "ye",
+"start": 8.88,
+"end": 9.04
+},
+{
+"text": "floating",
+"start": 9.2,
+"end": 9.52
+},
+{
+"text": "stairs.",
+"start": 9.6,
+"end": 10.24
+},
+{
+"text": "[cheerful]",
+"start": 10.4,
+"end": 10.467
+},
+{
+"text": "Ye",
+"start": 10.48,
+"end": 10.64
+},
+{
+"text": "hai",
+"start": 10.72,
+"end": 10.8
+},
+{
+"text": "kitchen",
+"start": 10.88,
+"end": 11.52
+},
+{
+"text": "\u2014",
+"start": 11.547,
+"end": 11.573
+},
+{
+"text": "marble",
+"start": 11.6,
+"end": 12
+},
+{
+"text": "island.",
+"start": 12.08,
+"end": 12.94
+},
+{
+"text": "[laughs]",
+"start": 13.08,
+"end": 13.44
+},
+{
+"text": "Main",
+"start": 13.52,
+"end": 13.68
+},
+{
+"text": "AI",
+"start": 13.84,
+"end": 14.04
+},
+{
+"text": "hoon,",
+"start": 14.08,
+"end": 14.44
+},
+{
+"text": "khaana",
+"start": 14.48,
+"end": 14.72
+},
+{
+"text": "nahi",
+"start": 14.76,
+"end": 14.88
+},
+{
+"text": "khaata\u2026",
+"start": 14.92,
+"end": 15.6
+},
+{
+"text": "par",
+"start": 15.68,
+"end": 15.76
+},
+{
+"text": "chai",
+"start": 15.84,
+"end": 16.08
+},
+{
+"text": "ka",
+"start": 16.16,
+"end": 16.24
+},
+{
+"text": "mug",
+"start": 16.28,
+"end": 16.4
+},
+{
+"text": "toh",
+"start": 16.48,
+"end": 16.56
+},
+{
+"text": "banta",
+"start": 16.64,
+"end": 16.8
+},
+{
+"text": "hai!",
+"start": 16.88,
+"end": 17.371
+},
+{
+"text": "[softly]",
+"start": 17.383,
+"end": 17.429
+},
+{
+"text": "Aur",
+"start": 17.44,
+"end": 17.6
+},
+{
+"text": "ye\u2026",
+"start": 17.68,
+"end": 18.32
+},
+{
+"text": "mera",
+"start": 18.4,
+"end": 18.64
+},
+{
+"text": "favourite",
+"start": 18.72,
+"end": 19.04
+},
+{
+"text": "spot.",
+"start": 19.12,
+"end": 19.84
+},
+{
+"text": "Pool,",
+"start": 19.92,
+"end": 20.52
+},
+{
+"text": "aur",
+"start": 20.56,
+"end": 20.64
+},
+{
+"text": "ye",
+"start": 20.72,
+"end": 20.88
+},
+{
+"text": "jhoola.",
+"start": 20.96,
+"end": 21.72
+},
+{
+"text": "Ek",
+"start": 21.76,
+"end": 21.84
+},
+{
+"text": "second\u2026",
+"start": 21.92,
+"end": 22.44
+},
+{
+"text": "[excited]",
+"start": 22.64,
+"end": 22.8
+},
+{
+"text": "Garage",
+"start": 22.84,
+"end": 23.04
+},
+{
+"text": "mein",
+"start": 23.08,
+"end": 23.28
+},
+{
+"text": "do",
+"start": 23.36,
+"end": 23.52
+},
+{
+"text": "gaadiyan",
+"start": 23.6,
+"end": 24.16
+},
+{
+"text": "\u2014",
+"start": 24.187,
+"end": 24.213
+},
+{
+"text": "ek",
+"start": 24.24,
+"end": 24.32
+},
+{
+"text": "sedan,",
+"start": 24.4,
+"end": 25
+},
+{
+"text": "ek",
+"start": 25.04,
+"end": 25.2
+},
+{
+"text": "four",
+"start": 25.28,
+"end": 25.36
+},
+{
+"text": "by",
+"start": 25.48,
+"end": 25.6
+},
+{
+"text": "four.",
+"start": 25.84,
+"end": 26.12
+},
+{
+"text": "Dono",
+"start": 26.16,
+"end": 26.4
+},
+{
+"text": "virtual\u2026",
+"start": 26.48,
+"end": 27.08
+},
+{
+"text": "par",
+"start": 27.12,
+"end": 27.36
+},
+{
+"text": "shine",
+"start": 27.44,
+"end": 27.68
+},
+{
+"text": "dekho!",
+"start": 27.76,
+"end": 28.41
+},
+{
+"text": "[cheerful]",
+"start": 28.42,
+"end": 28.47
+},
+{
+"text": "Upar",
+"start": 28.48,
+"end": 28.72
+},
+{
+"text": "chalo\u2026",
+"start": 28.76,
+"end": 29.36
+},
+{
+"text": "ye",
+"start": 29.44,
+"end": 29.52
+},
+{
+"text": "hai",
+"start": 29.6,
+"end": 29.68
+},
+{
+"text": "mera",
+"start": 29.76,
+"end": 30
+},
+{
+"text": "creator",
+"start": 30.08,
+"end": 30.4
+},
+{
+"text": "studio.",
+"start": 30.48,
+"end": 31.16
+},
+{
+"text": "Yahin",
+"start": 31.2,
+"end": 31.44
+},
+{
+"text": "se",
+"start": 31.48,
+"end": 31.52
+},
+{
+"text": "main",
+"start": 31.6,
+"end": 31.68
+},
+{
+"text": "aapke",
+"start": 31.733,
+"end": 31.92
+},
+{
+"text": "liye",
+"start": 31.96,
+"end": 32.08
+},
+{
+"text": "videos",
+"start": 32.24,
+"end": 32.4
+},
+{
+"text": "banata",
+"start": 32.48,
+"end": 32.72
+},
+{
+"text": "hoon.",
+"start": 32.8,
+"end": 33.24
+},
+{
+"text": "[warm]",
+"start": 33.28,
+"end": 33.328
+},
+{
+"text": "Ghar",
+"start": 33.344,
+"end": 33.44
+},
+{
+"text": "kaisa",
+"start": 33.52,
+"end": 33.72
+},
+{
+"text": "laga?",
+"start": 33.76,
+"end": 34.347
+},
+{
+"text": "Kaunsa",
+"start": 34.373,
+"end": 34.64
+},
+{
+"text": "room",
+"start": 34.76,
+"end": 34.88
+},
+{
+"text": "sabse",
+"start": 34.96,
+"end": 35.2
+},
+{
+"text": "best",
+"start": 35.28,
+"end": 35.44
+},
+{
+"text": "laga",
+"start": 35.52,
+"end": 35.92
+},
+{
+"text": "\u2014",
+"start": 36,
+"end": 36.08
+},
+{
+"text": "comment",
+"start": 36.16,
+"end": 36.24
+},
+{
+"text": "karo!",
+"start": 36.4,
+"end": 36.731
+},
+{
+"text": "[playful]",
+"start": 36.743,
+"end": 36.789
+},
+{
+"text": "Aur",
+"start": 36.8,
+"end": 36.88
+},
+{
+"text": "haan\u2026",
+"start": 36.96,
+"end": 37.48
+},
+{
+"text": "ye",
+"start": 37.52,
+"end": 37.76
+},
+{
+"text": "poora",
+"start": 37.84,
+"end": 38.16
+},
+{
+"text": "ghar",
+"start": 38.2,
+"end": 38.48
+},
+{
+"text": "AI",
+"start": 38.56,
+"end": 38.8
+},
+{
+"text": "se",
+"start": 38.88,
+"end": 38.96
+},
+{
+"text": "bana",
+"start": 39,
+"end": 39.2
+},
+{
+"text": "hai.",
+"start": 39.4,
+"end": 39.64
+},
+{
+"text": "Follow",
+"start": 39.68,
+"end": 39.92
+},
+{
+"text": "karo",
+"start": 40,
+"end": 40.4
+},
+{
+"text": "\u2014",
+"start": 40.427,
+"end": 40.453
+},
+{
+"text": "agle",
+"start": 40.48,
+"end": 40.64
+},
+{
+"text": "video",
+"start": 40.72,
+"end": 40.96
+},
+{
+"text": "mein",
+"start": 41.04,
+"end": 41.2
+},
+{
+"text": "garage",
+"start": 41.28,
+"end": 41.6
+},
+{
+"text": "ka",
+"start": 41.68,
+"end": 41.92
+},
+{
+"text": "full",
+"start": 42.04,
+"end": 42.16
+},
+{
+"text": "tour!",
+"start": 42.32,
+"end": 42.72
+}
+]
