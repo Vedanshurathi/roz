@@ -46,9 +46,9 @@ def build(name, w, C, OB):
                        dict(kind='point', side='Left', at=(12, 11, 3.5), t0=w(12) - 0.2, t1=w(15))],
                  look=[(w(8), w(9) + 0.5, (0, 140, 50)), (w(12) - 0.1, w(14), (12, 11, 3))], face=dict(smile=[(w(14), dur)]))
     elif name == 'lawn':
-        keys, te = walk(0.1, [(5.3, -0.9), (5.3, 4.5), (6.3, 5.5)]); dur = end + 1.0
+        keys, te = walk(0.1, [(5.3, 0.5), (5.3, 4.5), (6.3, 5.5)]); dur = end + 1.0
         S = dict(root=keys, lens=22, shake=1.0,
-                 cam=[dict(t=0, pos=(8.3, 1.4, 1.7), tgt='avir'), dict(t=2.6, pos=(8.45, 2.4, 1.75), tgt='avir'),
+                 cam=[dict(t=0, pos=(8.0, 3.3, 1.7), tgt='avir', lens=20), dict(t=2.6, pos=(8.4, 3.0, 1.75), tgt='avir', lens=20),
                       dict(t=w(8), pos=(8.6, 3.2, 1.9), tgt=(7.6, 6.4, 0.8)), dict(t=dur, pos=(8.7, 3.4, 1.9), tgt=(7.6, 6.3, 0.85))], hide=['GateWalk'],
                  acts=[dict(kind='present', side='Left', t0=w(5), t1=w(6) + 0.6), dict(kind='point', side='Right', at=(9.5, 7.6, 0.3), t0=w(8), t1=w(10) + 0.7)],
                  look=[(w(8), w(10) + 0.4, (9.5, 7.6, 0.3))], face=dict(smile=[(w(15), dur)]))
