@@ -53,7 +53,7 @@ def build(name, w, C, OB):
                  acts=[dict(kind='present', side='Left', t0=w(5), t1=w(6) + 0.6), dict(kind='point', side='Right', at=(9.5, 7.6, 0.3), t0=w(8), t1=w(10) + 0.7)],
                  look=[(w(8), w(10) + 0.4, (9.5, 7.6, 0.3))], face=dict(smile=[(w(15), dur)]))
     elif name == 'cars':
-        keys, te = walk(0.2, [(12.4, 3.2), (15.2, 1.9)]); dur = end + 1.8; P = (15.2, 1.9)
+        keys, te = walk(0.2, [(12.6, 3.2), (16.1, 1.8)]); dur = end + 1.8; P = (16.1, 1.8)
         tap = w(15) + 0.15
         keys += [(w(13), P, 'cam'), (w(14), P, (19.5, 5.0)), (dur - 0.7, P, (19.5, 5.0)), (dur, P, 'cam')]
         S = dict(root=keys, lens=22, shake=0.8,
@@ -65,7 +65,7 @@ def build(name, w, C, OB):
                  ev=[('keypress', [tap]), ('flash', ['SedanHeadL*', 'SUV4x4HeadL*'], [tap + 0.1, tap + 0.55], 6.0),
                      ('emitflash', ['SedanDRL', 'SUV4x4DRL', 'SedanHead', 'SUV4x4Head', 'SedanTail', 'SUV4x4Tail'], [tap + 0.1, tap + 0.55], 5.0)],
                  face=dict(smile=[(w(11), dur)]))
-        S['marks'] = [(tap, 'key', '🔑 Headlights ON')]
+        S['marks'] = [(tap, 'key', '🔑 Headlights ON')]; S['hide'] = ['GateDrive']
     elif name == 'suv_inside':
         dur = end + 0.8; seat = C('SUV4x4SeatDBase'); seat = (seat.x, seat.y + 0.05, seat.z + 0.08)
         wc = C('SUV4x4SteerRing') if 'SUV4x4SteerRing' in OB else None
