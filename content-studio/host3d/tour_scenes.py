@@ -48,8 +48,8 @@ def build(name, w, C, OB):
     elif name == 'lawn':
         keys, te = walk(0.1, [(5.3, -0.9), (5.3, 4.5), (6.3, 5.5)]); dur = end + 1.0
         S = dict(root=keys, lens=22, shake=1.0,
-                 cam=[dict(t=0, pos=('rel', 2.2, 2.0, 1.6), tgt='avir'), dict(t=te - 1.5, pos=('rel', 2.3, 1.4, 1.6), tgt='avir'),
-                      dict(t=dur, pos=(8.6, 3.9, 1.55), tgt=('avir', -0.3))],
+                 cam=[dict(t=0, pos=(5.9, 3.4, 1.6), tgt='avir'), dict(t=2.6, pos=(6.5, 3.0, 1.6), tgt='avir'),
+                      dict(t=w(8), pos=(6.9, 2.6, 1.6), tgt=(7.4, 6.4, 1.1)), dict(t=dur, pos=(6.95, 2.5, 1.6), tgt=(7.3, 6.2, 1.15))],
                  acts=[dict(kind='present', side='Left', t0=w(5), t1=w(6) + 0.6), dict(kind='point', side='Right', at=(9.5, 7.6, 0.3), t0=w(8), t1=w(10) + 0.7)],
                  look=[(w(8), w(10) + 0.4, (9.5, 7.6, 0.3))], face=dict(smile=[(w(15), dur)]))
     elif name == 'cars':
