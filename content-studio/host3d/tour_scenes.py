@@ -185,12 +185,12 @@ def build(name, w, C, OB):
         k1, te = walk(0.5, [(15.0, 15.0, FF), (14.25, 14.0, FF), (14.7, 12.6, FF)], speed=1.25); tap = te + 0.25; dur = end + 1.4
         S = dict(root=[(0, (15.0, 15.0, FF), 'cam')] + k1[1:], lens=20, shake=0.9,
                  cam=[dict(t=0, pos=(20.4, 17.8, FF + 1.65), tgt=(16.4, 15.0, FF + 0.9)), dict(t=0.9, pos=(20.2, 17.7, FF + 1.65), tgt=(16.2, 15.0, FF + 1.0)),
-                      dict(t=te - 0.9, pos=(14.6, 16.1, FF + 1.6), tgt='avir'),
-                      dict(t=te + 0.3, pos=(14.3, 14.3, FF + 1.6), tgt=('avir', -0.1)), dict(t=dur, pos=(14.3, 14.2, FF + 1.62), tgt=(15.1, 11.0, FF + 1.3))],
+                      dict(t=te - 0.9, pos=(14.1, 16.0, FF + 1.6), tgt='avir'),
+                      dict(t=te + 0.3, pos=(14.05, 14.35, FF + 1.6), tgt=('avir', -0.1)), dict(t=dur, pos=(14.05, 14.25, FF + 1.62), tgt=(15.1, 11.0, FF + 1.3))],
                  acts=[dict(kind='point', side='Right', at=(18.0, 14.8, FF + 0.4), t0=w(1) - 0.1, t1=w(2) + 0.5), dict(kind='phone', t0=te - 0.3, t1=tap + 0.7, taps=[tap]),
                        dict(kind='present', side='Left', t0=w(8), t1=w(10) + 0.6)],
-                 ev=[('phonetap', [tap]), ('emit', ['WardrobeWLED'], tap + 0.15, 0.3, 0.03, 1.0), ('emit', ['WardrobeELED'], tap + 0.5, 0.3, 0.03, 1.0),
-                     ('emit', ['ClosetSpots'], tap + 0.85, 0.3, 0.03, 1.0), ('light', ['ClosetFill'], tap + 0.85, 0.4, 0.12, 1.0)],
+                 ev=[('phonetap', [tap]), ('emit', ['WardrobeWLED'], tap + 0.15, 0.3, 0.03, 2.5), ('emit', ['WardrobeELED'], tap + 0.5, 0.3, 0.03, 2.5),
+                     ('emit', ['ClosetSpots'], tap + 0.85, 0.3, 0.03, 1.0), ('light', ['ClosetFill'], tap + 0.85, 0.4, 0.06, 1.8)],
                  face=dict(smile=[(w(8), dur)]))
         S['marks'] = [(tap, 'tap', ''), (tap + 0.2, 'chime', '👕 Closet lights ON')]
     elif name == 'good_night':
