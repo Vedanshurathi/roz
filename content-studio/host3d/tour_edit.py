@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Avir's House Tour — assemble the rendered scenes and write the HyperFrames edit (1920x1080).
-  python3 tour_edit.py <work_dir> <voice_lines.json> <hf_dir> [--fps 24]
+  python3 tour_edit.py <work_dir> <voice_lines.json> <hf_dir> --voice voice_full.mp3 [--no-video]
 Reads <work>/<scene>/meta.json + f_####.png for every scene in tour_scenes.ORDER, makes media/tour.mp4 (cold open = the
 living-room click, then all scenes in order), and writes index.html (chapter chips, smart-home callouts, Roman-Hinglish
 word-by-word captions, title card, AI disclosure, end card) + edit.json (voice/music/SFX plan for reel3_audio.py)
@@ -212,8 +212,8 @@ tl.set({{}}, {{}}, {TOT:.3f}); window.__timelines["main"] = tl; tl.seek(0);
 # audio plan: voices = each scene's own slice; cold open = the cold_open line
 voices = [[str(WORK / 'cold_voice.wav'), off['cold'], 1.0]] + [[str(WORK / n / 'voice.wav'), off[n], 1.0] for n in TS.ORDER]
 lc = LINES['cold_open']
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f"{max(0, lc['start'] - 0.13):.3f}", '-t', f"{COLD[1] - COLD[0]:.3f}", '-i', json.load(open(sys.argv[2]))['audio']
-                if Path(json.load(open(sys.argv[2])).get('audio', '')).exists() else str(WORK / 'voice_full.mp3'), '-ac', '1', '-ar', '48000', str(WORK / 'cold_voice.wav')], check=True)
+VOICE = sys.argv[sys.argv.index('--voice') + 1] if '--voice' in sys.argv else str(WORK / 'voice_full.mp3')
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f"{max(0, lc['start'] - 0.13):.3f}", '-t', f"{COLD[1] - COLD[0]:.3f}", '-i', VOICE, '-ac', '1', '-ar', '48000', str(WORK / 'cold_voice.wav')], check=True)
 gn = off['good_night'] + next(m[0] for m in meta['good_night']['marks'] if m[1] == 'tap')
 plan = [[0.0, off['welcome'], 0.55, 'bright'], [off['welcome'], gn - 2.5, 0.48, 'full'], [gn - 2.5, gn + 0.2, 0.5, 'pad'], [gn + 0.2, TOT, 0.6, 'bright']]
 json.dump({'total': TOT, 'voices': voices, 'plan': plan, 'clear': True, 'ev': SFX}, open(HF / 'edit.json', 'w'), indent=1)
