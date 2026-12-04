@@ -109,7 +109,7 @@ def build(name, w, C, OB):
                       dict(t=click + 1.2, pos=(9.1, 13.4, 1.65), tgt=(11.15, 15.6, 1.95)), dict(t=w(22), pos=(9.1, 13.4, 1.65), tgt=(11.35, 15.3, 1.85)),
                       dict(t=dur, pos=(9.4, 13.7, 1.63), tgt=('avir', -0.1))],
                  acts=[dict(kind='present', side='Left', t0=w(2) - 0.1, t1=w(3) + 0.5),
-                       dict(kind='hold', obj='Remote', side='Right', t0=te + 0.1, tg=te + 0.65, pose='chest', press=[click], bend=12),
+                       dict(kind='hold', obj='Remote', side='Right', t0=te + 0.1, tg=te + 0.65, pose='chest', press=[click], bend=12, palm=True),
                        dict(kind='point', side='Left', at=(12.6, 16.8, 1.85), t0=w(22), t1=w(27) + 0.5)],
                  look=[(w(4), w(5) + 0.5, (10, 16.5, 6.5)), (te, te + 0.75, (12.0, 14.62, 0.85)), (click + 0.6, w(22) - 0.2, (12.6, 16.8, 1.85)),
                        (w(22), w(27) + 0.2, (12.6, 16.8, 1.85))],

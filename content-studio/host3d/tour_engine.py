@@ -542,6 +542,10 @@ def pose_frame(f):
                 if ac.get('upright'):       # cup-like: sits in the palm, stays level
                     yv = hw.col[1].xyz.normalized(); p_ = hw.translation + yv * 0.07 + Vector((0, 0, -0.03))
                     mw = Matrix.Translation(p_) @ Matrix.Diagonal((*o.matrix_world.to_scale(), 1))
+                if ac.get('palm'):          # remote-like: lies along the fingers, buttons up
+                    yv = hw.col[1].xyz.normalized(); p_ = hw.translation + yv * 0.08
+                    n_ = Vector((0, 0, 1)); n_ = (n_ - yv * n_.dot(yv)).normalized(); x_ = yv.cross(n_)
+                    mw = Matrix(((x_.x, yv.x, n_.x, p_.x), (x_.y, yv.y, n_.y, p_.y), (x_.z, yv.z, n_.z, p_.z), (0, 0, 0, 1))) @ Matrix.Diagonal((*o.matrix_world.to_scale(), 1))
                 o.matrix_world = mw
             o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f); o.keyframe_insert('scale', frame=f)
             if t < ac['tg'] and ac.get('_grab_arm') is None and t + 1 / FPS >= ac['tg']:
