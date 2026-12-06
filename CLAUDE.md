@@ -979,6 +979,9 @@ honest production-access answers: `android-app/store-listing/` (`listing-text.tx
 4 = 1.2.0 (first-time guide, dark mode, Rate RozBazaar),
 5 = 1.3.0 (3 Dec: app-icon shortcuts, opens with no internet, sharper real photos, photo offer tiles / empty screens). The old app `shop.rozbazaar.twa` (PWABuilder TWA) is abandoned.
 
+**Production access GRANTED (6 Dec 2026)** after the 14-day closed test (answers used: `production-answers.txt`, 1.3.0 not
+yet published at apply time). Next: Production release with versionCode 5 (1.3.0), India.
+
 **Testing:** paid Testers Community plan (15 testers, from ~25 Nov 2026; app page testerscommunity.com/app-details/RY90OlcIIBZBGIDa1TXV).
 Their advice: 3+ releases during the 14 days, then "Apply for production" with 250–300-character answers (ours are in
 `production-answers.txt` — they only claim changes that are really in the app). Their feedback report (30 Nov): no bugs;
