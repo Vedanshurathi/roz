@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_voice_short">बोलकर ऑर्डर</string>
+    <string name="sc_voice_long">बोलकर ऑर्डर करें</string>
+    <string name="sc_bookings_short">मेरी बुकिंग</string>
+    <string name="sc_bookings_long">मेरी बुकिंग</string>
+    <string name="sc_rates_short">आज के रेट</string>
+    <string name="sc_rates_long">आज के सब्ज़ी रेट</string>
+</resources>

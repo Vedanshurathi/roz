@@ -1,0 +1,60 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Signing: passwords are NEVER stored in this repo. Point RB_SIGNING_PROPS at a
+// properties file kept outside the repo with storeFile, storePassword, keyAlias, keyPassword.
+def signingProps = new Properties()
+def propsPath = System.getenv('RB_SIGNING_PROPS')
+if (propsPath != null && new File(propsPath).exists()) {
+    new File(propsPath).withInputStream { signingProps.load(it) }
+}
+
+android {
+    namespace 'shop.rozbazaar.twa'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'shop.rozbazaar.app'   // NEW Play app (Nov 2026) — never change after the first upload
+        minSdk 24
+        targetSdk 36
+        versionCode 5                        // 2 = 1.0.1, 3 = 1.1.0 (notifications, location), 4 = 1.2.0 (rate, guide, dark mode), 5 = 1.3.0 (shortcuts, offline, photos)
+        versionName '1.3.0'
+    }
+
+    signingConfigs {
+        release {
+            if (signingProps['storeFile']) {
+                storeFile file(signingProps['storeFile'])
+                storePassword signingProps['storePassword']
+                keyAlias signingProps['keyAlias']
+                keyPassword signingProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (signingProps['storeFile']) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    implementation 'androidx.work:work-runtime:2.10.1'   // background check for order notifications
+    implementation 'com.google.android.play:review:2.0.2'   // Google Play in-app rating popup
+    implementation 'androidx.fragment:fragment:1.8.5'       // review pulls an old Fragment; 1.3+ is needed for permission results
+    implementation 'androidx.browser:browser:1.8.0'   // only to open the Google login page
+}
