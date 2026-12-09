@@ -18,7 +18,15 @@ Aaj main, Avir (ek AI creator), aapko apna poora virtual ghar dikhata hoon: soci
 🔔 Subscribe @unfilteredavir. Agle video mein Avir ki gaadi mein ride 🚗
 
 ⏱️ Chapters
-(paste chapters.txt from the edit here)
+0:00 Ek click… (intro)
+0:10 Society & front lawn
+0:26 Garage & inside the 4x4
+0:42 Smart lock & pooja
+0:56 Living room: ek click magic
+1:09 Library, dining & kitchen
+1:27 Pool, jhoola & cabana
+1:41 Upstairs: bridge, studio & bedroom
+2:00 Surprise: Good Night mode
 
 🤖 Disclosure: Avir is an AI-generated virtual creator. The house, the cars and all the smart-home effects are virtual 3D renders, not a real property.
 Voice: AI voice (ElevenLabs). Music and sound effects: made for this video.
