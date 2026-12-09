@@ -210,10 +210,21 @@ tl.set({{}}, {{}}, {TOT:.3f}); window.__timelines["main"] = tl; tl.seek(0);
 </script></body></html>'''
 (HF / 'index.html').write_text(page)
 # audio plan: voices = each scene's own slice; cold open = the cold_open line
-voices = [[str(WORK / 'cold_voice.wav'), off['cold'], 1.0]] + [[str(WORK / n / 'voice.wav'), off[n], 1.0] for n in TS.ORDER]
 lc = LINES['cold_open']
 VOICE = sys.argv[sys.argv.index('--voice') + 1] if '--voice' in sys.argv else str(WORK / 'voice_full.mp3')
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f"{max(0, lc['start'] - 0.13):.3f}", '-t', f"{COLD[1] - COLD[0]:.3f}", '-i', VOICE, '-ac', '1', '-ar', '48000', str(WORK / 'cold_voice.wav')], check=True)
+# Each clip holds ONLY its own line: the engine's voice.wav runs for the whole scene and so
+# bleeds into the next line, which the next scene then plays again (heard twice).
+STARTS = sorted(l['start'] for l in LINES.values())
+def line_cut(st, line, out, tail=0.25):
+    nxt = next((s for s in STARTS if s > line['start'] + 0.01), 1e9)
+    end = min(line['end'] + tail, nxt - 0.04); d = end - max(0, st)
+    af = f'afade=t=out:st={max(0, d - 0.08):.3f}:d=0.08' + (f',adelay={int(-st * 1000)}' if st < 0 else '')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{max(0, st):.3f}', '-t', f'{d:.3f}', '-i', VOICE, '-ac', '1', '-ar', '48000', '-af', af, str(out)], check=True)
+    return str(out)
+voices = [[line_cut(lc['start'] - 0.13, lc, WORK / 'cold_voice.wav'), off['cold'], 1.0]]
+for n in TS.ORDER:
+    ln = LINES.get(TS.LINE_OF.get(n, n))
+    if ln: voices.append([line_cut(ln['start'] - TS.LEAD.get(n, 0.3), ln, WORK / n / 'voice_line.wav'), off[n], 1.0])
 gn = off['good_night'] + next(m[0] for m in meta['good_night']['marks'] if m[1] == 'tap')
 plan = [[0.0, off['welcome'], 0.55, 'bright'], [off['welcome'], gn - 2.5, 0.48, 'full'], [gn - 2.5, gn + 0.2, 0.5, 'pad'], [gn + 0.2, TOT, 0.6, 'bright']]
 json.dump({'total': TOT, 'voices': voices, 'plan': plan, 'clear': True, 'ev': SFX}, open(HF / 'edit.json', 'w'), indent=1)
