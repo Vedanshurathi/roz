@@ -45,7 +45,12 @@ t, lines, voice = float(os.environ.get('LEAD', '1.0')), [], []   # LEAD: silence
 for i, l in enumerate(L):
     t += l.get("pause_before", 0.0)
     wav = EP / f"l{i:02d}.wav"; sp = l.get("speed", 1.0)
-    if "parts" in l:
+    if os.environ.get('PREWAV') and wav.exists():          # voice made elsewhere (e.g. ElevenLabs, split per line): reuse it
+        x, s = sf.read(wav)
+        if x.ndim > 1: x = x.mean(1)
+        if s != SR: x = np.interp(np.arange(int(len(x) * SR / s)) * s / SR, np.arange(len(x)), x); sf.write(wav, x, SR)
+        spoken = l["tts"]
+    elif "parts" in l:
         xs = [tts(txt, EP / f"l{i:02d}_{k}.wav", lang, sp if lang == "hi" else 0.95) for k, (txt, lang) in enumerate(l["parts"])]
         x = np.concatenate(sum([[a, np.zeros(int(0.2 * SR))] for a in xs], [])[:-1]); sf.write(wav, x, SR)
         spoken = " ".join(EN_SPOKEN.get(txt, txt) for txt, _ in l["parts"])
