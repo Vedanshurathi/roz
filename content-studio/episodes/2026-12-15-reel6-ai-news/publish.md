@@ -70,3 +70,8 @@ questioning AI-drafted land orders, and AI models finding weaknesses in encrypti
 ## Before posting / monetising
 - Voice was made on the ElevenLabs **free tier**: no commercial licence and attribution required. Upgrade or re-voice before monetising.
 - News moves fast: post within a few days, or re-check the facts.
+
+## Render notes (16 Dec 2026)
+- Final: 1080x1920, 53.4 s, −14.8 LUFS, true peak −3.8 dBTP. viral_check 24/26 (WARN: length 53 s; one 3.2 s stretch at 17.6 s).
+- Cover: `host3d/news_thumb.py` → "AI NE INTERNET KA TAALA check kiya 😳 + 2 aur CRAZY AI news". Upload it as the custom thumbnail / Reel cover.
+- Video files are not committed (repo rule); they live in the session scratchpad.
