@@ -161,6 +161,10 @@ pop('#send .chip', wt(8, 'भेजो') - 0.3, 0.35, 'x:-80,opacity:0', 'x:0,op
 clip('thela', wt(8, 'अगली') - 0.1, TOT, '<div class="t">🔴 Laal line?<br>Kahin <b>THELA</b> to nahi? 🛒</div>', track=6)
 pop('#thela', wt(8, 'अगली') - 0.1, 0.35, 'scale:1.3,opacity:0', 'scale:1,opacity:1', 'back.out(2)')
 punch(wt(8, 'भेजो')); punch(wt(8, 'ठेला'), 1.08); flash(wt(8, 'ठेला'), 0.25)
+CM = wt(8, 'निकलता') + 0.15
+clip('cmt', CM, TOT, '<span class="chip" style="background:rgba(10,8,7,.82);border:2px solid #34C759;font-size:38px">💬 Comment karo: ye pata tha? HAAN / NAHI 👇</span>', track=7,
+     style='left:0;width:1080px;top:1520px;text-align:center')
+pop('#cmt .chip', CM, 0.35, 'y:40,opacity:0', 'y:0,opacity:1', 'back.out(2)'); punch(CM, 1.05)
 
 # ---- word captions
 def groups(words, maxw=4, maxc=22):
