@@ -28,8 +28,12 @@ const shotOf = (i: number) => {
   return {key, cam: (VCAMS as any)[key], light: LIGHT[l.vshot === 'night' ? 'night' : l.loc]};
 };
 
-export const MapsAvir: React.FC = () => {
+// props for thumbnail stills: cut = no room plates (transparent PNG), shock = wide-eyed, mouth open, brows up
+export const MapsAvir: React.FC<{cut?: boolean; shock?: boolean}> = ({cut = false, shock = false}) => {
   const {t, frame} = useT();
+  const face0 = P.faceAt(t, frame);
+  const face = shock ? {...face0, jawOpen: 0.42, mouthFunnel: 0.3, mouthSmileLeft: 0, mouthSmileRight: 0, browInnerUp: 1, browOuterUpLeft: 0.9,
+    browOuterUpRight: 0.9, eyeWideLeft: 0.9, eyeWideRight: 0.9, eyeBlinkLeft: 0, eyeBlinkRight: 0, eyeSquintLeft: 0, eyeSquintRight: 0} : face0;
   const li = Math.max(0, P.lineAt(t)); const sh = shotOf(li);
   const ls = L[li].start, le = L[li].start + L[li].dur + (L[li].gap ?? 0.4);
   const k = Math.max(0, Math.min(1, (t - ls) / Math.max(1, le - ls)));
@@ -37,13 +41,13 @@ export const MapsAvir: React.FC = () => {
   const ox = 0.5, oy = 0.36;
   const plate: React.CSSProperties = {position: 'absolute', left: 0, top: 0, width: 1080, height: 1920, transform: `scale(${z})`, transformOrigin: `${ox * 100}% ${oy * 100}%`};
   return (
-    <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-      <Img src={staticFile(`din/plates/bg_${sh.key}.png`)} style={plate} />
+    <AbsoluteFill style={{background: cut ? 'transparent' : '#000', overflow: 'hidden'}}>
+      {!cut && <Img src={staticFile(`din/plates/bg_${sh.key}.png`)} style={plate} />}
       <ThreeCanvas width={1080} height={1920} gl={{antialias: true, alpha: true, preserveDrawingBuffer: true}}>
         <AvirLights premium gain={sh.light.gain} cool={sh.light.cool} warm={sh.light.warm} />
-        <AvirLayer t={t} cam={sh.cam} view={{z, ox, oy}} poses={P.posesAt(t, frame)} face={P.faceAt(t, frame)} perf={P.perfAt(t, frame)} lens={sh.cam.pos} />
+        <AvirLayer t={t} cam={sh.cam} view={{z, ox, oy}} poses={P.posesAt(t, frame)} face={face} perf={P.perfAt(t, frame)} lens={sh.cam.pos} />
       </ThreeCanvas>
-      <Img src={staticFile(`din/plates/fg_${sh.key}.png`)} style={plate} />
+      {!cut && <Img src={staticFile(`din/plates/fg_${sh.key}.png`)} style={plate} />}
     </AbsoluteFill>
   );
 };

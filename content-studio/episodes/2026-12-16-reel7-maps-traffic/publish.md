@@ -21,40 +21,30 @@ comment ask → "kahin thela to nahi?" loops into the hook.
    (Checked through search results from several outlets that agree; those sites could not be opened from the build machine.)
    The man in the 3D scene is a generic figure, not a likeness of the artist.
 
-## YouTube Shorts
-Title: 1 Aadmi + 99 Phones = FAKE Traffic Jam 🤯 | Google Maps Ko Traffic Kaise Pata? #shorts
-Backup: Google Maps Ko Traffic Kaise Pata Chalta Hai? 🤔 3 Raaz (Hindi) #shorts
+## YouTube Shorts (final, short version — no #shorts)
+Title: 1 Aadmi + 99 Phones = FAKE Traffic Jam 🤯 Google Maps Fail Ho Gaya?!
 
 Description:
-Ek aadmi ne sirf ek thele se Google Maps pe traffic jam bana diya 🤯
-Berlin, 2020: 99 phones, ek thela, khaali sadak… aur Maps pe LAAL line!
+99 phones. 1 thela. Khaali sadak.
+Google Maps: "HEAVY TRAFFIC" 🔴😳
 
-Google Maps ko traffic kaise pata chalta hai? 3 raaz 👇
-1️⃣ Tumhara phone: Maps chalane wale phones ki location aur speed (Google ke mutabik, sabka data mila ke) 📱
-2️⃣ Purana data: roz is time sadak kaisi rehti hai + AI se agle 10, 20, 50 min ka andaaza 📊
-3️⃣ Reports: logon ki reports + sarkari jaankari (rasta band, construction, accident) 🚧
+Maps ko traffic kaise pata chalta hai? 3 raaz video mein 👀
+📤 Us dost ko bhejo jo Maps ke bina ghar se nahi nikalta
 
-💬 Comment karo: ye pata tha? HAAN ya NAHI
-📤 Us dost ko bhejo jo Maps ke bina ghar se nahi nikalta 😂
-🔔 Subscribe @unfilteredavir: tech ka sach, Hindi mein
+🎬 3D recreation · 🤖 Avir is an AI-generated creator · 🎙️ Voice: ElevenLabs
+Source: Google Maps blog · Simon Weckert, "Google Maps Hacks" (2020)
 
-Sources:
-• Google Maps blog: https://blog.google/products/maps/google-maps-101-how-ai-helps-predict-traffic-and-determine-routes/
-• Simon Weckert, "Google Maps Hacks" (2020): https://hyperallergic.com/541451/google-maps-hacks/
+#GoogleMaps #TechFacts #HowItWorks
 
-🎬 Hook is a 3D recreation.
-🤖 Avir is an AI-generated virtual creator (AI character & voice).
-🎙️ Voice: ElevenLabs
+Tags: google maps, google maps traffic, how google maps works, google maps hack, 99 phones google maps, fake traffic jam,
+google maps kaise kaam karta hai, traffic kaise pata chalta hai, simon weckert, tech facts hindi, ai traffic prediction,
+how it works hindi, unfiltered avir
 
-#shorts #GoogleMaps #TechInHindi
-
-Tags: google maps, google maps traffic, how google maps works, google maps hindi, google maps hack, 99 phones google maps,
-fake traffic jam, simon weckert, tech facts hindi, how it works hindi, ai traffic prediction, unfiltered avir
-
-Pinned comment: Ye pata tha ki Maps tumhare phone se traffic samajhta hai? 👇 HAAN ya NAHI — aur agla "kaise kaam karta hai" kis cheez pe chahiye?
-
-Settings: Altered or synthetic content → Yes · Audience: not made for kids · Category: Science & Technology · Language: Hindi
-Thumbnail: upload cover.png ("1 AADMI + 99 PHONES = FAKE JAM 🤯").
+Pinned comment: Agar 100 phones leke chalein toh? 😂 Agla "kaise kaam karta hai" kis cheez pe chahiye? 👇
+Settings: Altered or synthetic content → Yes · Audience: not made for kids · Category: Science & Technology ·
+Language: Hindi · Comments on · Remixing allowed · Post 6–9 pm IST.
+Thumbnail: thumb_master.png (`host3d/maps_master_thumb.py`): "99 PHONES = FAKE JAM 🤯", shocked Avir, cart inset, map phone
+"HEAVY TRAFFIC / asli mein: 0 gaadi".
 
 ## Instagram Reel caption
 1 aadmi + 99 phones = FAKE traffic jam 🤯🛒
