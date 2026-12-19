@@ -21,6 +21,7 @@ import {DinAvir, DIN_TOTAL} from './din/DinAvir';
 import {PromptAvir, PROMPT_TOTAL} from './prompt/PromptAvir';
 import {NewsAvir, NEWS_TOTAL} from './news/NewsAvir';
 import {MapsAvir, MAPS_TOTAL} from './maps/MapsAvir';
+import {UpiAvir, UPI_TOTAL} from './upi/UpiAvir';
 import {Bench} from './ep1/Bench';
 import {Short, SHORTS} from './ep1/Short';
 
@@ -54,6 +55,7 @@ export const Root: React.FC = () => (
     <Composition id="Reel3Cover" component={Reel3Cover} durationInFrames={1} fps={24} width={1080} height={1920} />
     <Composition id="NewsAvir" component={NewsAvir} durationInFrames={Math.ceil(NEWS_TOTAL * 24)} fps={24} width={1080} height={1920} />
     <Composition id="MapsAvir" component={MapsAvir} durationInFrames={Math.ceil(MAPS_TOTAL * 24)} fps={24} width={1080} height={1920} />
+    <Composition id="UpiAvir" component={UpiAvir} durationInFrames={Math.ceil(UPI_TOTAL * 24)} fps={24} width={1080} height={1920} />
     <Composition id="PromptAvir" component={PromptAvir} durationInFrames={Math.ceil(PROMPT_TOTAL * 24)} fps={24} width={1080} height={1920} />
     <Composition id="DinAvir" component={DinAvir} durationInFrames={Math.ceil(DIN_TOTAL * 24)} fps={24} width={1080} height={1920} />
     <Composition id="Reel3Avir" component={Reel3Avir} durationInFrames={Math.ceil(REEL3_TOTAL * 24)} fps={24} width={1080} height={1920} />
