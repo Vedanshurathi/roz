@@ -133,8 +133,8 @@ def label(id_, t0, t1, text, x, y, bg, fg='#fff', track=7):
 def step(n, color, text, t):
     js(f'tl.set("#bn",{{textContent:"{n}",background:"{color}"}},{t:.3f});tl.set("#bw",{{textContent:"{text}"}},{t:.3f});')
     js(f'tl.fromTo(".bar",{{x:-40,opacity:0}},{{x:0,opacity:1,duration:0.3,immediateRender:false}},{t:.3f});')
-label('a1', wt(3, 'public') - 0.05, st(4) - 0.1, '🟢 PUBLIC: sabko milti', 40, 600, '#25D366', '#111')
-label('a2', wt(3, 'private') - 0.05, st(4) - 0.1, '🟡 PRIVATE: phone se bahar NAHI', 450, 600, '#FFB800', '#111')
+label('a1', wt(3, 'public') - 0.05, st(4) - 0.1, '🟢 PUBLIC = sabko', 40, 600, '#25D366', '#111')
+label('a2', wt(3, 'private') - 0.05, st(4) - 0.1, '🟡 PRIVATE = sirf phone', 520, 600, '#FFB800', '#111')
 punch(wt(3, 'public')); punch(wt(3, 'private'), 1.05)
 step(2, '#25D366', 'Message LOCK 🔒', st(4) - 0.1)
 label('b1', wt(4, 'लॉक') - 0.05, st(5) - 0.1, '🔒 Lock: sirf Dost ki chaabi khole', 40, 600, 'rgba(10,12,16,.88)')
@@ -163,10 +163,12 @@ out('#tip', st(8) - 0.35)
 clip('send', st(8) - 0.05, TOT, '<span class="chip" style="background:#25D366;color:#111;font-size:40px;line-height:1.25;border-radius:26px">📤 Us dost ko bhejo jo sochta hai<br>"WhatsApp sab padhta hai" 😂</span>', track=5)
 pop('#send .chip', wt(8, 'भेजो') - 0.3, 0.35, 'x:-80,opacity:0', 'x:0,opacity:1', 'back.out(1.8)'); hide('#send .chip', st(8) - 0.05)
 CM = wt(8, 'सोचता')
-clip('cmt', CM, TOT, '<span class="chip" style="background:rgba(10,8,7,.82);border:2px solid #25D366;font-size:38px">💬 2-step ON hai? HAAN / NAHI 👇</span>', track=7,
+clip('cmt', CM, TOT, '<span class="chip" style="background:rgba(10,8,7,.82);border:2px solid #25D366;font-size:38px">💬 Comment: 2-step ON hai? HAAN / NAHI 👇</span>', track=7,
      style='left:0;width:1080px;top:1520px;text-align:center')
 pop('#cmt .chip', CM, 0.35, 'y:40,opacity:0', 'y:0,opacity:1', 'back.out(2)')
-punch(wt(8, 'भेजो')); punch(CM, 1.05)
+punch(wt(8, 'भेजो')); punch(CM, 1.05); punch(wt(8, 'पढ़ता'), 1.06); flash(wt(8, 'पढ़ता'), 0.2)
+for t in (TOT - 2.4, TOT - 1.2):
+    js(f'tl.fromTo(["#send .chip","#cmt .chip"],{{scale:1.08}},{{scale:1,duration:0.35,ease:"power3.out",immediateRender:false,stagger:0.05}},{t:.3f});')
 
 # ---- word captions
 def groups(words, maxw=4, maxc=22):
