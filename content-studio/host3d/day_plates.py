@@ -47,7 +47,7 @@ def _front(anc, dist, dz, side=0.0, tz=0.65):
     a, th = ANCHORS[anc]; f = Vector((math.sin(th), -math.cos(th), 0)); r = Vector((-f.y, f.x, 0))
     return tuple(a + f * dist + r * side + Vector((0, 0, dz))), tuple(a + Vector((0, 0, tz)))
 for _n, _anc, _d, _dz, _side, _lens, _fg, _ex in (("lib_close", "lib", 1.68, 0.75, 0.15, 52, (), -0.6), ("lib_med", "lib", 2.6, 0.8, 0.3, 32, (), -0.6),
-                                                  ("cab_close", "cab", 1.68, 0.75, 0.15, 52, (), 0.1), ("fam_close", "fam", 1.68, 0.75, 0.15, 52, FAM_FG, -0.6)):
+                                                  ("cab_close", "cab", 1.68, 0.75, 0.15, 52, (), 0.1), ("fam_close", "fam", 1.68, 0.7, 0.85, 52, FAM_FG, -0.6)):
     _loc, _tgt = _front(_anc, _d, _dz, _side); CAMS[_n] = (_anc, _loc, _tgt, _lens, _fg, _ex)
 HIDE = ("BedBench", "StudioMic")   # Avir's legs go where the bed bench stands; the boom mic floats in the portrait crop
 
