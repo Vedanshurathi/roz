@@ -25,6 +25,10 @@ ANCHORS = {   # hips position in the villa, facing angle (0 = facing -y, pi = fa
     "studio": (Vector((10.0, 9.17, 4.53)), math.pi),      # presenter chair behind the studio desk, facing the camera
     "liv": (Vector((8.33, 16.77, 0.52)), math.pi / 2),    # living-room L-sofa
     "jho": (Vector((15.6, 20.32, 0.70)), math.pi),        # jhoola on the pool deck
+    # reel 9+: new spots (facing = the seat's local -y turned by its rotz)
+    "lib": (Vector((9.0 - 0.05 * math.sin(2.3), 11.9 + 0.05 * math.cos(2.3) * -1, 0.52)), -2.3),   # library lounge leather armchair (shelves behind)
+    "cab": (Vector((4.15, 25.6, 0.52)), math.pi / 2),     # poolside cabana sofa, facing the fire table
+    "fam": (Vector((4.05, 10.7, 3.912 + 0.52)), math.pi / 2),   # first-floor family lounge sofa, facing the TV
 }
 STUDIO_FG = ("StudioDesk", "StudioKeyboard", "StudioMouse", "StudioMug", "StudioMonitor")
 LIV_FG = ("CoffeeA", "CoffeeB", "CoffeeVase", "CoffeeBowl", "CoffeeBooks")
@@ -38,6 +42,13 @@ CAMS = {   # name: (anchor, location, target, lens (vertical 36 mm), fg prefixes
     "jho_close": ("jho", (15.75, 21.95, 1.42), (15.6, 20.32, 1.32), 52, (), 0.3),
     "jho_med": ("jho", (16.0, 23.0, 1.36), (15.6, 20.3, 1.2), 32, (), 0.3),
 }
+FAM_FG = ("FamTable",)
+def _front(anc, dist, dz, side=0.0, tz=0.65):
+    a, th = ANCHORS[anc]; f = Vector((math.sin(th), -math.cos(th), 0)); r = Vector((-f.y, f.x, 0))
+    return tuple(a + f * dist + r * side + Vector((0, 0, dz))), tuple(a + Vector((0, 0, tz)))
+for _n, _anc, _d, _dz, _side, _lens, _fg, _ex in (("lib_close", "lib", 1.68, 0.75, 0.15, 52, (), -0.6), ("lib_med", "lib", 2.6, 0.8, 0.3, 32, (), -0.6),
+                                                  ("cab_close", "cab", 1.68, 0.75, 0.15, 52, (), 0.1), ("fam_close", "fam", 1.68, 0.75, 0.15, 52, FAM_FG, -0.6)):
+    _loc, _tgt = _front(_anc, _d, _dz, _side); CAMS[_n] = (_anc, _loc, _tgt, _lens, _fg, _ex)
 HIDE = ("BedBench", "StudioMic")   # Avir's legs go where the bed bench stands; the boom mic floats in the portrait crop
 
 
