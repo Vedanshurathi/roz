@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RozBazaar</string>
+    <!-- app-icon shortcuts (long-press the icon); Hindi phones get values-hi -->
+    <string name="sc_voice_short">Order by voice</string>
+    <string name="sc_voice_long">Order by voice</string>
+    <string name="sc_bookings_short">My bookings</string>
+    <string name="sc_bookings_long">My bookings</string>
+    <string name="sc_rates_short">Today\'s rates</string>
+    <string name="sc_rates_long">Today\'s sabzi rates</string>
+</resources>

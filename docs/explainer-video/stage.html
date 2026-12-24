@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><title>RozBazaar explainer</title>
+<style>
+@font-face{font-family:Deva;src:url(a/deva.woff2) format('woff2');font-weight:100 900;unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:Deva;src:url(a/deva-lat.woff2) format('woff2');font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF,U+2212}
+@font-face{font-family:Sora;src:url(a/sora.woff2) format('woff2');font-weight:100 900}
+:root{--g:#1E8E3E;--gdk:#14682c;--glt:#2FA850;--lime:#7ECB53;--lime-s:#E7F5DD;--or:#F2760D;--or-s:#FFE7CE;--navy:#101B30;--yellow:#FFD814;--cream:#FCF8F0;--tx:#16150F}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#0b3d1b}
+body{font-family:Deva,Sora,sans-serif;color:var(--tx)}
+#stage{position:absolute;inset:0;overflow:hidden}
+.scene{position:absolute;inset:0;overflow:hidden;display:none}
+.abs{position:absolute}
+.ctr{display:flex;align-items:center;justify-content:center}
+img{display:block}
+.phone{position:absolute;width:610px;height:1230px;transform-origin:0 0;filter:drop-shadow(0 30px 50px rgba(0,0,0,.35))}
+.h1{font-weight:800;letter-spacing:-1px;line-height:1.15}
+.pill{position:absolute;background:#fff;border-radius:999px;padding:14px 30px;font-weight:800;font-size:38px;box-shadow:0 12px 30px rgba(16,27,48,.2);white-space:nowrap}
+.card{position:absolute;background:#fff;border-radius:34px;box-shadow:0 20px 50px rgba(16,27,48,.22)}
+.veg{position:absolute;width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.25))}
+/* captions */
+#cap{position:absolute;left:330px;right:120px;bottom:42px;height:110px;display:flex;align-items:center;justify-content:center;z-index:50}
+#capIn{background:rgba(16,27,48,.86);color:#fff;border-radius:28px;padding:16px 38px 20px;font-size:46px;font-weight:700;max-width:1420px;text-align:center;border-left:10px solid var(--lime);box-shadow:0 14px 40px rgba(0,0,0,.35);white-space:nowrap}
+#capIn span{display:inline-block;margin:0 .14em}
+#capIn .hl{color:var(--lime)}
+/* avatar */
+#av{position:absolute;z-index:60;transform-origin:50% 100%}
+#avBadge{position:absolute;left:34px;bottom:30px;width:270px;height:270px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#FFF3D6,#FFD99A);border:8px solid #fff;box-shadow:0 16px 40px rgba(0,0,0,.35);overflow:hidden;z-index:60}
+#avBadge svg{position:absolute;left:-55px;top:-8px;width:380px;height:494px}
+#avName{position:absolute;left:60px;bottom:14px;z-index:61;background:var(--or);color:#fff;font-weight:800;font-size:28px;padding:4px 22px;border-radius:999px;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+#prog{position:absolute;left:0;top:0;height:8px;background:linear-gradient(90deg,var(--lime),var(--yellow));z-index:70}
+#wm{position:absolute;right:36px;top:30px;z-index:65;background:rgba(255,255,255,.95);border-radius:22px;padding:10px 20px 10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-family:Sora;font-weight:800;font-size:30px}
+#wm img{height:44px}
+#wm b{color:var(--g)} #wm i{font-style:normal;color:var(--navy)}
+.playb{display:inline-flex;align-items:center;gap:16px;background:#111;color:#fff;border-radius:22px;padding:16px 30px;font-weight:800}
+.playb svg{flex:none}
+.flash{position:absolute;inset:0;background:#fff;pointer-events:none}
+</style></head>
+<body>
+<div id="stage"></div>
+<div id="prog"></div>
+<div id="wm"><img src="a/logo-mark.png"><span><b>Roz</b><i>Bazaar</i></span></div>
+<div id="cap"><div id="capIn"></div></div>
+<div id="av"></div>
+<div id="avBadge"></div>
+<div id="avName">रोज़ी</div>
+<script src="timeline.js"></script>
+<script>
+'use strict';
+const W=1920,H=1080,FPS=25;
+const $=(s,r=document)=>r.querySelector(s);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const P=(u,a,b)=>clamp((u-a)/(b-a));
+const eo=t=>1-Math.pow(1-t,3);
+const eio=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const back=t=>{const c1=1.9,c3=c1+1;return t<=0?0:t>=1?1:1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)};
+const elas=t=>t<=0?0:t>=1?1:Math.pow(2,-10*t)*Math.sin((t*10-.75)*(2*Math.PI/3))+1;
+function rnd(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return((s>>>0)%100000)/100000}}
+function el(tag,cls,parent,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;if(parent)parent.appendChild(e);return e}
+function st(e,o){for(const k in o)e.style[k]=o[k];return e}
+function tf(e,x,y,s=1,r=0,o=1){e.style.transform=`translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`;e.style.opacity=o}
+function img(src,cls,parent,style){const i=el('img',cls,parent);i.src=src;if(style)st(i,style);return i}
+const VEG=['tomato','onion','potato','carrot','cabbage','chilli','brinjal','peas','apple','banana','mango','grapes','orange','herbs','capsicum','corn','watermelon','pumpkin','garlic','ginger','cucumber','lettuce'];
+const vsrc=n=>`a/i/${n}.webp`;
+function phone(src,parent,h=860){const p=img('a/'+src,'phone',parent);p._s=h/1230;return p}
+function phoneAt(p,x,y,s=1,r=0,o=1,ry=0){p.style.transform=`translate(${x}px,${y}px) perspective(2400px) rotateY(${ry}deg) rotate(${r}deg) scale(${p._s*s})`;p.style.opacity=o}
+// floating vegetables helper
+function floaters(root,n,seed,opts={}){const r=rnd(seed),items=[];for(let i=0;i<n;i++){const e=img(vsrc(VEG[Math.floor(r()*VEG.length)]),'veg',root);const sz=opts.min||70+r()*(opts.var||90);st(e,{width:sz+'px',height:sz+'px',opacity:opts.op||.9});items.push({e,x:r()*W,y:r()*H,vx:(r()-.5)*40,vy:-10-r()*30,rot:r()*360,vr:(r()-.5)*40,ph:r()*6.28})}
+ return u=>{for(const it of items){let x=(it.x+it.vx*u)%W;if(x<-150)x+=W+150;let y=it.y+it.vy*u+Math.sin(u*.9+it.ph)*18;y=((y%(H+200))+H+200)%(H+200)-150;tf(it.e,x,y,1,it.rot+it.vr*u,opts.op||.9)}}}
+function rays(root,color='rgba(255,255,255,.12)'){const d=el('div','abs',root);st(d,{left:'-540px',top:'-1000px',width:'3000px',height:'3000px',background:`repeating-conic-gradient(${color} 0 6deg,transparent 6deg 15deg)`,borderRadius:'50%'});return u=>{d.style.transform=`rotate(${u*6}deg)`}}
+function bg(root,css){const d=el('div','abs',root);st(d,{inset:0,background:css});return d}
+function textEl(root,html,css){const d=el('div','abs h1',root,html);st(d,css);return d}
+// pointer finger (SVG)
+const HAND=`<svg width="120" height="140" viewBox="0 0 120 140"><path d="M44 10c7 0 12 5 12 12v38l6-2c6-2 11 0 13 5l2 4 6-2c6-1 10 2 11 7l1 3 5-1c6 0 10 4 10 10v22c0 20-14 34-34 34H62c-12 0-20-5-26-14L14 92c-4-6-2-13 4-16 5-3 11-1 15 3l1 1V22c0-7 5-12 10-12z" fill="#FFE0BD" stroke="#16150F" stroke-width="5" stroke-linejoin="round"/></svg>`;
+function hand(root){const h=el('div','abs',root,HAND);st(h,{zIndex:20,transformOrigin:'40px 10px'});return h}
+function tapAt(h,u,t0,x,y){const a=P(u,t0-.6,t0-.1),p=u>t0-.1&&u<t0+.15?.85:1,gone=P(u,t0+.6,t0+1);tf(h,lerp(x+160,x,eo(a))-40,lerp(y+220,y,eo(a))-10,p,-12,a*(1-gone))}
+function ripple(root){const r=el('div','abs',root);st(r,{width:'40px',height:'40px',borderRadius:'50%',border:'8px solid rgba(255,255,255,.9)',zIndex:19});return r}
+function rippleAt(r,u,t0,x,y,col){const p=P(u,t0,t0+.7);if(col)r.style.borderColor=col;tf(r,x-20,y-20,1+p*5,0,p>0&&p<1?1-p:0)}
+
+/* ================= AVATAR "Rozi" ================= */
+const AV_SVG=`<svg viewBox="0 0 400 520" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="ku" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#25a249"/><stop offset="1" stop-color="#14682c"/></linearGradient></defs>
+<g id="armR" style="transform-origin:300px 360px"><path d="M300 360 C 345 330, 372 270, 368 214" stroke="url(#ku)" stroke-width="44" stroke-linecap="round" fill="none"/><circle cx="366" cy="200" r="27" fill="#C98458"/><path d="M352 182 l-6 -22 M366 176 l0 -24 M380 182 l6 -20" stroke="#C98458" stroke-width="11" stroke-linecap="round"/></g>
+<path d="M70 520 C 70 410, 120 352, 200 350 C 280 352, 330 410, 330 520 Z" fill="url(#ku)"/>
+<path d="M120 372 C 170 450, 250 470, 318 450 L 330 500 C 250 520, 160 490, 104 400 Z" fill="#F2760D"/>
+<path d="M120 372 C 170 450, 250 470, 318 450" stroke="#FFD814" stroke-width="6" fill="none" stroke-dasharray="4 10"/>
+<path d="M172 330 L 228 330 L 232 366 C 215 378, 185 378, 168 366 Z" fill="#B97549"/>
+<path d="M170 360 C 185 392, 215 392, 230 360" stroke="#FFD814" stroke-width="6" fill="none"/>
+<circle cx="200" cy="394" r="7" fill="#F2760D" stroke="#FFD814" stroke-width="3"/>
+<g id="head">
+ <circle cx="200" cy="96" r="44" fill="#2B1B14"/>
+ <path d="M96 210 C 92 120, 150 74, 200 74 C 252 74, 308 118, 304 214 C 300 268, 290 300, 282 316 L 118 316 C 108 296, 98 262, 96 210 Z" fill="#2B1B14"/>
+ <ellipse cx="111" cy="220" rx="16" ry="24" fill="#C98458"/><ellipse cx="289" cy="220" rx="16" ry="24" fill="#C98458"/>
+ <circle cx="110" cy="252" r="8" fill="#FFD814"/><circle cx="290" cy="252" r="8" fill="#FFD814"/>
+ <ellipse cx="200" cy="214" rx="90" ry="104" fill="#D99B6C"/>
+ <path d="M110 190 C 120 120, 170 104, 204 110 C 186 130, 150 150, 112 200 Z" fill="#2B1B14"/>
+ <path d="M290 190 C 284 130, 240 106, 204 110 C 226 128, 258 148, 290 200 Z" fill="#2B1B14"/>
+ <path d="M200 106 L 200 128" stroke="#C2185B" stroke-width="5" stroke-linecap="round"/>
+ <g id="browL"><path d="M140 168 Q 162 154 184 164" stroke="#2B1B14" stroke-width="8" fill="none" stroke-linecap="round"/></g>
+ <g id="browR"><path d="M216 164 Q 238 154 260 168" stroke="#2B1B14" stroke-width="8" fill="none" stroke-linecap="round"/></g>
+ <g id="eyes"><g id="eyeL" style="transform-origin:162px 196px"><ellipse cx="162" cy="196" rx="17" ry="20" fill="#fff"/><circle id="pupL" cx="164" cy="198" r="11" fill="#2B1B14"/><circle cx="168" cy="193" r="4" fill="#fff"/></g>
+ <g id="eyeR" style="transform-origin:238px 196px"><ellipse cx="238" cy="196" rx="17" ry="20" fill="#fff"/><circle id="pupR" cx="240" cy="198" r="11" fill="#2B1B14"/><circle cx="244" cy="193" r="4" fill="#fff"/></g></g>
+ <circle cx="200" cy="150" r="7" fill="#D32F2F"/>
+ <path d="M196 214 Q 200 236 210 232" stroke="#B5774C" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <ellipse cx="144" cy="244" rx="18" ry="10" fill="#F28C8C" opacity=".5"/><ellipse cx="256" cy="244" rx="18" ry="10" fill="#F28C8C" opacity=".5"/>
+ <g id="mouthC"><path id="smile" d="M170 258 Q 200 284 230 258" stroke="#8E2B2B" stroke-width="7" fill="none" stroke-linecap="round"/></g>
+ <g id="mouthO" style="transform-origin:200px 262px"><path d="M170 256 Q 200 252 230 256 Q 226 296 200 298 Q 174 296 170 256 Z" fill="#7A1F1F"/><path d="M176 258 Q 200 255 224 258 L 222 266 Q 200 263 178 266 Z" fill="#fff"/><ellipse cx="200" cy="286" rx="15" ry="8" fill="#E57373"/></g>
+</g>
+</svg>`;
+function makeAvatar(host){host.innerHTML=AV_SVG;const s=host.querySelector('svg');return{s,armR:s.querySelector('#armR'),head:s.querySelector('#head'),eL:s.querySelector('#eyeL'),eR:s.querySelector('#eyeR'),bL:s.querySelector('#browL'),bR:s.querySelector('#browR'),mO:s.querySelector('#mouthO'),mC:s.querySelector('#mouthC'),smile:s.querySelector('#smile'),pL:s.querySelector('#pupL'),pR:s.querySelector('#pupR')}}
+function poseAvatar(a,{mouth=0,blink=0,wave=0,worry=0,headTilt=0,look=0}){
+ a.mO.style.transform=`scaleY(${0.08+mouth*.92}) scaleX(${0.85+mouth*.15})`;a.mO.style.opacity=mouth>.06?1:0;a.mC.style.opacity=mouth>.06?0:1;
+ const b=1-blink*.9;a.eL.style.transform=`scaleY(${b})`;a.eR.style.transform=`scaleY(${b})`;
+ a.bL.style.transform=`translate(0px,${-worry*6}px) rotate(${-worry*14}deg)`;a.bL.style.transformOrigin='162px 164px';
+ a.bR.style.transform=`translate(0px,${-worry*6}px) rotate(${worry*14}deg)`;a.bR.style.transformOrigin='238px 164px';
+ a.smile.setAttribute('d',worry>.5?'M174 270 Q 200 252 226 270':'M170 258 Q 200 284 230 258');
+ a.armR.style.transform=`rotate(${wave}deg)`;a.armR.style.opacity=worry>.5?0:1;
+ a.head.style.transform=`rotate(${headTilt}deg)`;a.head.style.transformOrigin='200px 320px';
+ a.pL.setAttribute('cx',164+look*5);a.pR.setAttribute('cx',240+look*5);
+}
+const AV=makeAvatar($('#av')),AB=makeAvatar($('#avBadge'));
+$('#av').style.width='560px';$('#av').style.height='728px';
+AB.armR.style.display='none';
+
+/* ================= CARTOON TEMPO ================= */
+function tempo(root,w=760){const d=el('div','abs',root);st(d,{left:0,top:0,width:w+'px',height:(w*0.62)+'px',zIndex:5});
+ d.innerHTML=`<svg viewBox="0 0 760 470" width="${w}" height="${w*.62}">
+ <ellipse cx="380" cy="452" rx="330" ry="16" fill="rgba(0,0,0,.25)"/>
+ <path d="M250 70 L 720 70 L 728 96 L 250 96 Z" fill="#1E8E3E"/>
+ <path d="M262 96 L 262 230 M 712 96 L 712 230" stroke="#7a7a7a" stroke-width="8"/>
+ <g id="crates"></g>
+ <rect x="240" y="226" width="490" height="150" rx="14" fill="#fff" stroke="#1E8E3E" stroke-width="8"/>
+ <rect x="240" y="344" width="490" height="32" rx="8" fill="#1E8E3E"/>
+ <path d="M40 400 L 40 200 Q 44 120 120 110 L 250 108 L 250 400 Z" fill="#fff" stroke="#1E8E3E" stroke-width="8"/>
+ <path d="M40 330 L 250 330 L 250 400 L 40 400 Z" fill="#1E8E3E"/>
+ <path d="M60 210 Q 66 140 128 134 L 210 134 L 210 230 L 60 230 Z" fill="#9AD7F5" stroke="#14682c" stroke-width="6"/>
+ <path d="M80 220 L 120 146" stroke="#fff" stroke-width="10" opacity=".6"/>
+ <rect x="24" y="300" width="30" height="36" rx="8" fill="#FFB300"/>
+ <text x="485" y="294" text-anchor="middle" font-family="Sora" font-weight="800" font-size="54"><tspan fill="#1E8E3E">Roz</tspan><tspan fill="#101B30">Bazaar</tspan></text>
+ <text x="485" y="334" text-anchor="middle" font-family="Deva" font-weight="700" font-size="24" fill="#F2760D">सब्ज़ी मंडी, अब आपके घर</text>
+ <g class="wh" style="transform-origin:150px 400px"><circle cx="150" cy="400" r="54" fill="#222"/><circle cx="150" cy="400" r="26" fill="#ddd"/><path d="M150 374 V 426 M124 400 H 176" stroke="#888" stroke-width="7"/></g>
+ <g class="wh" style="transform-origin:600px 400px"><circle cx="600" cy="400" r="54" fill="#222"/><circle cx="600" cy="400" r="26" fill="#ddd"/><path d="M600 374 V 426 M574 400 H 626" stroke="#888" stroke-width="7"/></g>
+ </svg>`;
+ const cr=el('div','abs',d);st(cr,{left:(w*270/760)+'px',top:(w*96/760)+'px',width:(w*440/760)+'px',height:(w*140/760)+'px'});
+ const names=['cabbage','tomato','potato','onion','carrot','banana','apple','brinjal'];names.forEach((n,i)=>{const v=img(vsrc(n),'',cr);const s=w*0.15;st(v,{position:'absolute',width:s+'px',height:s+'px',objectFit:'contain',left:(i%4)*(w*0.135)+'px',top:(i<4?w*0.06:-w*0.01)+'px'})});
+ const logo=img('a/logo-mark.png','',d,{position:'absolute',width:(w*0.13)+'px',left:(w*0.095)+'px',top:(w*0.33)+'px'});
+ const wh=[...d.querySelectorAll('.wh')];
+ d.at=(x,y,dist,bob)=>{d.style.transform=`translate(${x}px,${y+bob}px)`;wh.forEach(g=>g.style.transform=`rotate(${dist*1.1}deg)`)};
+ return d}
+
+/* ================= SCENES ================= */
+const SC={};
+SC.intro={build(r){const z={};
+ bg(r,'radial-gradient(circle at 60% 45%,#3cbf5f,#1E8E3E 45%,#0b4a1f)');z.rays=rays(r);
+ z.fl=floaters(r,10,11,{op:.5});
+ z.rings=[0,1,2].map(()=>{const c=el('div','abs',r);st(c,{width:'200px',height:'200px',borderRadius:'50%',border:'10px solid rgba(255,255,255,.7)'});return c});
+ z.burst=[];const R=rnd(5);for(let i=0;i<16;i++){const e=img(vsrc(VEG[i]),'veg',r);z.burst.push({e,a:i/16*6.283+R()*.3,d:520+R()*260,s:.8+R()*.6,rot:(R()-.5)*720})}
+ z.logo=el('div','abs',r);st(z.logo,{left:0,top:0,width:'900px',height:'520px'});
+ z.mark=img('a/logo-mark.png','',z.logo,{position:'absolute',left:'300px',top:'0',width:'300px',background:'#fff',borderRadius:'60px',padding:'30px',boxShadow:'0 20px 60px rgba(0,0,0,.3)'});
+ z.word=el('div','abs',z.logo);st(z.word,{left:0,top:'300px',width:'900px',textAlign:'center',fontFamily:'Sora',fontWeight:800,fontSize:'130px',letterSpacing:'-4px'});
+ z.letters=[...'RozBazaar'].map((c,i)=>{const s=el('span','',z.word,c);st(s,{display:'inline-block',color:i<3?'#FFD814':'#fff',textShadow:'0 8px 0 rgba(0,0,0,.18)'});return s});
+ z.tag=textEl(r,'सब्ज़ी मंडी, अब आपके फ़ोन में!',{left:0,width:'1920px',textAlign:'center',top:'0',color:'#fff',fontSize:'64px'});
+ z.cats=[['सब्ज़ी',['tomato','cabbage']],['फल',['apple','banana']],['प्याज़-आलू',['onion','potato']]].map(([t,v],i)=>{const c=el('div','card',r);st(c,{width:'300px',height:'300px',left:(820+i*340)+'px',top:'600px',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'flex-end',paddingBottom:'26px',fontSize:'46px',fontWeight:800,color:'#14682c'});
+  v.forEach((n,k)=>img(vsrc(n),'veg',c,{width:'170px',height:'170px',left:(k?120:15)+'px',top:(k?40:20)+'px'}));el('div','',c,t);return c});
+ z.flash=el('div','flash',r);return z},
+ update(z,u){z.rays(u);z.fl(u);z.flash.style.opacity=1-P(u,0,.5);
+  z.rings.forEach((c,i)=>{const p=P(u,.3+i*.18,1.5+i*.18);tf(c,960-100,430-100,1+p*7,0,p>0&&p<1?1-p:0)});
+  const toSide=eio(P(u,2.6,3.6));
+  z.burst.forEach((b,i)=>{const p=eo(P(u,.35,1.6));const dx=Math.cos(b.a)*b.d*p,dy=Math.sin(b.a)*b.d*p*.8;const fl=Math.sin(u*1.3+i)*14;tf(b.e,960-75+dx,450-75+dy+fl,b.s*(.3+.7*p),b.rot*p+u*8,p*(1-toSide*.65))});
+  const ls=back(P(u,.3,1.2));const lx=lerp(960-450,1140,toSide),ly=lerp(130,70,toSide),lsc=lerp(1,.72,toSide);
+  z.logo.style.transformOrigin='450px 260px';tf(z.logo,lx,ly,lsc,0,1);tf(z.mark,0,0,ls,lerp(-180,0,eo(P(u,.3,1.2))),P(u,.3,.5));
+  z.letters.forEach((s,i)=>{const p=back(P(u,1.0+i*.06,1.45+i*.06));s.style.transform=`translateY(${(1-p)*-260}px) rotate(${(1-p)*-30}deg)`;s.style.opacity=P(u,1.0+i*.06,1.15+i*.06)});
+  const tp=eo(P(u,1.9,2.5));tf(z.tag,lerp(0,500,toSide),lerp(940,500,toSide)+(1-tp)*40,lerp(1,.86,toSide),0,tp);
+  z.cats.forEach((c,i)=>{const p=back(P(u,12+i*.3,12.6+i*.3));tf(c,0,(1-p)*200+Math.sin(u*2+i)*6,p,(1-p)*12,P(u,12+i*.3,12.2+i*.3))});
+ }};
+SC.problem={build(r){const z={};
+ bg(r,'radial-gradient(circle at 65% 45%,#3a3f55,#1a1f33 55%,#0c0f1c)');
+ const g=el('div','abs',r);st(g,{inset:0,background:'radial-gradient(circle at 65% 45%,rgba(242,118,13,.35),transparent 50%)'});
+ z.clock=el('div','abs',r);st(z.clock,{left:'1000px',top:'170px',width:'560px',height:'560px',borderRadius:'50%',background:'#FCF8F0',border:'22px solid #F2760D',boxShadow:'0 30px 80px rgba(0,0,0,.5)'});
+ for(let i=0;i<12;i++){const t=el('div','abs',z.clock);st(t,{left:'253px',top:'14px',width:'14px',height:'40px',background:'#101B30',borderRadius:'6px',transformOrigin:'7px 244px',transform:`rotate(${i*30}deg)`})}
+ z.hm=el('div','abs',z.clock);st(z.hm,{left:'250px',top:'110px',width:'20px',height:'150px',background:'#101B30',borderRadius:'10px',transformOrigin:'10px 150px'});
+ z.mm=el('div','abs',z.clock);st(z.mm,{left:'253px',top:'50px',width:'14px',height:'210px',background:'#F2760D',borderRadius:'8px',transformOrigin:'7px 210px'});
+ el('div','abs',z.clock).style.cssText='left:240px;top:240px;width:40px;height:40px;border-radius:50%;background:#101B30';
+ z.q=[];const R=rnd(9);for(let i=0;i<9;i++){const q=textEl(r,'?',{left:(880+R()*820)+'px',top:(90+R()*700)+'px',fontSize:(90+R()*80)+'px',color:i%2?'#F2760D':'#FFD814',fontFamily:'Sora'});z.q.push([q,4.6+i*.55,R()*40-20])}
+ z.t1=textEl(r,'सब्ज़ी वाला कब आएगा?',{left:'700px',top:'800px',width:'1160px',textAlign:'center',fontSize:'78px',color:'#fff'});
+ z.price=el('div','pill',r,'भाव? ₹ ??');st(z.price,{left:'1560px',top:'640px',color:'#D32F2F',fontSize:'48px'});
+ z.stamp=el('div','abs ctr h1',r,'बस! अब और नहीं');st(z.stamp,{left:'610px',top:'330px',width:'1000px',height:'300px',fontSize:'120px',color:'#fff',background:'#D32F2F',border:'14px solid #fff',borderRadius:'40px',boxShadow:'0 30px 80px rgba(0,0,0,.5)'});
+ return z},
+ update(z,u){const sp=u<13.4?1:0.1;z.mm.style.transform=`rotate(${u*260}deg)`;z.hm.style.transform=`rotate(${u*22}deg)`;
+  const ce=back(P(u,.2,1));const sh=u>13.4&&u<14?Math.sin(u*90)*18*(1-P(u,13.4,14)):0;
+  tf(z.clock,sh,0,ce*(1+Math.sin(u*14)*.012),Math.sin(u*9)*2,1);
+  z.q.forEach(([q,t0,r])=>{const p=back(P(u,t0,t0+.4));tf(q,0,Math.sin(u*3+t0)*12,p,r+Math.sin(u*4+t0)*8,P(u,t0,t0+.1)*(1-P(u,13.2,13.6)))});
+  const tp=eo(P(u,4.3,4.9));tf(z.t1,Math.sin(u*30)*3*tp+sh,(1-tp)*60,1,0,tp*(1-P(u,13.2,13.5)));
+  const pp=back(P(u,10.6,11.1));tf(z.price,0,Math.sin(u*2)*10,pp,-8,P(u,10.6,10.8)*(1-P(u,13.2,13.5)));
+  const sp2=P(u,13.35,13.65);tf(z.stamp,sh,0,lerp(3,1,eo(sp2)),-8,sp2);
+ }};
+function villageBG(r){const z={};bg(r,'linear-gradient(#9ADCF7,#E8F7FF 55%,#FFF4D6)');
+ z.sun=el('div','abs',r);st(z.sun,{left:'1500px',top:'60px',width:'200px',height:'200px',borderRadius:'50%',background:'radial-gradient(#FFF59D,#FFD814 60%,#FFB300)',boxShadow:'0 0 120px 40px rgba(255,216,20,.5)'});
+ z.clouds=[0,1,2].map(i=>{const c=el('div','abs',r);st(c,{width:(300+i*60)+'px',height:'150px',opacity:.95,top:(40+i*80)+'px',background:'radial-gradient(circle at 30% 65%,#fff 0 28%,transparent 29%),radial-gradient(circle at 55% 45%,#fff 0 34%,transparent 35%),radial-gradient(circle at 78% 66%,#fff 0 24%,transparent 25%),linear-gradient(#fff,#fff) 15% 88%/70% 30% no-repeat'});return c});
+ z.hills=el('div','abs',r);st(z.hills,{left:0,top:'420px',width:'3840px',height:'360px'});
+ z.hills.innerHTML=`<svg width="3840" height="360"><path d="M0 200 Q 240 60 480 180 T 960 170 T 1440 150 T 1920 200 T 2400 160 T 2880 180 T 3360 150 T 3840 200 V360 H0Z" fill="#9BD37A"/><path d="M0 260 Q 300 160 600 250 T 1200 240 T 1920 260 T 2520 240 T 3120 250 T 3840 260 V360 H0Z" fill="#6CBF4F"/></svg>`;
+ z.houses=el('div','abs',r);st(z.houses,{left:0,top:'470px',width:'3840px',height:'320px'});
+ let hs='';const cols=['#FFCC80','#F48FB1','#FFF59D','#B3E5FC','#C5E1A5','#FFAB91'];for(let i=0;i<16;i++){const x=i*240+30,w=150+(i%3)*25,h=130+(i%4)*20,c=cols[i%6];hs+=`<g><rect x="${x}" y="${300-h}" width="${w}" height="${h}" fill="${c}" stroke="#5D4037" stroke-width="4"/><path d="M${x-14} ${300-h} L${x+w/2} ${300-h-70} L${x+w+14} ${300-h}Z" fill="#C0583A"/><rect x="${x+w/2-20}" y="${300-60}" width="40" height="60" fill="#795548"/><rect x="${x+18}" y="${300-h+28}" width="34" height="30" fill="#FFF8E1" stroke="#5D4037" stroke-width="3"/><rect x="${x+w-52}" y="${300-h+28}" width="34" height="30" fill="#FFF8E1" stroke="#5D4037" stroke-width="3"/></g>`;if(i%2){hs+=`<g><rect x="${x+w+30}" y="200" width="16" height="100" fill="#6D4C41"/><circle cx="${x+w+38}" cy="180" r="50" fill="#43A047"/></g>`}}
+ z.houses.innerHTML=`<svg width="3840" height="320">${hs}</svg>`;
+ const road=el('div','abs',r);st(road,{left:0,top:'770px',width:'1920px',height:'310px',background:'linear-gradient(#8d8d8d,#6d6d6d)'});
+ z.dash=el('div','abs',road);st(z.dash,{left:0,top:'140px',width:'3840px',height:'18px',background:'repeating-linear-gradient(90deg,#fff 0 110px,transparent 110px 220px)'});
+ el('div','abs',r).style.cssText='left:0;top:760px;width:1920px;height:16px;background:#5a8f3c';
+ z.u=(u,dist)=>{z.clouds.forEach((c,i)=>tf(c,((i*700+200-u*(18+i*8))%2300+2300)%2300-300,0,1,0,.9));z.sun.style.transform=`scale(${1+Math.sin(u*1.5)*.04})`;
+  z.hills.style.transform=`translateX(${-(dist*.15)%1920}px)`;z.houses.style.transform=`translateX(${-(dist*.4)%1920}px)`;z.dash.style.transform=`translateX(${-(dist)%220}px)`};
+ return z}
+SC.solution={build(r){const z={};z.v=villageBG(r);z.t=tempo(r,820);
+ z.title=textEl(r,'पेश है <span style="color:#1E8E3E">रोज़</span><span style="color:#101B30">बाज़ार</span>!',{left:0,width:'1920px',textAlign:'center',top:'270px',fontSize:'120px',color:'#101B30',textShadow:'0 6px 0 #fff'});
+ z.slots=[['सुबह','7–11','#FFE082','sun'],['दोपहर','12–4','#FFCC80','sun'],['शाम','5–8','#B39DDB','moon']].map(([a,b,c,ic],i)=>{const d=el('div','card',r);st(d,{left:(90+i*330)+'px',top:'90px',width:'300px',height:'200px',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:c,border:'6px solid #fff'});
+  el('div','',d,ic=='sun'?`<svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="16" fill="#F2760D"/>${[...Array(8)].map((_,k)=>`<rect x="33" y="2" width="5" height="12" rx="2" fill="#F2760D" transform="rotate(${k*45} 35 35)"/>`).join('')}</svg>`:`<svg width="70" height="70" viewBox="0 0 70 70"><path d="M44 8a26 26 0 1 0 18 40A22 22 0 0 1 44 8z" fill="#311B92"/></svg>`);
+  el('div','',d,`<div style="font-size:44px;font-weight:800;color:#101B30;text-align:center;line-height:1.1">${a}<br><span style="font-family:Sora">${b}</span></div>`);return d});
+ z.photo=el('div','abs',r);st(z.photo,{left:'1290px',top:'80px',width:'540px',height:'720px',borderRadius:'36px',overflow:'hidden',border:'12px solid #fff',boxShadow:'0 30px 70px rgba(0,0,0,.35)',zIndex:8});
+ z.pimg=img('a/tempo.jpg','',z.photo,{width:'100%',height:'100%',objectFit:'cover'});
+ z.plabel=el('div','pill',r,'आपके इलाक़े का भरोसेमंद सब्ज़ी वाला');st(z.plabel,{left:'1180px',top:'770px',fontSize:'34px',color:'#14682c',zIndex:9});
+ return z},
+ update(z,u){const p=eo(P(u,.4,2.6));const x=lerp(-900,330,p);const dist=x*2+Math.max(0,u-2.6)*0;
+  z.v.u(u,lerp(0,2600,p)+u*30);z.t.at(x,560,x,Math.sin(u*18)*2.5*(1-p*.6));
+  const tp=back(P(u,1,1.6));tf(z.title,0,0,tp,0,P(u,1,1.2)*(1-P(u,4.6,5.1)));
+  const tm=[5.3,6.9,8.6];z.slots.forEach((d,i)=>{const q=back(P(u,tm[i],tm[i]+.5));tf(d,0,Math.sin(u*2+i)*6+(1-q)*-140,q,(1-q)*-20,P(u,tm[i],tm[i]+.15))});
+  const pp=eo(P(u,10.2,11.1));tf(z.photo,(1-pp)*700,0,1,3-pp*3,pp);z.pimg.style.transform=`scale(${1.15-P(u,10.2,22)*.12})`;
+  const lp=back(P(u,11.2,11.7));tf(z.plabel,0,0,lp,0,P(u,11.2,11.4));
+ }};
+const PLAY_TRI=s=>`<svg width="${s}" height="${s}" viewBox="0 0 48 48"><path d="M8 4 L 40 24 L 8 44 Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M8 4 L 26 24 L 8 44" fill="none" stroke="#7ECB53" stroke-width="5" stroke-linejoin="round"/></svg>`;
+SC.play={build(r){const z={};bg(r,'linear-gradient(135deg,#FCF8F0,#E7F5DD)');z.fl=floaters(r,8,21,{op:.35});
+ z.ph=el('div','abs',r);st(z.ph,{left:'150px',top:'60px',width:'470px',height:'880px',borderRadius:'64px',background:'#101B30',padding:'18px',boxShadow:'0 40px 80px rgba(0,0,0,.35)'});
+ const sc=el('div','abs',z.ph);st(sc,{inset:'18px',borderRadius:'48px',background:'#fff',overflow:'hidden'});
+ el('div','',sc,`<div style="height:90px;display:flex;align-items:center;gap:14px;padding:0 30px;border-bottom:2px solid #eee;font-family:Sora;font-weight:700;font-size:28px;color:#333">${PLAY_TRI(36).replace(/#fff/g,'#1E8E3E')} Google Play</div>`);
+ const top=el('div','',sc);st(top,{display:'flex',gap:'22px',padding:'36px 30px 10px'});img('a/play-icon-512.png','',top,{width:'150px',height:'150px',borderRadius:'34px',boxShadow:'0 6px 16px rgba(0,0,0,.2)'});
+ el('div','',top,`<div style="font-family:Sora;font-weight:800;font-size:30px;line-height:1.2;color:#101B30">RozBazaar: Sabzi Mandi at Home</div><div style="font-family:Sora;font-weight:700;color:#1E8E3E;font-size:22px;margin-top:8px">RozBazaar</div>`);
+ z.btn=el('div','abs ctr',sc,'इंस्टॉल करें');st(z.btn,{left:'30px',right:'30px',top:'290px',height:'90px',borderRadius:'24px',background:'#1E8E3E',color:'#fff',fontSize:'38px',fontWeight:800});
+ z.ring=el('div','abs',sc);st(z.ring,{left:'187px',top:'290px',width:'90px',height:'90px',borderRadius:'50%'});
+ const shots=el('div','abs',sc);st(shots,{left:'30px',top:'420px',display:'flex',gap:'14px'});['ph-home.png','ph-cat.png','ph-voice.png'].forEach(s=>img('a/'+s,'',shots,{width:'130px',height:'262px',borderRadius:'14px',objectFit:'cover',objectPosition:'50% 6%'}));
+ el('div','abs',sc,'<div style="font-size:26px;font-weight:700;color:#5B564C;line-height:1.5">ताज़ी सब्ज़ी, फल, प्याज़-आलू — आपके चुने हुए समय पर।</div>').style.cssText='left:30px;right:30px;top:710px';
+ z.h=hand(r);z.rp=ripple(r);
+ z.t1=textEl(r,'अब <span style="color:#1E8E3E">Google Play</span><br>पर उपलब्ध!',{left:'760px',top:'110px',fontSize:'110px',color:'#101B30'});
+ z.badge=el('div','abs',r,`<div class="playb" style="font-size:44px">${PLAY_TRI(60)}<div><div style="font-size:24px;opacity:.8;font-family:Sora">Get it on</div><div style="font-family:Sora">Google Play</div></div></div>`);st(z.badge,{left:'770px',top:'420px'});
+ z.lap=el('div','abs',r);st(z.lap,{left:'1180px',top:'430px',width:'680px'});
+ z.lap.innerHTML=`<div style="background:#101B30;border-radius:24px 24px 0 0;padding:16px"><img src="a/w-desk.jpg" style="width:100%;border-radius:8px"></div><div style="height:26px;background:#cfd3d8;border-radius:0 0 30px 30px;margin:0 -40px"></div>`;
+ z.url=el('div','pill',r,'');st(z.url,{left:'1280px',top:'860px',fontFamily:'Sora',fontSize:'50px',color:'#1E8E3E',background:'#fff',border:'5px solid #1E8E3E'});
+ return z},
+ update(z,u){z.fl(u);const pe=back(P(u,.1,.9));tf(z.ph,0,(1-pe)*600,1,(1-pe)*-10,1);
+  tapAt(z.h,u,4.0,400,520);rippleAt(z.rp,u,4.0,400,520,'rgba(30,142,62,.8)');
+  const ip=P(u,4.3,6.5);if(u<4.3){z.btn.textContent='इंस्टॉल करें';z.btn.style.opacity=1;z.ring.style.opacity=0}
+  else if(u<6.5){z.btn.style.opacity=0;z.ring.style.opacity=1;z.ring.style.background=`conic-gradient(#1E8E3E ${ip*360}deg,#E7F5DD 0)`;z.ring.style.boxShadow='inset 0 0 0 14px #fff'}
+  else{z.ring.style.opacity=0;z.btn.style.opacity=1;z.btn.textContent='खोलें';z.btn.style.transform=`scale(${1+Math.sin(P(u,6.5,7)*Math.PI)*.08})`}
+  const tp=eo(P(u,1,1.7));tf(z.t1,(1-tp)*200,0,1,0,tp);
+  const bp=back(P(u,2,2.6));tf(z.badge,0,0,bp*(1+Math.sin(u*3)*.02),0,P(u,2,2.2));
+  const lp=eo(P(u,8.4,9.3));tf(z.lap,(1-lp)*900,0,1,0,lp);
+  const s='rozbazaar.shop',n=Math.floor(P(u,9.4,10.6)*s.length);z.url.textContent=s.slice(0,n)+(u<10.8&&n<s.length?'|':'');z.url.style.opacity=P(u,9.3,9.5);
+ }};
+function callout(r,text,side){const c=el('div','pill',r,text);st(c,{fontSize:'42px',color:'#101B30',zIndex:6,borderLeft:'12px solid #F2760D'});const ln=el('div','abs',r);st(ln,{height:'6px',background:'#fff',borderRadius:'3px',transformOrigin:'0 50%',zIndex:5,boxShadow:'0 2px 8px rgba(0,0,0,.2)'});const dot=el('div','abs',r);st(dot,{width:'36px',height:'36px',borderRadius:'50%',background:'#F2760D',border:'6px solid #fff',zIndex:7});return{c,ln,dot,side}}
+SC.home={build(r){const z={};bg(r,'linear-gradient(160deg,#2FA850,#14682c)');z.rays=rays(r,'rgba(255,255,255,.06)');z.fl=floaters(r,8,31,{op:.3});
+ z.p=phone('ph-home.png',r,900);
+ const s=900/1230,px=960-305*s;z.px=px;z.py=40;
+ z.cs=[['रोज़बाज़ार कब आएगा',180,240,'L',3],['आपका गाँव',140,284,'R',6],['श्रेणियाँ: सब्ज़ी, फल, प्याज़-आलू',300,435,'L',9],['आज के ऑफ़र',300,700,'R',12]].map(([t,x,y,side,t0])=>{const c=callout(r,t,side);c.tx=px+x*s;c.ty=40+y*s;c.t0=t0;return c});
+ z.lang=el('div','abs',r);st(z.lang,{left:'1340px',top:'720px',display:'flex',background:'#fff',borderRadius:'999px',padding:'10px',boxShadow:'0 14px 30px rgba(0,0,0,.25)',fontSize:'44px',fontWeight:800});
+ z.l1=el('div','',z.lang,'हिंदी');z.l2=el('div','',z.lang,'English');[z.l1,z.l2].forEach(e=>st(e,{padding:'10px 34px',borderRadius:'999px',fontFamily:'Deva'}));return z},
+ update(z,u){z.rays(u);z.fl(u);const pe=eo(P(u,.1,1.3));phoneAt(z.p,z.px,z.py+(1-pe)*800,1,0,1,lerp(35,0,pe)+Math.sin(u*.8)*3);
+  z.cs.forEach(c=>{const p=back(P(u,c.t0,c.t0+.5));const lx=c.side=='L'?c.tx-560:c.tx+520;const ly=c.ty-40;
+   tf(c.dot,c.tx-18,c.ty-18,back(P(u,c.t0-.2,c.t0+.2)),0,P(u,c.t0-.2,c.t0));
+   const cw=c.c.offsetWidth||400;const bx=c.side=='L'?Math.max(40,z.px-70-cw):z.px+610*900/1230+70;tf(c.c,bx,ly,p,0,P(u,c.t0,c.t0+.15));
+   const x0=c.side=='L'?bx+cw:c.tx,x1=c.side=='L'?c.tx:bx;const len=Math.max(0,x1-x0);st(c.ln,{left:x0+'px',top:(c.ty-3)+'px',width:len+'px'});c.ln.style.transform=`scaleX(${eo(P(u,c.t0-.1,c.t0+.3))})`;
+   if(c.side=='L')c.ln.style.transformOrigin='100% 50%'});
+  const lp=back(P(u,14.6,15.1));tf(z.lang,0,0,lp,0,P(u,14.6,14.8));const on=u>16.5&&Math.floor((u-16.5)/1.2)%2==1;
+  st(z.l1,{background:on?'transparent':'#1E8E3E',color:on?'#5B564C':'#fff'});st(z.l2,{background:on?'#1E8E3E':'transparent',color:on?'#fff':'#5B564C',fontFamily:'Sora'});
+ }};
+SC.rates={build(r){const z={};bg(r,'linear-gradient(135deg,#FCF8F0,#FFE7CE)');z.fl=floaters(r,6,41,{op:.25});
+ z.p=phone('ph-cat.png',r,860);
+ z.board=el('div','card',r);st(z.board,{left:'760px',top:'70px',width:'640px',padding:'30px 34px'});
+ el('div','',z.board,'<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:50px;font-weight:800;color:#14682c">आज के रेट</div><div style="font-size:24px;font-weight:700;color:#918B7E">उदाहरण</div></div>');
+ z.rows=[['tomato','टमाटर','₹30','▼','#1E8E3E'],['onion','प्याज़','₹35','▲','#D32F2F'],['potato','आलू','₹25','▼','#1E8E3E'],['carrot','गाजर','₹40','▲','#D32F2F'],['cabbage','पत्ता गोभी','₹30','▼','#1E8E3E']].map(([v,n,p,a,c])=>{const row=el('div','',z.board);st(row,{display:'flex',alignItems:'center',gap:'20px',padding:'12px 0',borderTop:'2px solid #E9E5DD'});
+  img(vsrc(v),'',row,{width:'84px',height:'84px',objectFit:'contain',background:'#F3F2EF',borderRadius:'20px'});el('div','',row,`<span style="font-size:42px;font-weight:700">${n}</span>`).style.flex='1';el('div','',row,`<span style="font-size:42px;font-weight:800;font-family:Sora">${p}</span><span style="font-size:24px;color:#918B7E">/किलो</span> <span style="color:${c};font-size:34px">${a}</span>`);return row});
+ z.prod=el('div','card',r);st(z.prod,{left:'1470px',top:'110px',width:'380px',height:'500px',padding:'24px',display:'flex',flexDirection:'column',alignItems:'center'});
+ z.timg=img('a/i/q-tomato.webp','',z.prod,{width:'300px',height:'260px',objectFit:'contain',borderRadius:'24px',background:'#F3F2EF'});
+ el('div','',z.prod,'<div style="font-size:44px;font-weight:800;margin-top:14px">टमाटर</div><div style="font-size:32px;font-weight:700;color:#5B564C;font-family:Sora">₹30 <span style="font-family:Deva;font-size:26px">/ किलो</span></div>');
+ z.add=el('div','abs ctr',z.prod,'ADD');st(z.add,{left:'60px',right:'60px',bottom:'24px',height:'80px',borderRadius:'22px',border:'5px solid #1E8E3E',color:'#1E8E3E',fontFamily:'Sora',fontWeight:800,fontSize:'40px',background:'#fff'});
+ z.heart=el('div','abs ctr',z.prod,`<svg width="64" height="64" viewBox="0 0 24 24"><path id="hp" d="M12 21s-7.5-4.6-10-9.3C.4 8.3 2.2 4.5 6 4.5c2.3 0 3.6 1.3 4.5 2.6.3.4.9.4 1.2 0 .9-1.3 2.2-2.6 4.5-2.6 3.8 0 5.6 3.8 4 7.2C19.5 16.4 12 21 12 21z" fill="#fff" stroke="#D32F2F" stroke-width="2"/></svg>`);st(z.heart,{right:'26px',top:'26px',width:'80px',height:'80px',borderRadius:'50%',background:'#fff',boxShadow:'0 4px 12px rgba(0,0,0,.15)'});
+ z.hp=z.heart.querySelector('#hp');
+ z.cart=el('div','abs ctr',r,`<svg width="70" height="70" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-2 11H5L3 9z"/><path d="M8 9l4-6 4 6"/></svg>`);st(z.cart,{left:'1560px',top:'690px',width:'190px',height:'130px',borderRadius:'30px',background:'#1E8E3E',boxShadow:'0 14px 30px rgba(0,0,0,.25)'});
+ z.cnt=el('div','abs ctr',z.cart,'0');st(z.cnt,{right:'-14px',top:'-14px',width:'60px',height:'60px',borderRadius:'50%',background:'#F2760D',color:'#fff',fontFamily:'Sora',fontWeight:800,fontSize:'32px',border:'4px solid #fff'});
+ z.fly=img(vsrc('tomato'),'veg',r,{width:'130px',height:'130px',zIndex:30});z.h=hand(r);z.rp=ripple(r);
+ z.burst=[...Array(8)].map(()=>{const b=el('div','abs',r);st(b,{width:'18px',height:'18px',borderRadius:'50%',background:'#D32F2F',zIndex:25});return b});return z},
+ update(z,u){z.fl(u);const pe=eo(P(u,.1,1));phoneAt(z.p,lerp(-700,90,pe),70,1,lerp(-12,-3,pe),1,10);
+  const bp=eo(P(u,4.5,5.2));tf(z.board,(1-bp)*300,0,1,0,bp);z.rows.forEach((row,i)=>{const q=eo(P(u,5+i*.35,5.5+i*.35));tf(row,(1-q)*120,0,1,0,q);row.style.transform=`translateX(${(1-q)*120}px)`});
+  const pp=back(P(u,9.2,9.8));tf(z.prod,0,(1-pp)*400,1,0,P(u,9.2,9.4));tf(z.cart,0,(u>11.3&&u<11.7)?-14:0,1+(u>11.3&&u<11.7?.1:0),0,P(u,9.2,9.6));
+  const ax=1470+190,ay=110+500-64;tapAt(z.h,u,10.3,ax,ay);rippleAt(z.rp,u,10.3,ax,ay,'rgba(30,142,62,.8)');
+  if(u>10.4){z.add.textContent='−   1   +';st(z.add,{background:'#1E8E3E',color:'#fff'})}else{z.add.textContent='ADD';st(z.add,{background:'#fff',color:'#1E8E3E'})}
+  const fp=P(u,10.5,11.3);const fx=lerp(1590,1600,fp),fy=lerp(200,690,fp)-Math.sin(fp*Math.PI)*320;tf(z.fly,fx,fy,1-fp*.5,fp*360,fp>0&&fp<1?1:0);
+  z.cnt.textContent=u>13.3?'2':u>11.3?'1':'0';if(u>12.8){z.add.textContent=u>13.3?'−   2   +':'−   1   +'}
+  const hp=P(u,14.2,14.5);z.hp.setAttribute('fill',u>14.2?'#D32F2F':'#fff');z.heart.style.transform=`scale(${1+Math.sin(hp*Math.PI)*.5})`;
+  z.burst.forEach((b,i)=>{const a=i/8*6.283,p=P(u,14.25,14.9);tf(b,1470+380-66+Math.cos(a)*p*110,110+66+Math.sin(a)*p*110,1-p*.5,0,p>0&&p<1?1-p:0)});
+ }};
+SC.voice={build(r){const z={};bg(r,'radial-gradient(circle at 50% 40%,#22324f,#101B30 60%,#070c18)');z.fl=floaters(r,10,51,{op:.22});
+ z.rings=[0,1,2,3].map(()=>{const c=el('div','abs',r);st(c,{width:'260px',height:'260px',borderRadius:'50%',border:'8px solid #7ECB53'});return c});
+ z.mic=el('div','abs ctr',r,`<svg width="130" height="130" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>`);st(z.mic,{left:'830px',top:'160px',width:'260px',height:'260px',borderRadius:'50%',background:'radial-gradient(#FF9A3D,#F2760D)',boxShadow:'0 0 80px rgba(242,118,13,.7)'});
+ z.bars=[...Array(24)].map((_,i)=>{const b=el('div','abs',r);st(b,{width:'14px',borderRadius:'7px',background:'#7ECB53',left:(780+i*15)+'px'});return b});
+ z.bub=el('div','card',r);st(z.bub,{left:'420px',top:'470px',width:'1080px',minHeight:'150px',padding:'30px 44px',fontSize:'52px',fontWeight:700,color:'#101B30',textAlign:'center'});
+ z.txt='“एक किलो टमाटर, आधा किलो भिंडी, और दो गड्डी धनिया।”';
+ z.items=[['q-tomato','टमाटर','1 किलो'],['q-okra','भिंडी','500 ग्राम'],['q-dhaniya','धनिया','2 गड्डी']].map(([s,n,q],i)=>{const c=el('div','card',r);st(c,{left:(330+i*440)+'px',top:'680px',width:'400px',height:'190px',display:'flex',alignItems:'center',gap:'18px',padding:'18px'});
+  img(`a/i/${s}.webp`,'',c,{width:'150px',height:'150px',objectFit:'cover',borderRadius:'24px'});el('div','',c,`<div style="font-size:46px;font-weight:800">${n}</div><div style="font-size:36px;font-weight:700;color:#1E8E3E">${q}</div>`);
+  const ck=el('div','abs ctr',c,'<svg width="34" height="34" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>');st(ck,{right:'-16px',top:'-16px',width:'60px',height:'60px',borderRadius:'50%',background:'#1E8E3E',border:'5px solid #fff'});return c});
+ z.ready=el('div','pill',r,'लिस्ट तैयार!');st(z.ready,{left:'1440px',top:'250px',fontSize:'56px',color:'#fff',background:'#1E8E3E'});
+ z.p=phone('ph-voice.png',r,800);z.cartb=el('div','pill',r,'टोकरी में डालें');st(z.cartb,{left:'1400px',top:'420px',fontSize:'44px',background:'#F2760D',color:'#fff'});return z},
+ update(z,u){z.fl(u);const on=u>3.5&&u<8.6;const mp=back(P(u,.3,1));const listenOut=P(u,12.8,13.6);
+  tf(z.mic,0,0,mp*(on?1+Math.sin(u*10)*.05:1),0,1-listenOut);
+  z.rings.forEach((c,i)=>{const p=((u*.8+i*.25)%1);tf(c,830,160,on?1+p*1.6:1,0,on?(1-p)*.8:0)});
+  z.bars.forEach((b,i)=>{const h=on?20+Math.abs(Math.sin(u*9+i*.7)*Math.cos(u*5+i*.3))*90:8;st(b,{height:h+'px',top:(440-h/2)+'px',opacity:P(u,3.5,3.8)*(1-P(u,8.6,9))})});
+  const bp=back(P(u,4.2,4.7));tf(z.bub,0,0,bp,0,P(u,4.2,4.3)*(1-P(u,12.6,13.2)));const n=Math.floor(P(u,4.6,8.2)*z.txt.length);z.bub.textContent=z.txt.slice(0,n);
+  const tm=[8.5,9.3,10.1];z.items.forEach((c,i)=>{const p=back(P(u,tm[i],tm[i]+.5));const ex=eio(listenOut);tf(c,lerp(0,i*-30+170,ex),lerp(0,-380+i*0,ex)+lerp(0,i*210-240,ex)*0,p*lerp(1,.9,ex),0,P(u,tm[i],tm[i]+.1))});
+  const rp=back(P(u,12.5,13));tf(z.ready,0,0,rp,-4,P(u,12.5,12.6)*(1-P(u,13.2,13.6)));
+  const pp=eo(P(u,13,14));phoneAt(z.p,lerp(-700,60,pp),110,1,-4,pp,8);
+  // items move up into list position on the right side of phone
+  z.items.forEach((c,i)=>{const q=eio(P(u,13.2,14.2));if(q>0)tf(c,lerp(0,560-i*440+i*0,q),lerp(0,-560+i*200,q),lerp(1,.95,q),0,1)});
+  const cb=back(P(u,15.5,16));tf(z.cartb,0,(u>16.2&&u<16.5)?6:0,cb,0,P(u,15.5,15.6));
+ }};
+SC.basket={build(r){const z={};bg(r,'linear-gradient(135deg,#E7F5DD,#FCF8F0)');z.fl=floaters(r,6,61,{op:.25});
+ z.p1=phone('ph-basket.png',r,860);z.p2=phone('ph-slot.png',r,860);
+ z.hl=el('div','abs',r);st(z.hl,{width:'420px',height:'130px',borderRadius:'30px',border:'8px solid #F2760D',boxShadow:'0 0 0 9999px rgba(16,27,48,.0)'});
+ z.lab=el('div','pill',r,'अंदाज़न कुल रक़म');st(z.lab,{background:'#F2760D',color:'#fff',fontSize:'40px'});
+ z.days=['आज','कल','परसों'].map((d,i)=>{const c=el('div','pill',r,d);st(c,{left:(620+i*175)+'px',top:'130px',fontSize:'44px'});return c});
+ z.seat=el('div','pill',r,'अभी जगह बाकी');st(z.seat,{left:'640px',top:'640px',fontSize:'40px',color:'#14682c',border:'5px solid #1E8E3E'});
+ z.h=hand(r);z.rp=ripple(r);z.ok=el('div','abs ctr',r,'<svg width="90" height="90" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>');st(z.ok,{width:'150px',height:'150px',borderRadius:'50%',background:'#1E8E3E',border:'8px solid #fff',boxShadow:'0 10px 30px rgba(0,0,0,.3)',zIndex:22});return z},
+ update(z,u){z.fl(u);const a=eo(P(u,.1,1.1));phoneAt(z.p1,lerp(-700,140,a),70,1,-3,1,8);
+  const hp=back(P(u,3,3.5));tf(z.hl,150,800,hp,0,P(u,3,3.2)*(1-P(u,8,8.5)));tf(z.lab,170,705,hp,0,P(u,3,3.2)*(1-P(u,8,8.5)));
+  const b=eo(P(u,8.4,9.4));phoneAt(z.p2,lerp(2000,1160,b),70,1,3,1,-8);
+  z.days.forEach((c,i)=>{const p=back(P(u,9.6+i*.3,10.1+i*.3));tf(c,0,0,p,0,P(u,9.6+i*.3,9.7+i*.3));st(c,{background:i==0&&u>10.8?'#1E8E3E':'#fff',color:i==0&&u>10.8?'#fff':'#101B30'})});
+  const sp=back(P(u,12,12.5));tf(z.seat,0,0,sp,0,P(u,12,12.1));
+  tapAt(z.h,u,14.5,1380,420);rippleAt(z.rp,u,14.5,1380,420,'rgba(30,142,62,.8)');const op=back(P(u,14.8,15.3));tf(z.ok,1380-75,420-75,op,0,P(u,14.8,14.9));
+ }};
+SC.login={build(r){const z={};bg(r,'linear-gradient(135deg,#FCF8F0,#E7F5DD)');
+ z.card=el('div','card',r);st(z.card,{left:'110px',top:'150px',width:'700px',padding:'50px'});
+ el('div','',z.card,'<div style="font-size:54px;font-weight:800;color:#101B30">अपना मोबाइल नंबर</div><div style="font-size:32px;color:#5B564C;font-weight:600;margin-top:8px">सिर्फ़ बुकिंग के समय</div>');
+ z.inp=el('div','',z.card);st(z.inp,{marginTop:'34px',height:'110px',borderRadius:'26px',border:'5px solid #1E8E3E',display:'flex',alignItems:'center',padding:'0 30px',fontFamily:'Sora',fontWeight:700,fontSize:'54px',letterSpacing:'4px',color:'#101B30'});
+ z.go=el('div','ctr',z.card,'आगे बढ़ें');st(z.go,{marginTop:'30px',height:'100px',borderRadius:'26px',background:'#1E8E3E',color:'#fff',fontSize:'44px',fontWeight:800});
+ z.map=el('div','abs',r);st(z.map,{left:'900px',top:'70px',width:'920px',height:'640px',borderRadius:'40px',overflow:'hidden',boxShadow:'0 30px 70px rgba(0,0,0,.3)',border:'10px solid #fff'});
+ z.map.innerHTML=`<svg width="920" height="640"><rect width="920" height="640" fill="#EFE7D2"/>${[...Array(9)].map((_,i)=>`<rect x="${(i%3)*310+30}" y="${Math.floor(i/3)*215+30}" width="250" height="160" rx="12" fill="${['#CFE8B8','#BFE0A6','#E6DCC2'][i%3]}"/>`).join('')}<ellipse cx="760" cy="520" rx="110" ry="60" fill="#9AD7F5"/><path d="M0 205 H920 M0 420 H920 M300 0 V640 M610 0 V640" stroke="#fff" stroke-width="34"/><path d="M0 205 H920 M0 420 H920 M300 0 V640 M610 0 V640" stroke="#F5D58B" stroke-width="4" stroke-dasharray="20 18"/>${[...Array(12)].map((_,i)=>`<rect x="${60+(i%6)*140}" y="${i<6?90:500}" width="46" height="40" fill="#fff" stroke="#c9b48a" stroke-width="3"/>`).join('')}</svg>`;
+ z.pin=el('div','abs',r,`<svg width="120" height="160" viewBox="0 0 40 54"><path d="M20 52C20 52 38 32 38 19A18 18 0 0 0 2 19C2 32 20 52 20 52z" fill="#1E8E3E" stroke="#fff" stroke-width="3"/><circle cx="20" cy="19" r="8" fill="#F2760D" stroke="#fff" stroke-width="2.5"/></svg>`);st(z.pin,{zIndex:5});
+ z.shad=el('div','abs',r);st(z.shad,{width:'90px',height:'26px',borderRadius:'50%',background:'rgba(0,0,0,.3)'});
+ z.acc=el('div','abs',r);st(z.acc,{width:'200px',height:'200px',borderRadius:'50%',background:'rgba(30,142,62,.18)',border:'4px solid rgba(30,142,62,.6)'});
+ z.chips=['घर','दुकान','मम्मी का घर'].map((t,i)=>{const c=el('div','pill',r,t);st(c,{top:'760px',left:(940+[0,190,420][i])+'px',fontSize:'42px',color:'#14682c',border:'5px solid #1E8E3E'});return c});return z},
+ update(z,u){const cp=eo(P(u,.1,.9));tf(z.card,(1-cp)*-600,0,1,0,cp);const num='98765 43210',n=Math.floor(P(u,1.6,3.1)*num.length);z.inp.textContent='+91  '+num.slice(0,n)+(n<num.length&&Math.floor(u*3)%2?'|':'');
+  z.go.style.transform=`scale(${u>3.4&&u<3.7?.94:1})`;
+  const mp=eo(P(u,5,5.8));tf(z.map,(1-mp)*900,0,1,0,mp);
+  const px=900+460,py=70+320;const dp=P(u,6,6.5);const by=u<6.5?lerp(-500,0,dp*dp):-Math.abs(Math.sin((u-6.5)*7))*60*Math.exp(-(u-6.5)*3);
+  tf(z.pin,px-60,py-160+by,1,0,P(u,6,6.1));tf(z.shad,px-45,py-13,1+by/400,0,P(u,6,6.1)*.8);
+  const ap=((u-7)%1.6)/1.6;tf(z.acc,px-100,py-100,u>7?.6+ap*.8:0,0,u>7?(1-ap):0);
+  const tm=[11.5,12.1,12.7];z.chips.forEach((c,i)=>{const p=back(P(u,tm[i],tm[i]+.45));tf(c,0,0,p,0,P(u,tm[i],tm[i]+.1))});
+ }};
+SC.booked={build(r){const z={};bg(r,'radial-gradient(circle at 35% 45%,#3cbf5f,#1E8E3E 50%,#0b4a1f)');z.rays=rays(r);
+ z.conf=[];const R=rnd(77);const cols=['#FFD814','#F2760D','#fff','#7ECB53','#2874F0','#E91E63'];for(let i=0;i<90;i++){const c=el('div','abs',r);st(c,{width:(10+R()*16)+'px',height:(16+R()*22)+'px',background:cols[i%6],borderRadius:'3px',zIndex:15});z.conf.push({c,vx:(R()-.5)*1700,vy:-600-R()*900,vr:(R()-.5)*900})}
+ z.chk=el('div','abs',r,`<svg width="300" height="300" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#fff"/><path id="ck" d="M34 62 L 53 80 L 88 42" stroke="#1E8E3E" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="90" stroke-dashoffset="90"/></svg>`);st(z.chk,{left:'360px',top:'40px'});z.ck=z.chk.querySelector('#ck');
+ z.t=textEl(r,'बुकिंग पक्की!',{left:'140px',top:'350px',width:'740px',textAlign:'center',fontSize:'110px',color:'#fff',textShadow:'0 8px 0 rgba(0,0,0,.2)'});
+ z.codeL=textEl(r,'डिलीवरी कोड',{left:'140px',top:'500px',width:'740px',textAlign:'center',fontSize:'48px',color:'#FFD814'});
+ z.dig=[...'4721'].map((d,i)=>{const b=el('div','abs ctr',r,d);st(b,{left:(195+i*165)+'px',top:'580px',width:'140px',height:'170px',borderRadius:'28px',background:'#fff',fontFamily:'Sora',fontWeight:800,fontSize:'100px',color:'#101B30',boxShadow:'0 12px 30px rgba(0,0,0,.3)'});return b});
+ z.p=phone('ph-booked.png',r,860);
+ z.note=el('div','abs',r,`<div style="display:flex;gap:20px;align-items:center"><img src="a/play-icon-512.png" style="width:80px;height:80px;border-radius:20px"><div><div style="font-family:Sora;font-weight:800;font-size:28px;color:#5B564C">RozBazaar</div><div style="font-size:38px;font-weight:700;color:#101B30">आपका ऑर्डर पक्का हो गया</div></div></div>`);st(z.note,{left:'1010px',top:'30px',width:'800px',background:'#fff',borderRadius:'30px',padding:'22px 30px',boxShadow:'0 20px 50px rgba(0,0,0,.35)',zIndex:16});return z},
+ update(z,u){z.rays(u);z.conf.forEach(o=>{const t=Math.max(0,u-1.2);tf(o.c,960+o.vx*t*.6-400,500+o.vy*t+900*t*t,1,o.vr*t,u>1.2&&t<3.2?1-P(t,2.4,3.2):0)});
+  tf(z.chk,0,0,back(P(u,.9,1.4)),0,P(u,.9,1));z.ck.setAttribute('stroke-dashoffset',90*(1-eo(P(u,1.2,1.9))));
+  tf(z.t,0,0,back(P(u,1.4,1.9)),0,P(u,1.4,1.5));tf(z.codeL,0,0,1,0,P(u,4.2,4.6));
+  z.dig.forEach((b,i)=>{const p=P(u,4.6+i*.3,5+i*.3);b.style.transform=`perspective(600px) rotateX(${(1-eo(p))*-100}deg)`;b.style.opacity=p>0?1:0});
+  const pp=eo(P(u,2,3));phoneAt(z.p,lerp(2000,1180,pp),120,1,4,1,-8);
+  const np=eo(P(u,11,11.6))*(1-eo(P(u,16.5,17.2)));tf(z.note,0,lerp(-260,30,np),1,0,np);
+ }};
+SC.track={build(r){const z={};bg(r,'linear-gradient(135deg,#E7F5DD,#FCF8F0)');z.p=phone('ph-track.png',r,860);
+ z.map=el('div','abs',r);st(z.map,{left:'760px',top:'60px',width:'1080px',height:'700px',borderRadius:'40px',overflow:'hidden',border:'10px solid #fff',boxShadow:'0 30px 70px rgba(0,0,0,.25)'});
+ const path='M 90 600 C 220 600 240 420 380 420 S 520 260 640 260 S 820 140 960 120';
+ z.map.innerHTML=`<svg width="1080" height="700"><rect width="1080" height="700" fill="#EAF4E0"/>${[...Array(14)].map((_,i)=>`<rect x="${(i%7)*155+20}" y="${Math.floor(i/7)*330+40}" width="120" height="${120+((i*37)%80)}" rx="14" fill="${i%3?'#D7EBC6':'#F1E6CF'}"/>`).join('')}<path d="M0 470 H1080 M520 0 V700 M0 180 H1080" stroke="#fff" stroke-width="40"/><path id="rt" d="${path}" stroke="#2874F0" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="2 26"/><path id="rt2" d="${path}" stroke="#1E8E3E" stroke-width="16" fill="none" stroke-linecap="round"/></svg>`;
+ z.rt=z.map.querySelector('#rt2');z.len=z.rt.getTotalLength();z.rt.style.strokeDasharray=z.len;
+ z.house=el('div','abs ctr',z.map,`<svg width="90" height="90" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10H3z" fill="#F2760D" stroke="#fff" stroke-width="1.5"/><rect x="10" y="14" width="4" height="7" fill="#fff"/></svg>`);st(z.house,{left:'915px',top:'60px',width:'100px',height:'100px'});
+ z.pulse=el('div','abs',z.map);st(z.pulse,{left:'915px',top:'60px',width:'100px',height:'100px',borderRadius:'50%',border:'6px solid #F2760D'});
+ z.t=tempo(z.map,190);z.eta=el('div','pill',r,'');st(z.eta,{left:'800px',top:'790px',fontSize:'48px',color:'#fff',background:'#1E8E3E'});
+ z.toast=el('div','pill',r,'बस पहुँचने ही वाला है!');st(z.toast,{left:'1180px',top:'790px',fontSize:'48px',background:'#F2760D',color:'#fff'});return z},
+ update(z,u){const a=eo(P(u,.1,1));phoneAt(z.p,lerp(-700,90,a),70,1,-3,1,8);tf(z.map,(1-a)*600,0,1,0,a);
+  const q=eio(P(u,1.5,12.5));const pt=z.rt.getPointAtLength(q*z.len);z.rt.style.strokeDashoffset=z.len*(1-q)*-1+z.len;z.rt.style.strokeDashoffset=-(q*z.len);
+  z.t.at(pt.x-95,pt.y-105,q*3000,Math.sin(u*20)*2);z.t.style.zIndex=3;
+  const pp=(u%1.4)/1.4;tf(z.pulse,0,0,1+pp*1.4,0,1-pp);
+  const m=Math.max(1,Math.ceil(8*(1-q)));z.eta.textContent=`लगभग ${m} मिनट`;z.eta.style.opacity=P(u,1.4,1.7);
+  const tp=back(P(u,9,9.5));tf(z.toast,0,0,tp,-3,P(u,9,9.1));
+ }};
+SC.door={build(r){const z={};const b=img('a/tempo.jpg','',r,{position:'absolute',left:'-40px',top:'-300px',width:'2000px',filter:'blur(14px) brightness(.55)'});z.b=b;
+ z.scale=el('div','abs',r,`<svg width="560" height="620" viewBox="0 0 280 310"><rect x="40" y="250" width="200" height="50" rx="14" fill="#B0BEC5"/><rect x="120" y="120" width="40" height="140" fill="#90A4AE"/><circle cx="140" cy="190" r="70" fill="#fff" stroke="#546E7A" stroke-width="10"/>${[...Array(9)].map((_,i)=>`<rect x="138" y="126" width="4" height="14" fill="#546E7A" transform="rotate(${-100+i*25} 140 190)"/>`).join('')}<g id="ndl" style="transform-origin:140px 190px"><rect x="137" y="132" width="6" height="62" rx="3" fill="#D32F2F"/></g><circle cx="140" cy="190" r="9" fill="#546E7A"/><ellipse cx="140" cy="110" rx="120" ry="22" fill="#CFD8DC" stroke="#78909C" stroke-width="6"/></svg>`);st(z.scale,{left:'170px',top:'300px'});
+ z.ndl=z.scale.querySelector('#ndl');z.heap=[...Array(5)].map((_,i)=>img(vsrc('tomato'),'veg',r,{width:'130px',height:'130px'}));
+ z.kg=el('div','pill',r,'1 किलो');st(z.kg,{left:'340px',top:'930px',fontSize:'48px',color:'#14682c'});
+ z.bill=el('div','card',r);st(z.bill,{left:'930px',top:'80px',width:'620px',padding:'34px 40px'});
+ el('div','',z.bill,'<div style="display:flex;justify-content:space-between"><div style="font-size:50px;font-weight:800">बिल</div><div style="font-size:24px;font-weight:700;color:#918B7E">उदाहरण</div></div>');
+ z.lines=[['टमाटर · 1 किलो','₹30'],['भिंडी · ½ किलो','₹20'],['धनिया · 2 गड्डी','₹20']].map(([a,b])=>{const l=el('div','',z.bill,`<span>${a}</span><b style="font-family:Sora">${b}</b>`);st(l,{display:'flex',justifyContent:'space-between',fontSize:'40px',fontWeight:600,padding:'14px 0',borderTop:'2px solid #E9E5DD'});return l});
+ z.tot=el('div','',z.bill,'<span>कुल</span><b style="font-family:Sora">₹70</b>');st(z.tot,{display:'flex',justifyContent:'space-between',fontSize:'50px',fontWeight:800,padding:'16px 0 0',borderTop:'4px solid #101B30',color:'#14682c'});
+ z.pay=['नकद','UPI'].map((t,i)=>{const c=el('div','pill',r,t);st(c,{left:(1000+i*260)+'px',top:'560px',fontSize:'50px',fontFamily:i?'Sora':'Deva'});return c});
+ z.code=el('div','pill',r,'कोड ✓ 4721 — ऑर्डर पूरा!');st(z.code,{left:'930px',top:'680px',fontSize:'48px',background:'#1E8E3E',color:'#fff'});
+ z.stars=[...Array(5)].map((_,i)=>{const s=el('div','abs',r,`<svg width="96" height="96" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="#FFD814" stroke="#fff" stroke-width="1.2"/></svg>`);st(s,{left:(1600+(i%3)*95-(i>2?-48:0))+'px',top:(i<3?120:230)+'px'});return s});
+ z.stars.forEach((s,i)=>st(s,{left:(1000+i*120)+'px',top:'790px'}));return z},
+ update(z,u){z.b.style.transform=`scale(${1+u*.006})`;const sp=eo(P(u,.2,1));tf(z.scale,(1-sp)*-500,0,1,0,sp);
+  const dp=P(u,2,4.5);const ang=u<2?-100:lerp(-100,15,1)+Math.sin(dp*14)*40*(1-dp);z.ndl.style.transform=`rotate(${u<2?-100:ang}deg)`;
+  z.heap.forEach((h,i)=>{const p=back(P(u,1.2+i*.15,1.6+i*.15));tf(h,300+i*60-(i>2?150:0),lerp(-200,(i>2?310:350),p)+(u>2?Math.min(14,(u-2)*30):0),1,i*30,P(u,1.2+i*.15,1.3+i*.15))});
+  tf(z.kg,0,0,back(P(u,4.4,4.9)),0,P(u,4.4,4.5));
+  const bp=eo(P(u,5.4,6));tf(z.bill,(1-bp)*400,0,1,0,bp);z.lines.forEach((l,i)=>{l.style.opacity=P(u,6+i*.6,6.2+i*.6);l.style.transform=`translateX(${(1-eo(P(u,6+i*.6,6.4+i*.6)))*60}px)`});z.tot.style.opacity=P(u,8,8.3);
+  z.pay.forEach((c,i)=>{const t0=10.5+i*.5;tf(c,0,0,back(P(u,t0,t0+.4)),0,P(u,t0,t0+.1));const sel=u>11.6&&((Math.floor((u-11.6)/1)%2)==i);st(c,{background:sel?'#1E8E3E':'#fff',color:sel?'#fff':'#101B30'})});
+  tf(z.code,0,0,back(P(u,13,13.5)),0,P(u,13,13.1));
+  z.stars.forEach((s,i)=>{const t0=15.5+i*.3;tf(s,0,0,back(P(u,t0,t0+.4)),Math.sin(u*2+i)*6,P(u,t0,t0+.1))});
+ }};
+SC.gali={build(r){const z={};bg(r,'linear-gradient(#FFB74D,#FF8A65 45%,#5D4037)');z.fl=floaters(r,5,91,{op:.2});
+ el('div','abs',r).style.cssText='left:0;top:740px;width:1920px;height:340px;background:#8D6E63';
+ z.houses=[0,1,2].map(i=>{const h=el('div','abs',r,`<svg width="300" height="330" viewBox="0 0 150 165"><path d="M10 70 L75 14 L140 70Z" fill="#C0583A"/><rect x="22" y="68" width="106" height="92" fill="${['#FFF59D','#B3E5FC','#C5E1A5'][i]}" stroke="#5D4037" stroke-width="4"/><rect class="w" x="36" y="84" width="28" height="26" fill="#90A4AE" stroke="#5D4037" stroke-width="3"/><rect class="w" x="86" y="84" width="28" height="26" fill="#90A4AE" stroke="#5D4037" stroke-width="3"/><rect x="62" y="118" width="26" height="42" fill="#795548"/></svg>`);st(h,{left:(260+i*360)+'px',top:'430px'});h.ws=[...h.querySelectorAll('.w')];
+  const ring=el('div','abs ctr',r,`<svg width="60" height="60" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`);st(ring,{left:(260+i*360+110)+'px',top:'360px',width:'80px',height:'80px',borderRadius:'50%',background:'#1E8E3E',border:'5px solid #fff'});h.ring=ring;return h});
+ z.link=el('div','abs',r);st(z.link,{left:'410px',top:'770px',height:'12px',width:'720px',borderRadius:'6px',background:'repeating-linear-gradient(90deg,#FFD814 0 30px,transparent 30px 50px)',transformOrigin:'0 50%'});
+ z.lab=el('div','pill',r,'3 घर = गली ग्रुप');st(z.lab,{left:'500px',top:'820px',fontSize:'52px',color:'#14682c'});
+ z.gift=el('div','abs',r,`<svg width="280" height="280" viewBox="0 0 100 100"><rect x="14" y="44" width="72" height="50" rx="6" fill="#E53935"/><rect x="45" y="44" width="10" height="50" fill="#FFD814"/><g id="lid" style="transform-origin:50px 40px"><rect x="8" y="30" width="84" height="16" rx="5" fill="#EF5350"/><rect x="45" y="30" width="10" height="16" fill="#FFD814"/><path d="M50 30 C 36 12, 24 26, 50 30 C 76 26, 64 12, 50 30" fill="#FFD814"/></g></svg>`);st(z.gift,{left:'1350px',top:'200px'});z.lid=z.gift.querySelector('#lid');
+ z.spark=[...Array(12)].map(()=>{const s=el('div','abs',r);st(s,{width:'20px',height:'20px',background:'#FFD814',transform:'rotate(45deg)'});return s});
+ z.gl=el('div','pill',r,'सब्ज़ी वाले की तरफ़ से तोहफ़ा');st(z.gl,{left:'1180px',top:'500px',fontSize:'40px',color:'#C62828'});
+ z.card=img('a/f-card-hi.jpg','',r,{position:'absolute',width:'380px',borderRadius:'24px',boxShadow:'0 20px 50px rgba(0,0,0,.4)',border:'8px solid #fff',zIndex:10});
+ z.wa=el('div','abs',r,`<div style="display:flex;align-items:center;gap:16px"><svg width="64" height="64" viewBox="0 0 24 24"><path d="M3 21l1.6-4.6A9 9 0 1 1 8 20z" fill="#fff"/><path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5" stroke="#25D366" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span style="font-family:Sora;font-size:46px;font-weight:800;color:#fff">WhatsApp</span></div>`);st(z.wa,{left:'1330px',top:'760px',background:'#25D366',borderRadius:'999px',padding:'20px 40px',boxShadow:'0 14px 30px rgba(0,0,0,.3)'});return z},
+ update(z,u){z.fl(u);const ex=eio(P(u,11,12));
+  z.houses.forEach((h,i)=>{const t0=3+i;const p=back(P(u,.2+i*.2,.8+i*.2));tf(h,-ex*200*0,(1-p)*300,1-ex*.25,0,1-ex*.6);h.ws.forEach(w=>w.setAttribute('fill',u>t0?'#FFEB3B':'#90A4AE'));tf(h.ring,0,0,back(P(u,t0,t0+.4)),0,P(u,t0,t0+.1)*(1-ex))});
+  z.link.style.transform=`scaleX(${eo(P(u,3,5.4))})`;z.link.style.opacity=1-ex;tf(z.lab,0,0,back(P(u,5.4,5.9)),0,P(u,5.4,5.5)*(1-ex));
+  const gp=back(P(u,6.6,7.2));tf(z.gift,0,Math.sin(u*3)*8,gp*(1-ex*.3),0,P(u,6.6,6.7)*(1-ex));const lp=P(u,7.5,8.1);z.lid.style.transform=`translate(${lp*30}px,${-lp*60}px) rotate(${lp*35}deg)`;
+  z.spark.forEach((s,i)=>{const a=i/12*6.283,p=P(u,7.5,8.6);s.style.left=(1490+Math.cos(a)*p*220)+'px';s.style.top=(320+Math.sin(a)*p*200-p*40)+'px';s.style.opacity=p>0&&p<1?1-p:0});
+  tf(z.gl,0,0,back(P(u,8,8.5)),0,P(u,8,8.1)*(1-ex));
+  const cp=P(u,11.5,13);tf(z.card,lerp(-500,700,eo(cp))+P(u,15,16)*120,lerp(200,80,eo(cp)),lerp(1,.95,cp)*(1-P(u,15,16)*.5),lerp(-25,-4,eo(cp))+P(u,15,16)*20,cp>0?1-P(u,15.6,16):0);
+  tf(z.wa,0,0,back(P(u,13.5,14))*(u>15.2&&u<15.6?1.1:1),0,P(u,13.5,13.6));
+ }};
+SC.outro={build(r){const z={};bg(r,'radial-gradient(circle at 50% 40%,#3cbf5f,#1E8E3E 45%,#0b4a1f)');z.rays=rays(r);z.fl=floaters(r,12,101,{op:.45});
+ z.road=el('div','abs',r);st(z.road,{left:0,top:'900px',width:'1920px',height:'180px',background:'#4a4a4a'});z.dash=el('div','abs',z.road);st(z.dash,{left:0,top:'80px',width:'3840px',height:'14px',background:'repeating-linear-gradient(90deg,#fff 0 100px,transparent 100px 200px)'});
+ z.t=tempo(r,620);
+ z.logo=el('div','abs',r,`<div style="display:flex;align-items:center;gap:30px"><img src="a/logo-mark.png" style="width:220px;background:#fff;border-radius:44px;padding:20px"><div style="font-family:Sora;font-weight:800;font-size:150px;letter-spacing:-5px"><span style="color:#FFD814">Roz</span><span style="color:#fff">Bazaar</span></div></div>`);st(z.logo,{left:'330px',top:'70px'});
+ z.tag=textEl(r,'सब्ज़ी मंडी, अब आपके घर!',{left:0,width:'1920px',textAlign:'center',top:'320px',fontSize:'80px',color:'#fff'});
+ z.badge=el('div','abs',r,`<div class="playb" style="font-size:54px;padding:22px 40px;border:4px solid #fff">${PLAY_TRI(76)}<div><div style="font-size:28px;opacity:.85;font-family:Sora">Get it on</div><div style="font-family:Sora">Google Play</div></div></div>`);st(z.badge,{left:'400px',top:'455px'});
+ z.url=el('div','pill',r,'rozbazaar.shop');st(z.url,{left:'950px',top:'495px',fontFamily:'Sora',fontSize:'54px',color:'#1E8E3E'});
+ z.thanks=textEl(r,'धन्यवाद!',{left:'860px',top:'700px',fontSize:'110px',color:'#FFD814',textShadow:'0 8px 0 rgba(0,0,0,.25)'});
+ z.flash=el('div','flash',r);return z},
+ update(z,u){z.rays(u);z.fl(u);z.flash.style.opacity=(1-P(u,0,.4))*.9+(u>16&&u<16.4?1-P(u,16,16.4):0);
+  const tp=eo(P(u,.5,2.6));const x=lerp(-700,120,tp);z.t.at(x,620,x*2,Math.sin(u*16)*2);z.dash.style.transform=`translateX(${-(lerp(0,2000,tp))%200}px)`;
+  tf(z.logo,0,(1-back(P(u,.2,1)))*-300,1,0,P(u,.2,.4));tf(z.tag,0,0,1,0,eo(P(u,1.2,1.8)));
+  const bp=back(P(u,7.6,8.2));tf(z.badge,0,0,bp*(1+Math.sin(u*4)*.03),0,P(u,7.6,7.8));tf(z.url,0,0,back(P(u,8.4,8.9)),0,P(u,8.4,8.5));
+  tf(z.thanks,0,0,back(P(u,13.4,14)),Math.sin(u*3)*3,P(u,13.4,13.5));
+ }};
+
+/* ================= ENGINE ================= */
+const stage=$('#stage');const TLs=TL.scenes;
+const built=TLs.map(s=>{const root=el('div','scene',stage);const z=SC[s.id].build(root);return{s,root,z}});
+// avatar placements: 'big' = full body on screen, 'badge' = corner circle
+const AVMODE={intro:'big',problem:'big',outro:'big'};
+const AVBIG={intro:{x:60,enter:2.6,exit:99},problem:{x:120,enter:.4,exit:99},outro:{x:1380,enter:9.5,exit:99}};
+function capRender(t,sc){const ci=$('#capIn');let cur=null;for(const c of sc.caps){if(t>=c.t0-.05&&t<c.t1+.25)cur=c}
+ if(!cur){$('#cap').style.opacity=0;return}
+ if(ci._k!==cur.text){ci._k=cur.text;ci.innerHTML=cur.text.split(' ').map(w=>`<span class="${/रोज़बाज़ार|RozBazaar|Google|Play|Store/.test(w)?'hl':''}">${w}</span>`).join(' ')}
+ const lt=t-cur.t0;[...ci.children].forEach((s,i)=>{const p=back(P(lt,i*.06,i*.06+.3));s.style.transform=`translateY(${(1-p)*30}px) scale(${.7+.3*p})`;s.style.opacity=P(lt,i*.06,i*.06+.12)});
+ $('#cap').style.opacity=1;const badge=!AVMODE[sc.id];$('#cap').style.left=badge?'330px':'120px'}
+function render(t){let i=TLs.findIndex(s=>t>=s.start&&t<s.start+s.D);if(i<0)i=TLs.length-1;const cur=built[i];const u=t-cur.s.start;
+ built.forEach((b,k)=>{b.root.style.display='none';b.root.style.clipPath='none';b.root.style.zIndex=1});
+ const TR=.7;
+ if(i>0&&u<TR){const prev=built[i-1];prev.root.style.display='block';SC[prev.s.id].update(prev.z,prev.s.D-.001)}
+ cur.root.style.display='block';cur.root.style.zIndex=2;SC[cur.s.id].update(cur.z,u);
+ if(i>0&&u<TR){const p=eio(P(u,0,TR));cur.root.style.clipPath=`circle(${p*1200}px at 960px 540px)`}
+ // avatar
+ const sc=cur.s;const vi=Math.floor((t-sc.vo)*FPS);const env=sc.env||[];let m=vi>=0&&vi<env.length?env[vi]:0;
+ if(!sc.voice){m=0}
+ const bl=((t%3.7)<.14)?1:0;const big=AVMODE[sc.id];
+ const worry=sc.id=='problem'?(u<13.4?1:0):0;
+ if(big){const cfg=AVBIG[sc.id];const ep=back(P(u,cfg.enter,cfg.enter+.7));const wave=Math.sin(t*7)*22*(sc.id!='problem'?1:0)*(P(u,cfg.enter,cfg.enter+.3)*(1-P(u,cfg.enter+3.5,cfg.enter+4)))+(sc.id=='outro'&&u>13?Math.sin(t*7)*22:0);
+  st($('#av'),{display:'block',left:cfg.x+'px',top:(1080-728+20)+'px'});$('#av').style.transform=`translateY(${(1-ep)*760}px) rotate(${Math.sin(t*1.3)*1.5}deg)`;
+  poseAvatar(AV,{mouth:m,blink:bl,wave:wave-10,worry,headTilt:Math.sin(t*1.7)*2.5+m*2,look:sc.id=='problem'?1:0});
+  $('#avBadge').style.display='none';$('#avName').style.display='none'}
+ else{$('#av').style.display='none';const bp=back(P(u,.3,.9));st($('#avBadge'),{display:'block',transform:`scale(${i>0?Math.max(.001,bp):1})`});st($('#avName'),{display:'block',opacity:P(u,.6,.9)});
+  poseAvatar(AB,{mouth:m,blink:bl,wave:0,worry:0,headTilt:Math.sin(t*1.7)*3+m*2,look:0})}
+ capRender(t,sc);
+ $('#prog').style.width=(t/TL.total*1920)+'px';
+ const wmHide=sc.id=='intro'||sc.id=='outro';$('#wm').style.opacity=wmHide?0:1;
+}
+window.render=render;window.TOTAL=TL.total;
+</script></body></html>
