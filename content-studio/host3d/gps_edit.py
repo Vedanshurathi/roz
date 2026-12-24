@@ -102,6 +102,7 @@ clip('flash', 0, TOT, track=12)
 clip('hook', 0, H0, '<div class="k">🛰️ GPS KA RAAZ</div><div class="h2">Einstein na hote toh<br>Maps roz <b>10 km</b><br>GALAT 🤯</div>', track=5)
 js('tl.fromTo("#hook .k",{scale:1.25},{scale:1,duration:0.3,ease:"back.out(2.4)",immediateRender:false},0.25);')
 flash(0.1, 0.5); punch(wt(0, '10'), 1.06, '#street'); punch(wt(0, 'गलत'), 1.05, '#street')
+punch(wt(0, 'Einstein'), 1.05, '#street'); punch(wt(0, 'Maps'), 1.05, '#street'); flash(wt(0, 'Maps'), 0.2)
 clip('km', wt(0, '10') + 0.2, H0, '<span class="chip" style="background:#FF3B30;font-size:44px">📍 ❌ 10 km door!</span>', track=6,
      style='left:0;width:1080px;top:1180px;text-align:center')
 pop('#km .chip', wt(0, '10') + 0.2, 0.3, 'scale:.4,opacity:0', 'scale:1,opacity:1', 'back.out(2.4)')
