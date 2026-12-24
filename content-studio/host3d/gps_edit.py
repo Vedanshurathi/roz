@@ -108,7 +108,7 @@ pop('#km .chip', wt(0, '10') + 0.2, 0.3, 'scale:.4,opacity:0', 'scale:1,opacity:
 clip('hsrc', 0.3, H0, 'Source: gps.gov · Physics Today (relativity & GPS) · 3D animation', track=7)
 
 # ---- question (Avir full screen)
-clip('qq', H0 + 0.05, S0 + 0.1, '<div class="t">Phone ko 📍 <b>LOCATION</b><br>kaise pata? 🤔</div>', track=5)
+clip('qq', H0 + 0.05, S0 + 0.1, '<div class="t" style="font-size:82px">Phone ko 📍 <b>LOCATION</b><br>kaise pata? 🤔</div>', track=5)
 pop('#qq', H0 + 0.1, 0.35, 'scale:1.3,opacity:0', 'scale:1,opacity:1', 'back.out(2)')
 flash(H0 + 0.05, 0.25); punch(wt(1, 'कैसे'))
 
