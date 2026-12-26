@@ -1,0 +1,211 @@
+[
+ {
+  "sec": "hook",
+  "clip": "SitStop",
+  "scene": "3D: astronaut drifting toward a glowing black hole; his image slows and freezes at the edge",
+  "cap": "Agar tum black hole mein gir jao… toh tumhare dost ko tum andar girte hue kabhi nahi dikhoge. Tum unhe wahin, kinaare pe, hamesha ke liye jame hue dikhoge!",
+  "tts": "अगर तुम ब्लैक होल में गिर जाओ… तो तुम्हारे दोस्त को तुम अंदर गिरते हुए कभी नहीं दिखोगे। तुम उन्हें वहीं, किनारे पे, हमेशा के लिए जमे हुए दिखोगे!",
+  "lip": "अगर तुम ब्लैक होल में गिर जाओ… तो तुम्हारे दोस्त को तुम अंदर गिरते हुए कभी नहीं दिखोगे। तुम उन्हें वहीं, किनारे पे, हमेशा के लिए जमे हुए दिखोगे!",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "hook2",
+  "clip": "SitTalkBoth",
+  "scene": "Avir",
+  "cap": "Aur tum? Tumhare saath kuch aur hi hoga. NASA ne iski simulation banayi hai. Toh chalo… aaj black hole ke andar chalte hain.",
+  "tts": "और तुम? तुम्हारे साथ कुछ और ही होगा। नासा ने इसकी सिमुलेशन बनाई है। तो चलो… आज ब्लैक होल के अंदर चलते हैं।",
+  "lip": "और तुम? तुम्हारे साथ कुछ और ही होगा। नासा ने इसकी सिमुलेशन बनाई है। तो चलो… आज ब्लैक होल के अंदर चलते हैं।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "what",
+  "clip": "SitPresent",
+  "scene": "3D: a giant star collapses into a tiny point; light rays bend and get swallowed",
+  "cap": "Pehle samjho, black hole hai kya? Jab ek bahut bada taara marta hai, toh woh apne hi andar gir jaata hai. Itni gravity ban jaati hai, ki roshni bhi bahar nahi nikal paati.",
+  "tts": "पहले समझो, ब्लैक होल है क्या? जब एक बहुत बड़ा तारा मरता है, तो वो अपने ही अंदर गिर जाता है। इतनी ग्रैविटी बन जाती है, कि रोशनी भी बाहर नहीं निकल पाती।",
+  "lip": "पहले समझो, ब्लैक होल है क्या? जब एक बहुत बड़ा तारा मरता है, तो वो अपने ही अंदर गिर जाता है। इतनी ग्रैविटी बन जाती है, कि रोशनी भी बाहर नहीं निकल पाती।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "what2",
+  "clip": "SitShrug",
+  "scene": "Avir + 'no light escapes' card",
+  "cap": "Isiliye woh kaala dikhta hai. Usse koi bhi cheez nikal nahi sakti… na roshni, na signal, na tum.",
+  "tts": "इसीलिए वो काला दिखता है। उससे कोई भी चीज़ निकल नहीं सकती… ना रोशनी, ना सिग्नल, ना तुम।",
+  "lip": "इसीलिए वो काला दिखता है। उससे कोई भी चीज़ निकल नहीं सकती… ना रोशनी, ना सिग्नल, ना तुम।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "photo",
+  "clip": "SitCount1",
+  "scene": "3D: Earth covered in radio dishes linking into one giant telescope; the orange ring appears",
+  "cap": "Par 2019 mein insaanon ne pehli baar black hole ki photo kheench li! Poori duniya ke telescopes ko jod kar, ek Earth jitna bada telescope banaya gaya.",
+  "tts": "पर दो हज़ार उन्नीस में इंसानों ने पहली बार ब्लैक होल की फ़ोटो खींच ली! पूरी दुनिया के टेलिस्कोप्स को जोड़ कर, एक अर्थ जितना बड़ा टेलिस्कोप बनाया गया।",
+  "lip": "पर दो हज़ार उन्नीस में इंसानों ने पहली बार ब्लैक होल की फ़ोटो खींच ली! पूरी दुनिया के टेलिस्कोप्स को जोड़ कर, एक अर्थ जितना बड़ा टेलिस्कोप बनाया गया।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "photo2",
+  "clip": "SitCount2",
+  "scene": "3D: zoom out from the ring: '6.5 billion suns', '55 million light years'",
+  "cap": "Ye black hole, M87 galaxy mein hai. Hamare Sun se, saadhe chhe arab guna bhaari! Aur 2022 mein, hamari apni galaxy ke beech wale black hole ki photo bhi aa gayi.",
+  "tts": "ये ब्लैक होल, एम सत्तासी गैलेक्सी में है। हमारे सन से, साढ़े छह अरब गुना भारी! और दो हज़ार बाईस में, हमारी अपनी गैलेक्सी के बीच वाले ब्लैक होल की फ़ोटो भी आ गई।",
+  "lip": "ये ब्लैक होल, एम सत्तासी गैलेक्सी में है। हमारे सन से, साढ़े छह अरब गुना भारी! और दो हज़ार बाईस में, हमारी अपनी गैलेक्सी के बीच वाले ब्लैक होल की फ़ोटो भी आ गई।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "data",
+  "clip": "SitCount3",
+  "scene": "3D: a jumbo jet loaded with crates of hard drives flies over the globe; a snowy South Pole station",
+  "cap": "Aur crazy baat suno: itna data tha, ki internet se bhej hi nahi sakte the! Paanch petabyte se zyada data, hard drives mein bhar ke, plane se bheja gaya. South Pole wali drives ko toh mahinon intezaar karna pada… kyunki sardiyon mein wahan plane jaate hi nahi.",
+  "tts": "और क्रेज़ी बात सुनो: इतना डेटा था, कि इंटरनेट से भेज ही नहीं सकते थे! पाँच पेटाबाइट से ज़्यादा डेटा, हार्ड ड्राइव्स में भर के, प्लेन से भेजा गया। साउथ पोल वाली ड्राइव्स को तो महीनों इंतज़ार करना पड़ा… क्योंकि सर्दियों में वहाँ प्लेन जाते ही नहीं।",
+  "lip": "और क्रेज़ी बात सुनो: इतना डेटा था, कि इंटरनेट से भेज ही नहीं सकते थे! पाँच पेटाबाइट से ज़्यादा डेटा, हार्ड ड्राइव्स में भर के, प्लेन से भेजा गया। साउथ पोल वाली ड्राइव्स को तो महीनों इंतज़ार करना पड़ा… क्योंकि सर्दियों में वहाँ प्लेन जाते ही नहीं।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "near",
+  "clip": "SitTalkRight",
+  "scene": "3D: map of the galaxy: Earth and Gaia BH1 ~1,560 light years away",
+  "cap": "Ghabrao mat… sabse paas wala black hole bhi lagbhag pandrah sau saath light years door hai. Woh shaant baitha hai.",
+  "tts": "घबराओ मत… सबसे पास वाला ब्लैक होल भी लगभग पंद्रह सौ साठ लाइट ईयर्स दूर है। वो शांत बैठा है।",
+  "lip": "घबराओ मत… सबसे पास वाला ब्लैक होल भी लगभग पंद्रह सौ साठ लाइट ईयर्स दूर है। वो शांत बैठा है।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "ligo",
+  "clip": "SitStop",
+  "scene": "3D: two black holes spiral and merge; ripples spread across a space-time grid to Earth",
+  "cap": "Aur 2015 mein, scientists ne do black holes ki takkar suni! Ek sau tees crore light years door, do black holes, hamare Sun se untees aur chhattees guna bhaari, aapas mein mil gaye.",
+  "tts": "और दो हज़ार पंद्रह में, साइंटिस्ट्स ने दो ब्लैक होल्स की टक्कर सुनी! एक सौ तीस करोड़ लाइट ईयर्स दूर, दो ब्लैक होल्स, हमारे सन से उनतीस और छत्तीस गुना भारी, आपस में मिल गए।",
+  "lip": "और दो हज़ार पंद्रह में, साइंटिस्ट्स ने दो ब्लैक होल्स की टक्कर सुनी! एक सौ तीस करोड़ लाइट ईयर्स दूर, दो ब्लैक होल्स, हमारे सन से उनतीस और छत्तीस गुना भारी, आपस में मिल गए।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "ligo2",
+  "clip": "SitShrug",
+  "scene": "3D: LIGO's 4 km L-shaped arms; a laser measures a tiny wobble",
+  "cap": "Uski lehar, space ko itna kam hila gayi, ki LIGO ki chaar kilometer lambi machine ko, proton ki chaudai ka bhi hazaarvaan hissa naapna pada! Einstein ne ye sau saal pehle predict kiya tha.",
+  "tts": "उसकी लहर, स्पेस को इतना कम हिला गई, कि लाइगो की चार किलोमीटर लंबी मशीन को, प्रोटॉन की चौड़ाई का भी हज़ारवाँ हिस्सा नापना पड़ा! आइंस्टाइन ने ये सौ साल पहले प्रेडिक्ट किया था।",
+  "lip": "उसकी लहर, स्पेस को इतना कम हिला गई, कि लाइगो की चार किलोमीटर लंबी मशीन को, प्रोटॉन की चौड़ाई का भी हज़ारवाँ हिस्सा नापना पड़ा! आइंस्टाइन ने ये सौ साल पहले प्रेडिक्ट किया था।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "fall1",
+  "clip": "SitCount1",
+  "scene": "3D: astronaut approaches; stars around the black hole bend into rings (lensing)",
+  "cap": "Ab chalo andar. Jaise-jaise tum paas jaate ho, aasmaan ajeeb dikhne lagta hai. Taaron ki roshni mudne lagti hai, ek ring ki tarah.",
+  "tts": "अब चलो अंदर। जैसे जैसे तुम पास जाते हो, आसमान अजीब दिखने लगता है। तारों की रोशनी मुड़ने लगती है, एक रिंग की तरह।",
+  "lip": "अब चलो अंदर। जैसे जैसे तुम पास जाते हो, आसमान अजीब दिखने लगता है। तारों की रोशनी मुड़ने लगती है, एक रिंग की तरह।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "fall2",
+  "clip": "SitCount2",
+  "scene": "3D: two clocks: astronaut's clock slows; mothership clock races",
+  "cap": "Phir time dheema hone lagta hai. NASA ki simulation mein, black hole ke paas chhe ghante ka chakkar lagao… toh tum apne doston se chhattees minute jawaan wapas aaoge!",
+  "tts": "फिर टाइम धीमा होने लगता है। नासा की सिमुलेशन में, ब्लैक होल के पास छह घंटे का चक्कर लगाओ… तो तुम अपने दोस्तों से छत्तीस मिनट जवान वापस आओगे!",
+  "lip": "फिर टाइम धीमा होने लगता है। नासा की सिमुलेशन में, ब्लैक होल के पास छह घंटे का चक्कर लगाओ… तो तुम अपने दोस्तों से छत्तीस मिनट जवान वापस आओगे!",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "fall3",
+  "clip": "SitShrug",
+  "scene": "3D: the friend's view: the astronaut fades red and freezes at the edge",
+  "cap": "Aur tumhare dost ko lagega, tum kinaare pe ruk gaye. Isiliye scientists black holes ko pehle 'frozen stars' bolte the.",
+  "tts": "और तुम्हारे दोस्त को लगेगा, तुम किनारे पे रुक गए। इसीलिए साइंटिस्ट्स ब्लैक होल्स को पहले फ़्रोज़न स्टार्स बोलते थे।",
+  "lip": "और तुम्हारे दोस्त को लगेगा, तुम किनारे पे रुक गए। इसीलिए साइंटिस्ट्स ब्लैक होल्स को पहले फ़्रोज़न स्टार्स बोलते थे।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "spag",
+  "clip": "SitCount3",
+  "scene": "3D: spaghettification: the astronaut stretches like a noodle",
+  "cap": "Ab sabse crazy part. Tumhare pairon pe gravity, sar se zyada khinchti hai. Tum lambe… aur lambe… ek noodle ki tarah khinch jaate ho! Scientists ise bolte hain spaghettification.",
+  "tts": "अब सबसे क्रेज़ी पार्ट। तुम्हारे पैरों पे ग्रैविटी, सर से ज़्यादा खिंचती है। तुम लंबे… और लंबे… एक नूडल की तरह खिंच जाते हो! साइंटिस्ट्स इसे बोलते हैं स्पैगेटिफ़िकेशन।",
+  "lip": "अब सबसे क्रेज़ी पार्ट। तुम्हारे पैरों पे ग्रैविटी, सर से ज़्यादा खिंचती है। तुम लंबे… और लंबे… एक नूडल की तरह खिंच जाते हो! साइंटिस्ट्स इसे बोलते हैं स्पैगेटिफ़िकेशन।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "spag2",
+  "clip": "SitTalkBoth",
+  "scene": "3D: small black hole rips early vs a giant one lets you cross the edge",
+  "cap": "Chhote black hole mein, ye kinaare se pehle hi ho jaata hai. Bade black hole mein, tum kinaara paar kar lete ho… aur NASA ke hisaab se, uske baad sirf kuch hi second bachte hain.",
+  "tts": "छोटे ब्लैक होल में, ये किनारे से पहले ही हो जाता है। बड़े ब्लैक होल में, तुम किनारा पार कर लेते हो… और नासा के हिसाब से, उसके बाद सिर्फ़ कुछ ही सेकंड बचते हैं।",
+  "lip": "छोटे ब्लैक होल में, ये किनारे से पहले ही हो जाता है। बड़े ब्लैक होल में, तुम किनारा पार कर लेते हो… और नासा के हिसाब से, उसके बाद सिर्फ़ कुछ ही सेकंड बचते हैं।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "inside",
+  "clip": "SitPresent",
+  "scene": "3D: total darkness with a question mark",
+  "cap": "Aur andar kya hai? Sach ye hai… koi nahi jaanta! Ye aaj bhi science ka sabse bada mystery hai.",
+  "tts": "और अंदर क्या है? सच ये है… कोई नहीं जानता! ये आज भी साइंस का सबसे बड़ा मिस्ट्री है।",
+  "lip": "और अंदर क्या है? सच ये है… कोई नहीं जानता! ये आज भी साइंस का सबसे बड़ा मिस्ट्री है।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "sun",
+  "clip": "SitCount1",
+  "scene": "3D: the Sun shrinks into a tiny black hole; Earth keeps orbiting but goes dark and freezes",
+  "cap": "Ek last crazy baat: agar hamara Sun, usi wazan ka black hole ban jaaye, toh Earth waise hi ghoomti rahegi! Bas… andhera aur thand ho jaayegi.",
+  "tts": "एक लास्ट क्रेज़ी बात: अगर हमारा सन, उसी वज़न का ब्लैक होल बन जाए, तो अर्थ वैसे ही घूमती रहेगी! बस… अंधेरा और ठंड हो जाएगी।",
+  "lip": "एक लास्ट क्रेज़ी बात: अगर हमारा सन, उसी वज़न का ब्लैक होल बन जाए, तो अर्थ वैसे ही घूमती रहेगी! बस… अंधेरा और ठंड हो जाएगी।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "sun2",
+  "clip": "SitStop",
+  "scene": "Avir",
+  "cap": "Par tension mat lo, NASA ke mutabik hamara Sun kabhi black hole banega hi nahi. Woh itna bhaari hai hi nahi.",
+  "tts": "पर टेंशन मत लो, नासा के मुताबिक़ हमारा सन कभी ब्लैक होल बनेगा ही नहीं। वो इतना भारी है ही नहीं।",
+  "lip": "पर टेंशन मत लो, नासा के मुताबिक़ हमारा सन कभी ब्लैक होल बनेगा ही नहीं। वो इतना भारी है ही नहीं।",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ },
+ {
+  "sec": "cta",
+  "clip": "SitPoint",
+  "scene": "Avir + subscribe",
+  "cap": "Toh tum black hole mein jaana chahoge? Comment karo haan ya naa. Aur aisi hi crazy science ke liye, subscribe karo. Milte hain agli video mein!",
+  "tts": "तो तुम ब्लैक होल में जाना चाहोगे? कमेंट करो हाँ या ना। और ऐसी ही क्रेज़ी साइंस के लिए, सब्सक्राइब करो। मिलते हैं अगली वीडियो में!",
+  "lip": "तो तुम ब्लैक होल में जाना चाहोगे? कमेंट करो हाँ या ना। और ऐसी ही क्रेज़ी साइंस के लिए, सब्सक्राइब करो। मिलते हैं अगली वीडियो में!",
+  "loc": "lib",
+  "shot": "close",
+  "gap": 0.3
+ }
+]
