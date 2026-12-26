@@ -243,7 +243,7 @@ def pin(n, col, s=1.0):
 
 
 # ------------------------------------------------------------------ black hole props
-def bh_disk_mat(n, inner=(1.0, 0.85, 0.55), mid=(1.0, 0.42, 0.08), outer=(0.55, 0.06, 0.01), strength=2.6):
+def bh_disk_mat(n, inner=(1.0, 0.85, 0.55), mid=(1.0, 0.42, 0.08), outer=(0.55, 0.06, 0.01), strength=1.5):
     m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     tc = nt.nodes.new('ShaderNodeTexCoord'); vl = nt.nodes.new('ShaderNodeVectorMath'); vl.operation = 'LENGTH'
     nt.links.new(tc.outputs['Object'], vl.inputs[0])
@@ -256,10 +256,12 @@ def bh_disk_mat(n, inner=(1.0, 0.85, 0.55), mid=(1.0, 0.42, 0.08), outer=(0.55, 
     nt.links.new(tc.outputs['Object'], wv.inputs['Vector'])
     mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; nt.links.new(wv.outputs['Fac'], mul.inputs[0]); mul.inputs[1].default_value = strength
     add = nt.nodes.new('ShaderNodeMath'); add.operation = 'ADD'; nt.links.new(mul.outputs[0], add.inputs[0]); add.inputs[1].default_value = strength * 0.4
-    e = nt.nodes.new('ShaderNodeEmission'); nt.links.new(cr.outputs['Color'], e.inputs['Color']); nt.links.new(add.outputs[0], e.inputs['Strength'])
-    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'
-    inv.inputs[0].default_value = 1.0; nt.links.new(mr.outputs['Result'], inv.inputs[1])
-    nt.links.new(inv.outputs[0], mx.inputs['Fac']); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(e.outputs[0], mx.inputs[2])
+    e = nt.nodes.new('ShaderNodeEmission'); nt.links.new(cr.outputs['Color'], e.inputs['Color'])
+    inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; nt.links.new(mr.outputs['Result'], inv.inputs[1])
+    m2 = nt.nodes.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'; nt.links.new(add.outputs[0], m2.inputs[0]); nt.links.new(inv.outputs[0], m2.inputs[1])
+    nt.links.new(m2.outputs[0], e.inputs['Strength'])
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeAddShader')   # additive: order independent, no seams
+    nt.links.new(tr.outputs[0], mx.inputs[0]); nt.links.new(e.outputs[0], mx.inputs[1])
     o = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(mx.outputs[0], o.inputs[0]); return m
 def disk(n, r_in, r_out, m, parent=None, seg=160):
     import bmesh
@@ -270,26 +272,27 @@ def disk(n, r_in, r_out, m, parent=None, seg=160):
     bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(n, me); sc.collection.objects.link(o); o.data.materials.append(m)
     if parent: o.parent = parent
     return o
-def blackhole(n, loc, r=1.0, tilt=0.22, spin=True, dur=8.0, cam=None, disk_on=True):
+def blackhole(n, loc, r=1.0, tilt=1.2, spin=True, dur=8.0, cam=None, disk_on=True):
     g = bpy.data.objects.new(n, None); sc.collection.objects.link(g); g.location = loc
-    blk = mat(n + 'blk', (0, 0, 0), 1.0); hz = sph(n + 'Horizon', (0, 0, 0), r, blk, g, seg=48)
+    blk, _ = emis(n + 'blk', (0, 0, 0), 0.0); hz = sph(n + 'Horizon', (0, 0, 0), r, blk, g, seg=48)
     if disk_on:
-        dm = bh_disk_mat(n + 'disk'); d = disk(n + 'Disk', r * 1.4, r * 4.2, dm, g); d.rotation_euler = (math.pi / 2 - tilt, 0, 0)
+        dm = bh_disk_mat(n + 'disk'); d = disk(n + 'Disk', r * 1.12, r * 4.2, dm, g); d.rotation_euler = (math.pi / 2 - tilt, 0, 0)
         # object coords are in metres: rescale the ramp by the disk size
         for nd in dm.node_tree.nodes:
-            if nd.type == 'MAP_RANGE': nd.inputs['From Min'].default_value = r * 1.4; nd.inputs['From Max'].default_value = r * 4.2
+            if nd.type == 'MAP_RANGE': nd.inputs['From Min'].default_value = r * 1.12; nd.inputs['From Max'].default_value = r * 4.2
             if nd.type == 'TEX_WAVE': nd.inputs['Scale'].default_value = 7.0 / r
         if spin:
-            d.rotation_mode = 'XYZ'; d.keyframe_insert('rotation_euler', frame=0)
+            d.rotation_mode = 'ZXY'; d.keyframe_insert('rotation_euler', frame=0)
             d.rotation_euler = (math.pi / 2 - tilt, 0, 2.0 * dur); d.keyframe_insert('rotation_euler', frame=F(dur))
             for fc in (d.animation_data.action.fcurves if hasattr(d.animation_data.action, 'fcurves') else []):
                 for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
-        hm = bh_disk_mat(n + 'halo', strength=1.8); h = disk(n + 'Halo', r * 1.15, r * 2.4, hm, g)
+        hm = bh_disk_mat(n + 'halo', strength=0.9); h = disk(n + 'Halo', r * 1.25, r * 2.6, hm, g)
         for nd in hm.node_tree.nodes:
-            if nd.type == 'MAP_RANGE': nd.inputs['From Min'].default_value = r * 1.15; nd.inputs['From Max'].default_value = r * 2.4
+            if nd.type == 'MAP_RANGE': nd.inputs['From Min'].default_value = r * 1.25; nd.inputs['From Max'].default_value = r * 2.6
+            if nd.type == 'TEX_WAVE': nd.inputs['Scale'].default_value = 7.0 / r
         if cam:
             c = h.constraints.new('TRACK_TO'); c.target = cam; c.track_axis = 'TRACK_Z'; c.up_axis = 'UP_Y'
-    pr, _ = emis(n + 'pr', (1.0, 0.75, 0.45), 4.0); ring_ = torus(n + 'Photon', (0, 0, 0), r * 1.07, r * 0.025, pr, parent=g)
+    pr, _ = emis(n + 'pr', (1.0, 0.75, 0.45), 4.0); ring_ = torus(n + 'Photon', (0, 0, 0), r * 1.2, r * 0.022, pr, parent=g)
     if cam:
         c = ring_.constraints.new('TRACK_TO'); c.target = cam; c.track_axis = 'TRACK_Z'; c.up_axis = 'UP_Y'
     return g
@@ -384,7 +387,7 @@ if SCN == 'drives':
     sun = bpy.data.lights.new('Sun', 'SUN'); sun.energy = 3.0; so = bpy.data.objects.new('Sun', sun); sc.collection.objects.link(so); so.rotation_euler = (0.8, 0.2, -0.7)
     snow = mat('snow', (0.95, 0.97, 1.0), 0.6); cap = sph('Ice', (0, 0, -5.4), 2.8, snow, seg=32); cap.scale = (1, 1, 0.3)
     stn = box('Station', (0.4, -0.6, -6.05), (0.6, 0.4, 0.25), mat('stn', (0.8, 0.2, 0.15), 0.4))
-    pl = bpy.data.objects.new('Plane', None); sc.collection.objects.link(pl)
+    pl = bpy.data.objects.new('Plane', None); sc.collection.objects.link(pl); pl.scale = (2.2, 2.2, 2.2)
     wm = mat('plane', (0.92, 0.93, 0.95), 0.3, 0.4)
     cyl('Fus', (0, 0, 0), 0.22, 2.4, wm, (math.pi / 2, 0, 0), parent=pl); box('Wing', (0, 0.1, 0), (2.6, 0.5, 0.06), wm, parent=pl); box('Tail', (0, 1.1, 0.35), (0.06, 0.4, 0.6), wm, parent=pl)
     cm = mat('crate', (0.75, 0.55, 0.3), 0.7); hm_, _ = emis('hdd', (0.3, 0.8, 1.0), 4.0)
@@ -435,8 +438,10 @@ if SCN == 'ligo':
     box('Hall', (0, 0, 1.5), (5, 5, 3), mat('hall', (0.8, 0.8, 0.78), 0.6))
     for n_, p in (('EndX', (40, 0, 1.2)), ('EndY', (0, 40, 1.2))): box(n_, p, (3, 3, 2.4), mat(n_ + 'm', (0.8, 0.8, 0.78), 0.6))
     bx = cyl('BeamX', (20, 0, 1.3), 0.06, 40, lz, (0, math.pi / 2, 0)); by = cyl('BeamY', (0, 20, 1.3), 0.06, 40, lz, (math.pi / 2, 0, 0))
-    rg, _ = emis('wave', (0.3, 0.6, 1.0), 3.0); wr = torus('Ripple', (20, 20, 2), 1.0, 0.15, rg)
-    ks(wr, 0, 0.0); ks(wr, 1.8, 1.0); ks(wr, 4.8, 45.0); ks(wr, 4.9, 0.0)
+    rg, _ = emis('wave', (0.3, 0.6, 1.0), 2.5)
+    for k in range(3):
+        wr = torus(f'Ripple{k}', (20, 20, 2), 1.0, 0.012, rg); t0 = 1.6 + 0.35 * k
+        for t, s_ in ((0, (0, 0, 0)), (t0, (1, 1, 1)), (t0 + 3.0, (40, 40, 1)), (t0 + 3.05, (0, 0, 0))): wr.scale = s_; wr.keyframe_insert('scale', frame=F(t))
     for f in range(F(2.6), F(4.6), 2):
         t = f / FPS; s_ = 1 + 0.05 * math.sin(28 * t)
         armX.scale = (1, 1, s_); armX.keyframe_insert('scale', frame=f); armY.scale = (1, 1, 2 - s_); armY.keyframe_insert('scale', frame=f)
@@ -450,20 +455,20 @@ if SCN == 'lensing':
     key(0, (0, -30, 4), (0, 30, 0)); key(DUR, (0, 12, 1.0), (0, 30, 0))
 if SCN == 'clocks':
     space(400); bh = blackhole('BH', (6, 30, -2), 4.0, dur=DUR, cam=cam)
-    cA, hA = clock('ClkNear', (3.5, 14, 1.0), 1.6, (1.0, 0.4, 0.15)); cB, hB = clock('ClkFar', (-4.0, 10, 1.0), 1.6, (0.3, 0.7, 1.0))
+    cA, hA = clock('ClkNear', (3.0, 14, 2.6), 1.4, (1.0, 0.4, 0.15)); cB, hB = clock('ClkFar', (-4.0, 12, 1.5), 1.4, (0.3, 0.7, 1.0))
     for hnd, turns in ((hA, 0.6), (hB, 3.2)):
         hnd.rotation_euler = (0, 0, 0); hnd.keyframe_insert('rotation_euler', frame=0); hnd.rotation_euler = (0, -turns * 2 * math.pi, 0); hnd.keyframe_insert('rotation_euler', frame=F(DUR))
         for fc in (hnd.animation_data.action.fcurves if hasattr(hnd.animation_data.action, 'fcurves') else []):
             for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
     a = astronaut('Astro', 0.6); a.location = (3.5, 14, -1.0)
-    key(0, (0, -2, 2), (0, 14, 0.5)); key(DUR, (0, 0, 1.6), (0, 14, 0.5))
+    key(0, (-0.5, -4, 2), (0, 14, 1.0)); key(DUR, (-0.5, -2, 1.8), (0, 14, 1.0))
 if SCN == 'spaghetti':
     space(500); bh = blackhole('BH', (0, 25, 0), 4.0, dur=DUR, cam=cam)
     a = astronaut('Astro', 1.0); a.location = (2.2, 15, 0); a.rotation_euler = (math.pi / 2, 0, 0); studio_lights((2, 15, 0), 1.2)
     for t, s_ in ((0, (1, 1, 1)), (1.5, (1, 1, 1)), (4.0, (0.6, 0.6, 3.0)), (6.5, (0.25, 0.25, 9.0)), (DUR, (0.15, 0.15, 14.0))):
         a.scale = s_; a.keyframe_insert('scale', frame=F(t))
     kloc(a, 0, (2.2, 13, 0)); kloc(a, DUR, (2.0, 19, 0))
-    key(0, (8, 11, 1.5), (2, 15.5, 0)); key(DUR, (11, 10, 2.5), (2, 18, 0))
+    key(0, (12, 8, 2.5), (2, 16, 0)); key(DUR, (15, 6, 3.5), (2, 19, 0))
 if SCN == 'smallbig':
     space(500); bs = blackhole('BHs', (-9, 30, 0), 1.0, dur=DUR, cam=cam); bb = blackhole('BHb', (9, 30, 0), 4.5, dur=DUR, cam=cam)
     aL = astronaut('AstroL', 1.4); aR = astronaut('AstroR', 1.4); studio_lights((0, 24, 0), 3.0)
@@ -481,7 +486,8 @@ if SCN == 'sun':
     sl.energy = 60000; sl.keyframe_insert('energy', frame=F(2.0)); sl.energy = 0; sl.keyframe_insert('energy', frame=F(3.2))
     ks(S_, 0, 1.0); ks(S_, 2.0, 1.0); ks(S_, 3.2, 0.0)
     bh = blackhole('BH', (0, 0, 0), 0.5, dur=DUR, cam=cam); popin(bh, 3.1, 1.0, 0.5)
-    em = mat('earthm', (0.15, 0.4, 0.9), 0.5); E_ = sph('Earth', (12, 0, 0), 0.9, em, seg=32)
+    em = mat('earthm', (0.15, 0.4, 0.9), 0.5); E_ = sph('Earth', (12, 0, 0), 1.2, em, seg=32)
+    tint_keys(em, [(0, (0.7, 0.85, 1.0), 0.0), (3.4, (0.7, 0.85, 1.0), 0.0), (DUR, (0.7, 0.85, 1.0), 0.6)])
     b_ = em.node_tree.nodes['Principled BSDF']
     for t, c in ((0, (0.15, 0.4, 0.9)), (3.5, (0.15, 0.4, 0.9)), (DUR, (0.85, 0.92, 1.0))):
         b_.inputs['Base Color'].default_value = (*c, 1); b_.inputs['Base Color'].keyframe_insert('default_value', frame=F(t))
