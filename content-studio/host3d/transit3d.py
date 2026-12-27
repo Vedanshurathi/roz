@@ -422,7 +422,7 @@ def build_metro():
         gl = box(f'EscG{s}', (0, s + 0.6 * (1 if s > 0 else -1), 3.0), (11.0, 0.03, 0.9), mat('glassC', (0.8, 0.9, 0.95), 0.05, 0.0), parent=g); gl.rotation_euler = (0, -0.52, 0)
     box('EscFrame', (-14.0, 0, MPZ + 0.5), (2.2, 2.7, 1.0), esc)
     # people waiting
-    crowd('MPax', (-40, 40, -3.0, -1.0, MPZ), 34, facing=0.0, avoid=[(-14, 0, 6), (-33, -3.1, 4.5), (5, -1.5, 3.0)])
+    crowd('MPax', (-40, 40, -3.0, -1.0, MPZ), 34, facing=0.0, avoid=[(-14, 0, 6), (-33, -3.1, 4.5), (5, -1.5, 3.0)] + [(x, -2.3, 1.6) for x in range(0, 34, 2)])   # clear the camera paths
     crowd('MPax2', (-40, 40, 1.0, 3.0, MPZ), 22, facing=math.pi, avoid=[(-14, 0, 6)])
     for k in range(9): area(f'Fill{k}', (-40 + k * 10, 0, 5.4), (-40 + k * 10, 0, 0), 140, 4.0, (1, 0.98, 0.95), sy=2.0)
     for s in (-1, 1): area(f'FillT{s}', (0, s * 6.5, 5.7), (0, s * 6.5, 0), 900, L, (1, 0.98, 0.95), sy=1.2)
