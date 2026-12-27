@@ -4,7 +4,8 @@
 Avir's studio frame), but portrait framing: sensor_fit VERTICAL with a 36 mm sensor height, so vfov = 2 atan(18 / lens).
 Writes bg_<name>.png, fg_<name>.png (props between camera and Avir, alpha) and cams.json.
 
-  python3 -I day_plates.py <out_dir> [--w 1080] [--samples 48] [--cams bed_close,studio_med,...]
+  python3 -I day_plates.py <out_dir> [--w 1080] [--land] [--samples 48] [--cams bed_close,studio_med,...]
+  --land: 16:9 landscape (e.g. --w 1920 --land) with the same vertical field of view, for long videos
 """
 import json, math, sys, time
 from pathlib import Path
@@ -12,7 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 args = sys.argv[1:]; OUTP = Path(args[0]); OUTP.mkdir(parents=True, exist_ok=True)
 def opt(k, d): return args[args.index(k) + 1] if k in args else d
-WID = int(opt("--w", "1080")); HGT = WID * 16 // 9; SAMPLES = int(opt("--samples", "48")); SEL = opt("--cams", "")
+WID = int(opt("--w", "1080")); HGT = WID * 9 // 16 if "--land" in args else WID * 16 // 9; SAMPLES = int(opt("--samples", "48")); SEL = opt("--cams", "")
 
 sys.argv = ["luxury_villa.py", "--", str(OUTP / "_build"), "--no-render"]
 ns = {"__file__": str(HERE / "luxury_villa.py"), "__name__": "__villa__"}
