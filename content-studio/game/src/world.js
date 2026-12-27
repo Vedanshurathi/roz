@@ -11,6 +11,7 @@ const MAT_RULES = [   // material-name prefix -> [texture, metres per repeat, mo
   ['asphalt', 'asphalt', 6], ['groundGrass', 'grass', 7], ['ground', 'gravel', 8], ['ballast', 'gravel', 1.6], ['bed', 'concrete', 3],
   ['slab', 'concrete', 3], ['sleeper', 'concrete', 1], ['pfTop', 'concrete', 4], ['paving', 'paving', 3], ['fobDeck', 'concrete', 2],
   ['stairStone', 'concrete', 1.5], ['corr', 'corr', 1.0], ['bld', 'windows', 3.0, 'facade'], ['stationBld', 'windows', 3.4, 'facade'],
+  ['Tower', 'windows', 3.2, 'facade'], ['shopWall', 'windows', 3.0, 'facade'],
   ['stoneSeat', 'concrete', 1.0], ['tunnel', 'concrete', 2.5], ['ceil', 'wallTile', 2.4],
 ];
 function upgradeMaterial(m) {
@@ -28,8 +29,19 @@ function upgradeMaterial(m) {
         transformed.x += sw * clamp(position.y - 2.0, 0.0, 6.0) * 0.35; transformed.z += sw * clamp(position.y - 2.0, 0.0, 6.0) * 0.2;`); };
     m.customProgramCacheKey = () => 'sway'; m.needsUpdate = true;
   }
-  if (/Window|Glass|glassDark/.test(n)) m.userData.nightGlow = true;
-  for (const [pre, tex, sc, mode] of MAT_RULES) if (n.startsWith(pre)) { triplanar(m, TEX[tex], sc, mode || 'all'); break; }
+  // real glazing for the neighbour-villa windows: dark reflective glass by day, a warm room glow only after dark
+  if (/^NeighbourWindow/.test(n)) {
+    m.color.setRGB(0.34, 0.42, 0.52); m.roughness = 0.14; m.metalness = 0.2; if (m.emissive) m.emissive.setRGB(1, 0.78, 0.5);
+    m.emissiveIntensity = 0; m.userData.nightGlow = true; m.userData.nightOnly = true; m.envMapIntensity = 1.6;
+    triplanar(m, TEX.windows, 1.1, 'all'); m.userData.done = true; return m;   // glass panes + sky reflection by day, warm rooms by night
+  }
+  if (/Window|Glass|glassDark|Facade/.test(n)) m.userData.nightGlow = true;
+  // facade-shader materials carry their lit windows in-shader (uNight); drop any baked white emissive so they don't glare by day
+  for (const [pre, tex, sc, mode] of MAT_RULES) if (n.startsWith(pre)) { if ((mode || 'all') === 'facade' && m.emissive) { m.emissive.setRGB(0, 0, 0); m.emissiveIntensity = 0; } triplanar(m, TEX[tex], sc, mode || 'all'); break; }
+  // warm plaster walls: pull them off pure white and calm their sky reflection so they stop blowing out at midday
+  if (/^PlasterWarmWhite/.test(n)) { m.color.setRGB(0.80, 0.75, 0.66); m.roughness = 0.92; m.envMapIntensity = 0.45; }
+  if (/^BoundaryPlaster/.test(n)) { m.color.setRGB(0.70, 0.66, 0.58); m.roughness = 0.95; m.envMapIntensity = 0.4; }
+  if (/^(StoneCladding|AccGrey|AccTerracotta)/.test(n)) m.envMapIntensity = 0.5;
   if (/^asphalt/i.test(n)) { if (m.userData.tri) m.color.setRGB(0.85, 0.85, 0.88); else m.color.setRGB(0.2, 0.2, 0.21); }   // mid-grey Indian asphalt, not black
   if (/^groundGrass/.test(n)) m.color.setRGB(0.2, 0.3, 0.11);
   if (m.emissiveIntensity !== undefined && m.emissive && m.emissive.getHex() !== 0) m.emissiveIntensity = Math.min(m.emissiveIntensity, 3.0);

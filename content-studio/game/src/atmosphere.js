@@ -118,10 +118,10 @@ export class Atmosphere {
     // fog + exposure
     const f = this.scene.fog; const dayFog = C(0xc9d2dc).lerp(C(0xf0b27a), Math.min(1, low * day * 1.15)).lerp(C(0x8d96a0), r);
     f.color.copy(under ? C(0x101216) : dayFog.lerp(C(0x0b1020), this.night)); f.near = under ? 40 : 70 - 40 * r; f.far = under ? 300 : 560 - 260 * r;
-    this.renderer.toneMappingExposure = (this.expBase ?? 0.74) + 0.42 * this.night; if (this.flatEm) this.flatEm.value = 0.8 + 0.9 * this.night;
+    this.renderer.toneMappingExposure = (this.expBase ?? 0.66) + 0.40 * this.night; if (this.flatEm) this.flatEm.value = 0.5 + 0.9 * this.night;
     this.stars.material.opacity = this.night * (1 - r) * (under ? 0 : 0.9); this.stars.position.copy(this.camera.position);
-    // emissives: lamps, signs, lit windows, headlights glow at night; bloom stronger after dark
-    for (const [m, base] of this.emissive) m.emissiveIntensity = base * (0.8 + 0.7 * this.night);
+    // emissives: lamps/signs/headlights keep a little glow by day; lit windows come on only after dark (no midday glare)
+    for (const [m, base] of this.emissive) m.emissiveIntensity = base * (m.userData.nightOnly ? (0.05 + 1.5 * this.night) : m.userData.nightGlow ? (0.15 + 1.1 * this.night) : (0.8 + 0.7 * this.night));
     // bloom only for light sources: while the sky is still bright (day, dusk) keep the threshold above the sky's HDR level
     const skyBright = THREE.MathUtils.smoothstep(el, -14, 2) * (under ? 0 : 1);
     if (this.bloom) { this.bloom.strength = 0.2 + 0.35 * this.night * (1 - skyBright); this.bloom.threshold = 1.1 + 6.0 * skyBright; this.bloom.radius = 0.4; }

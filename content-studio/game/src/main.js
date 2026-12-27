@@ -8,6 +8,8 @@ import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-
 import { makeTextures, GLOBAL } from './textures.js';
 import { Entrances, Grass, shedLights, crowdTrains, Bus } from './look11.js';
 import { Voice } from './voice.js';
+import { Actions, makeChaiCup, makeBag, makeLadle, makePan, tickPan } from './actions13.js';
+import { SeaFace } from './seaface13.js';
 import { Life, VEG, FOOD, PLACES, makeTalk, placeOf } from './life.js';
 import { Minimap, Bubbles } from './hud7.js';
 import { roofTanks, streetWires, kerbs, vendorCarts, Cows } from './look8.js';
@@ -105,6 +107,10 @@ ATM = new Atmosphere({ renderer, scene, camera, sky, sun, hemi, quality: params.
 ATM.lamps = W.lamps; ATM.collect(scene); ATM.flatEm = FLAT.userData.uEm;
 if (params.has('t')) ATM.time = +params.get('t'); if (params.has('exp')) ATM.expBase = +params.get('exp'); if (params.has('rain')) { ATM.rainTarget = ATM.rain = 1; }
 const SND = new Sound(); const VOX = new Voice(`${ASSETS}/voice`); await VOX.ready; const MIS = new Missions(scene, W.markers, SND);
+const ACT = new Actions(scene, player, camera);   // v13 chai / cooking / delivery hand-over sequences
+const SEA = new SeaFace(scene); let inSea = false;   // v13 Marine Drive sea-face (self-contained walkable area)
+function enterSea() { if (player.mode !== 'walk') leaveMode(); SEA.build(); SEA.group.visible = true; inSea = true; player.collider = SEA.collider; player.teleport(SEA.spawn.clone()); player.yaw = Math.PI; player.pitch = 0.08; MIS.toast('🌊 Avir Sea-Face · samundar ki hawa! Walk to the arch to head back'); }
+function leaveSea() { inSea = false; SEA.group.visible = false; player.collider = W.collider; player.teleport(player.spawn.clone()); player.yaw = 0; MIS.toast('🏡 Wapas ghar'); }
 const qName = { fast: '⚡ Fast', med: '✨ HD', hd: '💎 Ultra' };
 const setQ = (q) => { ATM.setQuality(q); $('bq').textContent = qName[q]; try { localStorage.setItem('avirQuality', q); } catch {} };
 $('bq').textContent = qName[ATM.quality];
@@ -115,7 +121,10 @@ tap('br', () => { ATM.rainTarget = ATM.rainTarget > 0 ? 0 : 1; $('br').classList
 tap('bs', () => { const on = SND.toggle(); VOX.on = on; $('bs').textContent = on ? '🔊 Sound' : '🔇 Muted'; });
 tap('bfs', () => { const el = document.documentElement; try { (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.({ navigationUI: 'hide' }))?.catch?.(() => {}); } catch { /* refused */ } });
 tap('bmenu', () => { $('menu').style.display = $('menu').style.display === 'block' ? 'none' : 'block'; $('mlist').style.display = 'none'; });
-document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); if (player.mode !== 'walk') leaveMode(); player.teleport(TRAVEL[b.dataset.go].clone()); $('menu').style.display = 'none'; }));
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); $('menu').style.display = 'none';
+  if (b.dataset.go === 'sea') { enterSea(); return; }
+  if (inSea) { inSea = false; SEA.group.visible = false; player.collider = W.collider; }
+  if (player.mode !== 'walk') leaveMode(); player.teleport(TRAVEL[b.dataset.go].clone()); }));
 // ---------------- v6 life: wallet + hunger, the in-game phone (RozBazaar, Auto, Bag), deliveries, calls, talking, food
 const phoneEl = $('phone'), pscr = $('pscr'), callEl = $('call'), talkEl = $('talk'), trackEl = $('track'), statEl = $('stat');
 const cart = {}; let phoneView = 'home', ringT = 0, callCb = null;
@@ -228,6 +237,35 @@ function eat(label, price, gain) {
   player.mode = 'pose'; player.poseClip = 'Eat'; LIFE.eatT = 4.2; SND.coin(); CAR?.event(price ? 'food' : 'meal'); MIS.toast(`😋 ${label}${price ? ` · ₹${price}` : ''} · hunger +${gain}`);
 }
 const vegCount = () => Object.values(LIFE.s.bag).reduce((a, b) => a + b, 0);
+// v13: someone hands Avir a chai; he takes it (Receive) and drinks it (Eat), the glass empties, then back to walking
+function chaiSequence(price, label, faceTo) {
+  if (ACT.busy || player.mode !== 'walk') return;
+  if (LIFE.s.money < price) { MIS.toast(`💸 ₹${price} chahiye — RozPay se daily ₹200`); return; }
+  LIFE.money(-price); SND.coin(); CAR?.event('food');
+  const p = player.root.position; const face = faceTo ? Math.atan2(faceTo.x - p.x, faceTo.z - p.z) : player.face;
+  let cup = null; const tea = () => cup && cup.getObjectByName('tea');
+  ACT.run({ dur: 5.4, clip: 'Receive', face,
+    steps: [{ t: 0.95, fn: (A) => { cup = makeChaiCup(); A.grab(cup, [0.03, 0.0, 0.05], [0, 0, 0.2], 1); SND.tone?.([660, 880], 0.12, 'sine', 0.04); } }],
+    clipAt: [[1.7, 'Eat']],
+    tick: (t) => { const T = tea(); if (T && t > 2.0) { const k = Math.max(0.05, 1 - (t - 2.0) / 2.8); T.scale.y = k; T.position.y = -0.008 - (1 - k) * 0.025; } },
+    done: () => { LIFE.s.hunger = Math.min(100, LIFE.s.hunger + 12); LIFE.save(); UI.refresh(); MIS.toast(`☕ ${label} — garam garam! hunger +12`); } });
+  MIS.toast('☕ Chai le lo bhaiya…');
+}
+// v13: cook at the hob — a pan with flame + steam, Avir stirs, then the sabzi is ready to eat
+function cookSequence(hobPos) {
+  if (ACT.busy || player.mode !== 'walk') return;
+  if (vegCount() < 2) { MIS.toast('🥬 Fridge khaali! Order sabzi on 📱 → RozBazaar'); return; }
+  let n = 2; for (const k of Object.keys(LIFE.s.bag)) while (n && LIFE.s.bag[k] > 0) { LIFE.s.bag[k]--; n--; } LIFE.save(); UI.refresh();
+  const p = player.root.position; const face = Math.atan2(hobPos.x - p.x, hobPos.z - p.z);
+  const pan = makePan(scene); pan.position.set(hobPos.x, hobPos.y + 0.02, hobPos.z); ACT.addExtra(pan); CAR?.event('cook');
+  let ladle = null;
+  ACT.run({ dur: 8.4, clip: 'Receive', face,
+    steps: [{ t: 0.3, fn: (A) => { ladle = makeLadle(); A.grab(ladle, [0.04, 0, 0.05], [0, 0.3, 0], 1); SND.tone?.([220, 330], 0.2, 'sawtooth', 0.02); } },
+            { t: 7.6, fn: (A) => { const f = pan.userData.food; if (f) f.material.color.setHex(0x7a3b16); } }],
+    tick: (t, dt) => { tickPan(pan, t, dt); if (ladle) { ladle.rotation.y = 0.3 + Math.sin(t * 5) * 0.5; ladle.position.z = 0.05 + Math.sin(t * 5) * 0.02; } if (t > 3 && Math.floor(t * 2) % 4 === 0) SND.tone?.([180], 0.03, 'square', 0.006); },
+    done: () => { LIFE.s.cooked = (LIFE.s.cooked || 0) + 1; LIFE.save(); MIS.toast('🍲 Sabzi ready! Eat it at the counter'); SND.fanfare?.(); UI.refresh(); } });
+  MIS.toast('🍳 Tadka lag raha hai…');
+}
 function takeOver(v) {      // a stopped traffic car or auto becomes drivable: the driver hops out and Avir takes the wheel
   NPC.vehicles.splice(NPC.vehicles.indexOf(v), 1); const m = v.mesh; const g = new THREE.Group(); g.position.copy(m.position); g.rotation.y = m.rotation.y - Math.PI / 2;
   scene.add(g); m.position.set(0, 0, 0); m.rotation.set(0, Math.PI / 2, 0); g.add(m); const kind = v.half < 2 ? 'Auto' : 'Hatch'; const c = garage.add(kind, g);
@@ -336,7 +374,7 @@ function insideAction(p) {
     if (st.work) MIS.toast('💻 Working… every few seconds earns ₹60'); }];
   const S = I.spots;
   if (S.dine && S.dine.distanceTo(p) < 1.6) return ['Eat', 'E · Eat with the family', () => { if (performance.now() - lastMeal < 120000) { MIS.toast('😄 Aunty: “Abhi toh khaya tha beta!”'); return; } lastMeal = performance.now(); eat('Aunty ke haath ka khana — dal, chawal, roti', 0, 45); }];
-  if (S.stove && S.stove.distanceTo(p) < 1.6) return ['Cook', 'E · Make chai for everyone', () => { eat('Adrak wali chai ☕', 0, 12); CAR.event('cook'); }];
+  if (S.stove && S.stove.distanceTo(p) < 1.6) return ['Chai', 'E · Make & drink adrak chai', () => chaiSequence(0, 'Adrak wali chai', S.stove)];
   if (S.fridge && S.fridge.distanceTo(p) < 1.5) return ['Snack', 'E · Grab a snack from the fridge', () => eat('Thandi lassi 🥛', 0, 10)];
   if (S.bed && S.bed.distanceTo(p) < 1.8) return ['Sleep', 'E · Sleep till morning', () => fade(() => { ATM.time = 7.0; LIFE.s.hunger = Math.max(10, LIFE.s.hunger - 15); LIFE.save(); CAR.xp(20); MIS.toast('🌅 Good morning! Game saved'); })];
   if (S.coffee && S.coffee.distanceTo(p) < 1.6) return ['Coffee', 'E · Coffee from the machine', () => eat('Cappuccino ☕', 0, 8)];
@@ -456,10 +494,7 @@ function findAction() {
     if (LIFE.s.money < 10) { MIS.toast('💸 ₹10 chahiye'); return; } LIFE.money(-10); onBus = true; player.mode = 'passenger'; CAR.event('bus'); SND.coin(); MIS.toast('🚌 AVIR BUS 1 · Villa ⇄ Avir Chowk ⇄ RozBazaar ⇄ Cyber City — get off at any stop'); }];
   const R = LIFE.ride; if (R && R.state === 'waiting' && R.auto.position.distanceTo(p) < 3.2) return ['Sit', 'E · Sit in the auto', () => { LIFE.sitInAuto(); CAR.event('auto'); }];
   const hob = W.markers.OBJ_Hob, isl = W.markers.OBJ_IslandTop;
-  if (hob && hob.distanceTo(p) < 2.2 && !LIFE.cooking) return ['Cook', vegCount() >= 2 ? 'E · Cook sabzi (uses 2 items)' : 'E · Cook (need 2 sabzi — 📱 RozBazaar)', () => {
-    if (vegCount() < 2) { MIS.toast('🥬 Fridge khaali! Order sabzi on 📱 → RozBazaar'); return; }
-    let n = 2; for (const k of Object.keys(LIFE.s.bag)) while (n && LIFE.s.bag[k] > 0) { LIFE.s.bag[k]--; n--; }
-    LIFE.cooking = { t: 10 }; LIFE.save(); UI.refresh(); CAR.event('cook'); SND.tone?.([220, 330], 0.2, 'sawtooth', 0.02); MIS.toast('🍳 Tadka lag raha hai… 10 seconds'); }];
+  if (hob && hob.distanceTo(p) < 2.2 && !ACT.busy) return ['Cook', vegCount() >= 2 ? 'E · Cook sabzi (full animation)' : 'E · Cook (need 2 sabzi — 📱 RozBazaar)', () => cookSequence(hob)];
   if (isl && isl.distanceTo(p) < 2.6 && LIFE.s.cooked > 0) return ['Eat', 'E · Eat ghar ka khana', () => { LIFE.s.cooked--; eat('Ghar ka khana — sabzi roti', 0, 55); }];
   const c = garage.nearest(p, 2.2);
   if (c) return ['Drive', `E · Drive ${c.label}`, () => { car = c; player.mode = 'car'; CAR.event(c.s.bike ? 'bike' : 'car'); document.body.classList.add('driving'); MIS.toast(`🚗 ${c.label} — ${isTouch ? 'joystick steers · GAS / BRAKE' : 'W/S throttle · A/D steer · Space handbrake'}`); }];
@@ -470,6 +505,7 @@ function findAction() {
     player.mode = 'sit'; player.face = b.yaw; player.root.position.set(b.p.x, b.p.y, b.p.z); player.sitDrop = -0.47; player.sitBack = 0.06; player.yaw = b.yaw + 0.5; player.pitch = 0.12; }];
   for (const [m, [n, msg]] of Object.entries(SHOPS)) { const q = W.markers[m]; if (q && Math.hypot(q.x - p.x, q.z - p.z) < 3.8 && Math.abs(q.y - p.y) < 3) {
     if (FOOD[m]) { const [fl, pr, g] = FOOD[m]; return ['Eat', `E · ${fl} — ₹${pr}`, () => eat(fl, pr, g)]; }
+    if (m === 'AREA_shop_4' || m === 'AREA_chai_station') return ['Chai', `E · Cutting chai at ${n} — ₹10`, () => chaiSequence(10, 'Cutting chai', q)];   // the vendor hands Avir a glass; he drinks it
     const pr = +((msg.match(/₹(\d+)/) || [])[1] || 0); return ['Buy', `E · Buy at ${n}`, () => { if (LIFE.s.money < pr) { MIS.toast('💸 Paise kam hain'); return; } LIFE.money(-pr); SND.coin(); MIS.toast(msg); }]; } }
   { let best = null, bd = 2.1;      // talk to a walker or someone standing in the crowd
     for (const w of HUM.walkers) { if (!w.obj.visible) continue; const d = w.obj.position.distanceTo(p); if (d < bd) { bd = d; best = { w, x: w.obj.position.x, z: w.obj.position.z, seed: HUM.walkers.indexOf(w) }; } }
@@ -487,7 +523,7 @@ function action() {
 }
 
 // headless test hooks: ?shot=1 then window.__avir.step(seconds, {KeyW:true}) / teleport / act()
-window.__avir = { VOX, player, W, NPC, HUM, garage, DOORS, LIFE, photo, COWS, CAR, INT, BDOORS, LIFTS, ENT, BUS, GRASS, get onBus() { return onBus; }, enterBuilding, exitBuilding, toggleRec, get inside() { return inside; }, UI, startTalk, endCall, togglePhone, eat, enterCab, endCab, buyTicket, BUB, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
+window.__avir = { VOX, player, W, NPC, HUM, garage, DOORS, LIFE, photo, COWS, CAR, INT, BDOORS, LIFTS, ENT, BUS, GRASS, ACT, SEA, enterSea, chaiSequence, cookSequence, makeBag, get onBus() { return onBus; }, enterBuilding, exitBuilding, toggleRec, get inside() { return inside; }, UI, startTalk, endCall, togglePhone, eat, enterCab, endCab, buyTicket, BUB, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
   step: (sec, keys = {}) => { Object.assign(player.keys, keys); const n = Math.round(sec * 30); for (let i = 0; i < n; i++) frame(1 / 30, true); player.keys = {}; ATM.forceShadow = true; render(); },
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio() }),
   teleport: (x, y, z, yaw) => { player.teleport(new THREE.Vector3(x, y, z)); if (yaw !== undefined) player.yaw = yaw; }, act: () => { player.actReq = true; } };
@@ -513,6 +549,8 @@ function frame(dt, headless = false) {
     let dy = want - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); player.yaw += dy * Math.min(1, dt * 3); player.pitch += (0.1 - player.pitch) * Math.min(1, dt * 3);
   }
   player.update(dt, { trainMove, autoFollow: isTouch || player.mode === 'passenger', camTargets: player.inTrain ? trainMeshes : [] });
+  ACT.update(dt);
+  if (inSea) { SEA.update(dt); if (player.mode === 'walk' && player.root.position.distanceTo(SEA.exit) < 3.2) leaveSea(); }
   if (player.mode === 'walk') { pushOutOfTrains(W.trains, player.root.position); garage.pushOut(player.root.position); }
   for (const d of DOORS) {      // doors animate, and block while closed
     d.open += Math.sign(d.target - d.open) * Math.min(Math.abs(d.target - d.open), dt * 0.8);
@@ -522,7 +560,7 @@ function frame(dt, headless = false) {
     if (d.open < 0.85 && player.mode === 'car' && car && d.box.clone().expandByScalar(1.2).containsPoint(car.holder.position.clone().setY(d.center.y))) car.v = -car.v * 0.3;
   }
   action();
-  LIFE.update(dt, { running: player.keys?.ShiftLeft || player.run, receive: () => { CAR.event('delivery'); if (player.mode === 'walk') { player.mode = 'pose'; player.poseClip = 'Receive'; LIFE.eatT = 1.6; } } });
+  LIFE.update(dt, { running: player.keys?.ShiftLeft || player.run, receive: () => { CAR.event('delivery'); if (player.mode === 'walk') { player.mode = 'pose'; player.poseClip = 'Receive'; LIFE.eatT = 2.4; } }, handBag: () => ACT.holdProp(makeBag(), 2.6, [0.02, 0.0, 0.06], [0, 0, 0]) });
   if (ringT > 0) { ringT += dt; if (ringT % 1.2 < dt) SND.tone?.([880, 660], 0.18, 'sine', 0.06); if (ringT > 24) endCall(true); }
   { const t = trackText(); trackEl.textContent = t; trackEl.classList.toggle('show', !!t); }
   updateLED(); INT.update(dt, performance.now() / 1000); CAR.update(dt); GLOBAL.uTime.value += dt;

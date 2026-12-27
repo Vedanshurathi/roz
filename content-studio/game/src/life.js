@@ -2,6 +2,7 @@
 // phones you, walks up and hands over the bag), auto rides as a passenger, talking to people, eating, and cooking at home.
 import * as THREE from 'three';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
+import { makeBag } from './actions13.js';
 
 // ---------------- persistent state
 const KEY = 'avirLife';
@@ -87,7 +88,9 @@ export class Life {
     const rig = this.humans.rig, c = skClone(rig); const show = this.humans.rider ?? 3;
     c.traverse((o) => { if (o.isSkinnedMesh) { o.visible = +o.name.split('_')[1] === show; o.material = this.humans.mat; o.castShadow = true; o.frustumCulled = false; } });
     const mixer = new THREE.AnimationMixer(c); const a = { walk: mixer.clipAction(this.humans.clips.Walk), idle: mixer.clipAction(this.humans.clips.Talk || this.humans.clips.Idle) };
-    a.idle.play(); this.scene.add(c); return { obj: c, mixer, a, state: 'idle' };
+    a.idle.play(); this.scene.add(c);
+    const bag = makeBag(); bag.scale.setScalar(1.15); const hand = c.getObjectByName('RightHand'); if (hand) { bag.position.set(0.03, 0.02, 0.06); hand.add(bag); } else { bag.position.set(0.22, 0.95, 0.12); c.add(bag); }   // the rider carries the RozBazaar bag
+    return { obj: c, mixer, a, state: 'idle', bag };
   }
   // ---- RozBazaar order: a rider leaves RozBazaar HQ in an auto, drives to the road nearest Avir, calls, walks up, hands over
   order(cart) {
@@ -129,6 +132,7 @@ export class Life {
         r.obj.position.y = Math.abs(p.y - r.obj.position.y) < 3 && D.state === 'walking' && dist < 6 ? p.y : r.obj.position.y;
         if (D.state === 'walking' && dist <= reach) {         // hand over the bag
           for (const [k, q] of D.cart) this.s.bag[k] = (this.s.bag[k] || 0) + q; this.save(); this.ui.refresh();
+          if (r.bag) { r.bag.parent?.remove(r.bag); r.bag = null; } ctx.handBag?.();   // bag leaves the rider's hand and appears in Avir's
           ctx.receive(); this.sound.fanfare();
           this.toast(`🥬 Mil gaya! ${D.cart.map(([k, q]) => `${VEG.find((v) => v[0] === k)[2]}×${q}`).join(' ')}  —  “Dhanyavaad! RozBazaar ko 5 ⭐ dena!”`);
           D.state = 'back'; D.t = 0;
