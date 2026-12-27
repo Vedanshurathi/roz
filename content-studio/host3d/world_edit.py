@@ -15,7 +15,8 @@ for l in L:
 st = lambda i: L[i]['start']; en = lambda i: L[i]['start'] + L[i]['dur']
 def wt(i, sub): return next((w['t0'] for w in L[i]['words'] if sub in w['w']), st(i))
 H0 = st(1) - 0.15                                # end of the gameplay hook
-S0, S1 = st(1) - 0.15, st(6) - 0.15              # split-screen section (gameplay card)
+S0, S1 = st(1) - 0.15, st(8) - 0.15              # split-screen section (gameplay card)
+T_TALK = st(6) - 0.15 + 88 / 30; T_REPLY = st(6) - 0.15 + 189 / 30   # in-game voices (frames of the captured talk clip)
 SPLIT_Y, SPLIT_CLIP = 590, 370
 
 css = r'''
@@ -69,6 +70,10 @@ css = r'''
 #steal { left:0; width:1080px; top:150px; text-align:center; }
 #steal .t { font-family:IDB; font-size:92px; line-height:1.02; text-shadow:0 8px 0 #000, 0 0 40px rgba(0,0,0,.8); } #steal .t b { color:#FF3B30; }
 #flash { left:0; top:0; width:1080px; height:1920px; background:#fff; opacity:0; }
+#soon { left:40px; top:110px; width:1000px; height:830px; border-radius:34px; overflow:hidden; background:linear-gradient(180deg,rgba(8,10,16,.55),rgba(8,10,16,.88)); padding:120px 46px 0; }
+#soon .st { font-family:IDB; font-size:70px; text-align:center; color:#FFB347; text-shadow:0 6px 0 #000; } #soon .ss { font-family:ISB; font-size:26px; text-align:center; color:rgba(255,255,255,.75); margin:6px 0 26px; }
+#soon .it { display:flex; align-items:center; gap:18px; margin-top:16px; padding:16px 24px; border-radius:24px; background:rgba(255,255,255,.08); border:2px solid rgba(255,179,71,.55); font-family:IDB; font-size:44px; }
+#soon .it small { margin-left:auto; font-family:ISB; font-size:22px; padding:6px 14px; border-radius:999px; background:#FF8A1A; color:#1a1206; }
 '''
 H, J = [], []
 def clip(id_, t0, t1, inner='', cls='', track=3, style=''):
@@ -140,17 +145,31 @@ step(5, '#E5322B', 'Gaay ne traffic roka 🐄', st(5) - 0.15)
 label('e1', wt(5, 'गाय') - 0.05, S1, '🐄 Traffic JAM! 😂', 300, 640, '#E5322B')
 punch(wt(5, 'गाय'), 1.07); flash(wt(5, 'गाय'), 0.25)
 
+step(6, '#1A73E8', 'Log sach mein BOLTE hain 🗣️', st(6) - 0.15)
+label('f1', wt(6, 'बोलते') - 0.05, T_TALK, '🔊 Asli awaaz!', 560, 140, '#1A73E8')
+label('f2', T_TALK, T_REPLY, '🔊 Bhaiya bol rahe hain…', 40, 140, '#1A73E8')
+label('f3', T_REPLY, st(7) - 0.15, '🎙️ Avir ka jawab', 600, 140, '#FF8A1A', '#1a1206')
+punch(wt(6, 'बोलते'), 1.05)
+step(7, '#FF8A1A', 'LAUNCH pe aayega 🚀', st(7) - 0.15)
+clip('soon', st(7) - 0.15, S1 + 0.1, '<div class="st">🚀 LAUNCH PE AAYEGA</div><div class="ss">Coming soon — abhi game mein nahi hai</div>'
+     '<div class="it" id="i1">👥 Dosto ke saath Multiplayer<small>SOON</small></div><div class="it" id="i2">🏠 Apna ghar khud design karo<small>SOON</small></div>'
+     '<div class="it" id="i3">🌊 Samundar kinare drive<small>SOON</small></div><div class="it" id="i4">🤖 Avir se live baat<small>SOON</small></div>', track=7)
+pop('#soon', st(7) - 0.1, 0.4, 'opacity:0', 'opacity:1', 'power2.out')
+for n_, w_ in (('i1', 'multiplayer'), ('i2', 'design'), ('i3', 'बहुत'), ('i4', 'बहुत')):
+    pop(f'#{n_}', wt(7, w_) - 0.05 + (0.35 if n_ == 'i4' else 0), 0.35, 'x:-80,opacity:0', 'x:0,opacity:1', 'back.out(1.8)')
+punch(wt(7, 'launch'), 1.06); flash(wt(7, 'launch'), 0.25)
+
 # ---- CTA (Avir full screen)
-CM = wt(6, 'Comment')
+CM = wt(8, 'Comment')
 clip('cmt', CM - 0.05, TOT, '<span class="chip" style="background:#FF8A1A;color:#1a1206;font-size:46px">💬 Khelna hai? Comment: <b>GAME</b> 🎮</span>', track=7,
      style='left:0;width:1080px;top:1520px;text-align:center')
 pop('#cmt .chip', CM - 0.05, 0.35, 'y:40,opacity:0', 'y:0,opacity:1', 'back.out(2)')
-clip('aiq', wt(6, 'AI') - 0.05, st(7) - 0.1, '<span class="chip" style="background:rgba(10,8,7,.85);border:2px solid #7CC4FF;font-size:40px">🤖 Poora game AI ke saath bana</span>', track=6,
+clip('aiq', wt(8, 'AI') - 0.05, CM - 0.1, '<span class="chip" style="background:rgba(10,8,7,.85);border:2px solid #7CC4FF;font-size:40px">🤖 Poora game AI ke saath bana</span>', track=6,
      style='left:0;width:1080px;top:200px;text-align:center')
-pop('#aiq .chip', wt(6, 'AI') - 0.05, 0.35, 'y:-40,opacity:0', 'y:0,opacity:1', 'back.out(2)')
-clip('send', st(7) - 0.05, TOT, '<span class="chip" style="background:#1A73E8;font-size:40px;line-height:1.25;border-radius:26px">📤 Us dost ko bhejo jo<br>din bhar GAME khelta hai 😂</span>', track=5)
-pop('#send .chip', wt(7, 'भेजो') - 0.3, 0.35, 'x:-80,opacity:0', 'x:0,opacity:1', 'back.out(1.8)'); hide('#send .chip', st(7) - 0.05)
-punch(CM, 1.05); punch(wt(7, 'भेजो'))
+pop('#aiq .chip', wt(8, 'AI') - 0.05, 0.35, 'y:-40,opacity:0', 'y:0,opacity:1', 'back.out(2)')
+clip('send', en(8) + 0.1, TOT, '<span class="chip" style="background:#1A73E8;font-size:40px;line-height:1.25;border-radius:26px">📤 Us dost ko bhejo jo<br>din bhar GAME khelta hai 😂</span>', track=5)
+pop('#send .chip', en(8) + 0.1, 0.35, 'x:-80,opacity:0', 'x:0,opacity:1', 'back.out(1.8)')
+punch(CM, 1.05); punch(en(8) + 0.1)
 for t in (TOT - 2.0, TOT - 1.0):
     js(f'tl.fromTo(["#send .chip","#cmt .chip"],{{scale:1.08}},{{scale:1,duration:0.35,ease:"power3.out",immediateRender:false,stagger:0.05}},{t:.3f});')
 
@@ -187,9 +206,10 @@ window.__timelines = window.__timelines || {{}}; const tl = gsap.timeline({{ pau
 tl.set({{}}, {{}}, {TOT:.3f}); window.__timelines["main"] = tl; tl.seek(0);
 </script></body></html>'''
 (HF / 'index.html').write_text(page)
-ev = {'impact': [0.0, wt(0, 'GAME'), wt(5, 'गाय')], 'whoosh': [1.0, 2.0, 3.0, 4.0, H0, st(2) - 0.15, st(3) - 0.15, st(4) - 0.15, st(5) - 0.15, S1],
-      'click': [wt(3, 'order'), wt(6, 'Comment'), wt(7, 'भेजो')], 'typing': [], 'chime': [wt(4, 'salary')],
-      'riser': [[st(2) - 0.15, wt(2, 'निशान')]], 'coin': [wt(2, 'पैसे'), wt(4, 'salary') + 0.3]}
-json.dump({'total': TOT, 'lines': [{'start': l['start'], 'dur': l['dur']} for l in L], 'voices': [[VOICE, 0.0, 1.0]], 'ev': ev,
+ev = {'impact': [0.0, wt(0, 'GAME'), wt(5, 'गाय'), wt(7, 'launch')], 'whoosh': [1.0, 2.0, 3.0, 4.0, H0, st(2) - 0.15, st(3) - 0.15, st(4) - 0.15, st(5) - 0.15, st(6) - 0.15, st(7) - 0.15, S1],
+      'click': [wt(3, 'order'), T_TALK - 0.05, T_REPLY - 0.05, wt(8, 'Comment'), en(8) + 0.1], 'typing': [], 'chime': [wt(4, 'salary'), wt(7, 'multiplayer'), wt(7, 'design')],
+      'riser': [[st(7) - 1.2, wt(7, 'launch')]], 'coin': [wt(2, 'पैसे'), wt(4, 'salary') + 0.3]}
+NPCV = [[str(HF / 'media' / 'npc_line.wav'), T_TALK, 0.95], [str(HF / 'media' / 'avir_reply.wav'), T_REPLY, 0.95]]
+json.dump({'total': TOT, 'lines': [{'start': l['start'], 'dur': l['dur']} for l in L], 'voices': [[VOICE, 0.0, 1.0]] + NPCV, 'ev': ev,
            'plan': [[0.0, TOT, 0.4, 'bright']], 'clear': True}, open(HF / 'edit.json', 'w'), indent=1)
 print('ok', round(TOT, 2), 'hook', round(H0, 2), 'split', round(S0, 2), round(S1, 2), 'captions', k)

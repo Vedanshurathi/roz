@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
 import { makeTextures, GLOBAL } from './textures.js';
 import { Entrances, Grass, shedLights, crowdTrains, Bus } from './look11.js';
+import { Voice } from './voice.js';
 import { Life, VEG, FOOD, PLACES, makeTalk, placeOf } from './life.js';
 import { Minimap, Bubbles } from './hud7.js';
 import { roofTanks, streetWires, kerbs, vendorCarts, Cows } from './look8.js';
@@ -103,7 +104,7 @@ const savedQ = (() => { try { return localStorage.getItem('avirQuality'); } catc
 ATM = new Atmosphere({ renderer, scene, camera, sky, sun, hemi, quality: params.get('q') || savedQ || (isTouch ? 'fast' : 'med') });
 ATM.lamps = W.lamps; ATM.collect(scene); ATM.flatEm = FLAT.userData.uEm;
 if (params.has('t')) ATM.time = +params.get('t'); if (params.has('exp')) ATM.expBase = +params.get('exp'); if (params.has('rain')) { ATM.rainTarget = ATM.rain = 1; }
-const SND = new Sound(); const MIS = new Missions(scene, W.markers, SND);
+const SND = new Sound(); const VOX = new Voice(`${ASSETS}/voice`); await VOX.ready; const MIS = new Missions(scene, W.markers, SND);
 const qName = { fast: '⚡ Fast', med: '✨ HD', hd: '💎 Ultra' };
 const setQ = (q) => { ATM.setQuality(q); $('bq').textContent = qName[q]; try { localStorage.setItem('avirQuality', q); } catch {} };
 $('bq').textContent = qName[ATM.quality];
@@ -111,7 +112,7 @@ const tap = (id, fn) => $(id).addEventListener('click', (e) => { e.stopPropagati
 tap('bq', () => setQ({ fast: 'med', med: 'hd', hd: 'fast' }[ATM.quality]));
 tap('bt', () => { ATM.time = (Math.floor(ATM.time / 6) * 6 + 6 + 0.5) % 24; });
 tap('br', () => { ATM.rainTarget = ATM.rainTarget > 0 ? 0 : 1; $('br').classList.toggle('on', ATM.rainTarget > 0); });
-tap('bs', () => { $('bs').textContent = SND.toggle() ? '🔊 Sound' : '🔇 Muted'; });
+tap('bs', () => { const on = SND.toggle(); VOX.on = on; $('bs').textContent = on ? '🔊 Sound' : '🔇 Muted'; });
 tap('bfs', () => { const el = document.documentElement; try { (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.({ navigationUI: 'hide' }))?.catch?.(() => {}); } catch { /* refused */ } });
 tap('bmenu', () => { $('menu').style.display = $('menu').style.display === 'block' ? 'none' : 'block'; $('mlist').style.display = 'none'; });
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); if (player.mode !== 'walk') leaveMode(); player.teleport(TRAVEL[b.dataset.go].clone()); $('menu').style.display = 'none'; }));
@@ -127,7 +128,7 @@ const UI = {
 };
 function endCall(accepted) {
   if (!callCb) return; const c = callCb; callCb = null; ringT = 0; $('bphone').classList.remove('ring');
-  if (accepted) { $('ctext').textContent = c.text; if (player.mode === 'walk') { player.mode = 'pose'; player.poseClip = 'PhoneCall'; LIFE.eatT = 3.2; } setTimeout(() => callEl.classList.remove('show'), 3800); }
+  if (accepted) { $('ctext').textContent = c.text; VOX.say('', 'rider_call'); if (player.mode === 'walk') { player.mode = 'pose'; player.poseClip = 'PhoneCall'; LIFE.eatT = 3.2; } setTimeout(() => callEl.classList.remove('show'), 3800); }
   else { callEl.classList.remove('show'); MIS.toast('📵 Call cut — rider is walking over anyway'); }
   c.onAccept();
 }
@@ -213,11 +214,11 @@ function startTalk(t) {
   const p = player.root.position; const T = makeTalk(p, (t.seed ?? 0) + talkN++, t.w ? t.w.fem : t.fem ?? (t.seed % 18) >= 9, t.place);
   if (t.w) { const w = t.w; w.talking = { x: p.x, z: p.z }; if (!w.paused) { w.walk.fadeOut(0.3); w.idle.reset().fadeIn(0.3).play(); } }
   player.mode = 'pose'; player.poseClip = 'TalkStand'; player.face = Math.atan2(t.x - p.x, t.z - p.z); LIFE.eatT = 0; CAR?.event('talk');
-  $('tname').textContent = `${T.name}:`; $('tline').textContent = T.line;
+  $('tname').textContent = `${T.name}:`; $('tline').textContent = T.line; const fem = t.w ? t.w.fem : t.fem ?? (t.seed % 18) >= 9; VOX.say(T.line, fem ? 'f' : 'm');
   const R = $('treplies'); R.innerHTML = ''; for (const r of [...T.replies, 'Bye 👋']) { const b = document.createElement('button'); b.textContent = r; R.appendChild(b);
-    b.addEventListener('click', (e) => { e.stopPropagation(); $('tname').textContent = 'Avir:'; $('tline').textContent = r; R.innerHTML = '';
-      setTimeout(() => { $('tname').textContent = `${T.name}:`; $('tline').textContent = r.startsWith('Bye') ? 'Chalo, milte hain! 👋' : ['😄 Haha, sahi hai!', 'Accha accha, theek hai!', 'Wah! Milte hain phir.', '🙏 Dhanyavaad bhai!'][talkN % 4]; }, 900);
-      setTimeout(() => endTalk(t), 2600); }); }
+    b.addEventListener('click', (e) => { e.stopPropagation(); $('tname').textContent = 'Avir:'; $('tline').textContent = r; R.innerHTML = ''; VOX.say(r, 'a');
+      setTimeout(() => { $('tname').textContent = `${T.name}:`; $('tline').textContent = r.startsWith('Bye') ? 'Chalo, milte hain! 👋' : ['😄 Haha, sahi hai!', 'Accha accha, theek hai!', 'Wah! Milte hain phir.', '🙏 Dhanyavaad bhai!'][talkN % 4]; VOX.say($('tline').textContent, fem ? 'f' : 'm'); }, 1500);
+      setTimeout(() => endTalk(t), 3400); }); }
   talkEl.classList.add('show'); SND.tone?.([520, 780], 0.08, 'sine', 0.04);
 }
 function endTalk(t) { talkEl.classList.remove('show'); if (t.w) { t.w.talking = null; t.w.paused = true; t.w.pause = 0.6; } if (player.mode === 'pose') player.mode = 'walk'; }
@@ -314,7 +315,7 @@ function enterBuilding(kind, seed, opts, back) {
     player.collider = cur.collider; player.teleport(cur.door.clone().add(new THREE.Vector3(0, 0.3, 1.0))); player.yaw = Math.PI; player.face = 0; player.pitch = 0.18; player.dist = Math.min(player.dist, 3.2);
     ATM.indoor = cur.lights.map(([p, c, i]) => [p, c, i]); SND.tone?.([660, 523], 0.25, 'sine', 0.05);
     const greet = { aunty: 'Arre beta, aao aao! 🙏', uncle: 'Avir! Baitho baitho', cousin: 'Bhaiya! Selfie? 🤳', reception: `Welcome to ${cur.info.name || ''}!`, boss: 'Ah Avir, perfect timing!', staff: 'Hi Avir! 👋' };
-    cur.people.slice(0, 2).forEach((pp, i) => setTimeout(() => pp.obj && BUB.say(pp.obj, greet[pp.line] || 'Namaste!', 3.2), 400 + i * 900));
+    cur.people.slice(0, 2).forEach((pp, i) => setTimeout(() => { if (!pp.obj) return; BUB.say(pp.obj, greet[pp.line] || 'Namaste!', 3.2); VOX.say('', `greet_${pp.line}`); }, 400 + i * 1600));
     if (kind === 'office') { CAR.event('office', cur.info.name); MIS.toast(`🏢 ${cur.info.name} · ${opts.co === 'unf' ? 'Avir’s creator studio is on this floor 🎥' : 'sit at a free desk to work a shift (₹)'}`); }
     else { CAR.event('house'); MIS.toast(kind === 'home' ? '🏠 Ghar mein swagat! Sofa pe TV, dining pe khana, bed pe aaram' : '🏢 A city flat — say hello to the family'); }
   });
@@ -486,7 +487,7 @@ function action() {
 }
 
 // headless test hooks: ?shot=1 then window.__avir.step(seconds, {KeyW:true}) / teleport / act()
-window.__avir = { player, W, NPC, HUM, garage, DOORS, LIFE, photo, COWS, CAR, INT, BDOORS, LIFTS, ENT, BUS, GRASS, get onBus() { return onBus; }, enterBuilding, exitBuilding, toggleRec, get inside() { return inside; }, UI, startTalk, endCall, togglePhone, eat, enterCab, endCab, buyTicket, BUB, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
+window.__avir = { VOX, player, W, NPC, HUM, garage, DOORS, LIFE, photo, COWS, CAR, INT, BDOORS, LIFTS, ENT, BUS, GRASS, get onBus() { return onBus; }, enterBuilding, exitBuilding, toggleRec, get inside() { return inside; }, UI, startTalk, endCall, togglePhone, eat, enterCab, endCab, buyTicket, BUB, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
   step: (sec, keys = {}) => { Object.assign(player.keys, keys); const n = Math.round(sec * 30); for (let i = 0; i < n; i++) frame(1 / 30, true); player.keys = {}; ATM.forceShadow = true; render(); },
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio() }),
   teleport: (x, y, z, yaw) => { player.teleport(new THREE.Vector3(x, y, z)); if (yaw !== undefined) player.yaw = yaw; }, act: () => { player.actReq = true; } };
@@ -538,8 +539,8 @@ function frame(dt, headless = false) {
     if (COWS.positions().some((q) => q.distanceTo(player.root.position) < 5) && !CAR.rec.ev.cow) CAR.event('cow'); }
   saveT += dt; if (saveT > 8 && !inside && player.mode === 'walk' && !params.has('shot')) { saveT = 0; LIFE.s.pos = player.root.position.toArray().map((v) => +v.toFixed(2)); LIFE.save(); }
   { const D = LIFE.delivery, R = LIFE.ride;
-    if (D && D.state === 'walking' && D.rider && !D.said) { D.said = true; BUB.say(D.rider.obj, 'Aa gaya bhaiya! 🛺', 4); }
-    if (R && R.state === 'waiting' && !R.said) { R.said = true; BUB.say(R.auto, 'Kahan chalna hai, sahab? 🛺', 4, 2.2); } }
+    if (D && D.state === 'walking' && D.rider && !D.said) { D.said = true; BUB.say(D.rider.obj, 'Aa gaya bhaiya! 🛺', 4); VOX.say('', 'rider_here'); }
+    if (R && R.state === 'waiting' && !R.said) { R.said = true; BUB.say(R.auto, 'Kahan chalna hai, sahab? 🛺', 4, 2.2); VOX.say('', 'auto_where'); } }
   BUB.update(dt, { walkers: HUM.walkers, crowd: HUM.crowd, place: placeOf(player.root.position) });
   { const fc = car ? garage.forward(car) : null; const face = fc ? Math.atan2(fc.x, fc.z) : player.inTrain ? Math.atan2(player.inTrain.st.fwd.x, player.inTrain.st.fwd.z) : player.face;
     MINI.draw(player.root.position, face, [{ p: MIS.target, col: '#ffd23f', r: 5, e: '⭐', edge: true }, { p: LIFE.delivery?.auto.position, col: '#2fb35a', r: 5, e: '🛺', edge: true },
