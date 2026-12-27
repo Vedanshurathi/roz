@@ -5,7 +5,7 @@ import * as THREE from 'three';
 function canvas(size, draw) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); draw(g, size);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8; t.generateMipmaps = true; return t;
+  t.anisotropy = 16; t.generateMipmaps = true; return t;
 }
 function rnd(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
 function noiseFill(g, s, base, spread, n, r0, r1, seed = 3) {
@@ -20,14 +20,14 @@ function noiseFill(g, s, base, spread, n, r0, r1, seed = 3) {
 export const TEX = {};
 export const GLOBAL = { uNight: { value: 0 } };   // shared by every facade shader: 0 day .. 1 night
 export function makeTextures() {
-  TEX.tiles = canvas(512, (g, s) => { g.fillStyle = '#c9c9c4'; g.fillRect(0, 0, s, s); const R = rnd(9);
+  TEX.tiles = canvas(1024, (g, s) => { g.fillStyle = '#c9c9c4'; g.fillRect(0, 0, s, s); const R = rnd(9);
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 196 + R() * 18; g.fillStyle = `rgb(${v},${v},${v - 3})`; g.fillRect(x * 128 + 2, y * 128 + 2, 124, 124); }
     g.globalAlpha = 0.25; noiseFill(g, s, 'rgba(0,0,0,0)', 0.12, 900, 0.6, 2.2); });
-  TEX.asphalt = canvas(512, (g, s) => noiseFill(g, s, '#2a2c2f', 0.28, 6000, 0.5, 2.0, 5));
-  TEX.grass = canvas(512, (g, s) => { noiseFill(g, s, '#4f7a2c', 0.22, 7000, 0.6, 3.0, 11); g.globalAlpha = 0.18; noiseFill(g, s, 'rgba(0,0,0,0)', 0.5, 120, 14, 40, 12); });
-  TEX.gravel = canvas(512, (g, s) => noiseFill(g, s, '#77716a', 0.45, 9000, 1.0, 3.2, 7));
-  TEX.concrete = canvas(512, (g, s) => noiseFill(g, s, '#9c9a95', 0.16, 5000, 0.6, 4.0, 13));
-  TEX.paving = canvas(512, (g, s) => { g.fillStyle = '#8c857b'; g.fillRect(0, 0, s, s); const R = rnd(4);
+  TEX.asphalt = canvas(1024, (g, s) => noiseFill(g, s, '#2a2c2f', 0.28, 6000, 0.5, 2.0, 5));
+  TEX.grass = canvas(1024, (g, s) => { noiseFill(g, s, '#4f7a2c', 0.22, 7000, 0.6, 3.0, 11); g.globalAlpha = 0.18; noiseFill(g, s, 'rgba(0,0,0,0)', 0.5, 120, 14, 40, 12); });
+  TEX.gravel = canvas(1024, (g, s) => noiseFill(g, s, '#77716a', 0.45, 9000, 1.0, 3.2, 7));
+  TEX.concrete = canvas(1024, (g, s) => noiseFill(g, s, '#9c9a95', 0.16, 5000, 0.6, 4.0, 13));
+  TEX.paving = canvas(1024, (g, s) => { g.fillStyle = '#8c857b'; g.fillRect(0, 0, s, s); const R = rnd(4);
     for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const v = 120 + R() * 30; g.fillStyle = `rgb(${v + 12},${v + 6},${v - 4})`; g.fillRect(x * 128 + (y % 2) * 64 + 2, y * 64 + 2, 124, 60); } });
   TEX.windows = canvas(256, (g, s) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, s, s); g.fillStyle = '#2b3442'; g.fillRect(56, 60, 144, 120);
     g.fillStyle = 'rgba(160,200,255,.35)'; g.fillRect(56, 60, 144, 30); g.fillStyle = '#d8d4cc'; g.fillRect(48, 182, 160, 10); });

@@ -19,15 +19,18 @@ export class Atmosphere {
     this.sunDir = new THREE.Vector3(); this.emissive = []; this.wet = []; this.lamps = [];
     this.lampLights = Array.from({ length: 6 }, () => { const l = new THREE.PointLight(0xffc98a, 0, 16, 2); scene.add(l); return l; });
     this.stars = this.makeStars(); this.drops = this.makeRain();
+    this.pmrem = new THREE.PMREMGenerator(renderer); this.envScene = new THREE.Scene(); this.envSky = new this.sky.constructor(); this.envSky.scale.setScalar(4000); this.envScene.add(this.envSky);
     this.setQuality(quality);
   }
   setQuality(q) {
     this.quality = q; const R = this.renderer; const touch = matchMedia('(pointer: coarse)').matches;
-    this.maxDpr = { hd: Math.min(devicePixelRatio, 2), med: Math.min(devicePixelRatio, touch ? 1.25 : 1.5), fast: touch ? 0.85 : 1 }[q];
+    // sharp first: phones render near their native resolution (MSAA on); the adaptive scaler never goes below 1.0
+    this.maxDpr = { hd: Math.min(devicePixelRatio, 2), med: Math.min(devicePixelRatio, touch ? 1.75 : 1.75), fast: Math.min(devicePixelRatio, touch ? 1.6 : 1.25) }[q];
+    this.minDpr = Math.min(this.maxDpr, touch ? 1.0 : 0.85); this.shadowEvery = q === 'fast' ? 3 : q === 'med' ? 2 : 1; this.frameN = 0;
     this.dpr = this.maxDpr; R.setPixelRatio(this.dpr);
-    const sm = { hd: 4096, med: 2048, fast: 1024 }[q]; const s = this.sun.shadow;
+    const sm = { hd: 4096, med: 2048, fast: touch ? 1024 : 2048 }[q]; const s = this.sun.shadow;
     if (s.mapSize.x !== sm) { s.mapSize.set(sm, sm); if (s.map) { s.map.dispose(); s.map = null; } }
-    const ext = { hd: 60, med: 45, fast: 35 }[q]; Object.assign(s.camera, { left: -ext, right: ext, top: ext, bottom: -ext }); s.camera.updateProjectionMatrix();
+    const ext = { hd: 60, med: 45, fast: 30 }[q]; Object.assign(s.camera, { left: -ext, right: ext, top: ext, bottom: -ext }); s.camera.updateProjectionMatrix();
     this.renderer.shadowMap.type = q === 'fast' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.buildComposer();
   }
@@ -87,15 +90,23 @@ export class Atmosphere {
     const low = 1 - THREE.MathUtils.smoothstep(el, 4, 28);
     const lightDir = day > 0.25 ? sd : new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(40), THREE.MathUtils.degToRad(az + 180));
     this.sun.color.copy(C(0xfff1dc).lerp(C(0xffa060), low * 0.85)).lerp(C(0x9db4ff), this.night);
-    this.sun.intensity = (day > 0.25 ? 3.4 * day : 0.35) * (1 - 0.75 * r) * (under ? 0.0 : 1);
-    this.hemi.intensity = (0.22 + 0.7 * day) * (1 - 0.3 * r) * (under ? 0.6 : 1);
+    this.sun.intensity = (day > 0.25 ? 3.9 * day : 0.35) * (1 - 0.75 * r) * (under ? 0.0 : 1);
+    this.hemi.intensity = (0.2 + 0.42 * day) * (1 - 0.3 * r) * (under ? 0.7 : 1);
     this.hemi.color.copy(C(0xcfe3ff).lerp(C(0x2a3a66), this.night)); this.hemi.groundColor.copy(C(0x4a4030).lerp(C(0x101018), this.night));
-    this.scene.environmentIntensity = (0.12 + 0.45 * day) * (1 - 0.3 * r);
-    const p = player.root.position; this.sun.position.copy(p).addScaledVector(lightDir, 120); this.sun.target.position.copy(p);
+    this.scene.environmentIntensity = (0.2 + 0.32 * day) * (1 - 0.3 * r) * (under ? 0.6 : 1);
+    const key = Math.round(el / 3) * 3 + Math.round(r * 4) * 1000;
+    if (this.pmrem && key !== this.envKey) {        // re-bake the sky into the environment map when the sun moved ~3 degrees
+      this.envKey = key; const su = this.envSky.material.uniforms, mu = this.sky.material.uniforms;
+      for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG']) su[k].value = mu[k].value; su.sunPosition.value.copy(mu.sunPosition.value);
+      const rt = this.pmrem.fromScene(this.envScene, 0, 1, 5000); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture;
+    }
+    const p = player.root.position; const tx = (this.sun.shadow.camera.right * 2) / this.sun.shadow.mapSize.x;
+    const sp = new THREE.Vector3(Math.round(p.x / tx) * tx, Math.round(p.y / tx) * tx, Math.round(p.z / tx) * tx);
+    this.sun.position.copy(sp).addScaledVector(lightDir, 120); this.sun.target.position.copy(sp);
     // fog + exposure
     const f = this.scene.fog; const dayFog = C(0xb9c8d8).lerp(C(0xe2a77c), low * day).lerp(C(0x8d96a0), r);
     f.color.copy(under ? C(0x101216) : dayFog.lerp(C(0x0b1020), this.night)); f.near = under ? 40 : 120 - 70 * r; f.far = under ? 300 : 650 - 320 * r;
-    this.renderer.toneMappingExposure = 1.05 + 0.3 * this.night;
+    this.renderer.toneMappingExposure = 0.86 + 0.4 * this.night; if (this.flatEm) this.flatEm.value = 0.8 + 0.9 * this.night;
     this.stars.material.opacity = this.night * (1 - r) * (under ? 0 : 0.9); this.stars.position.copy(this.camera.position);
     // emissives: lamps, signs, lit windows, headlights glow at night; bloom stronger after dark
     for (const [m, base] of this.emissive) m.emissiveIntensity = base * (0.8 + 0.7 * this.night);
@@ -123,12 +134,13 @@ export class Atmosphere {
     for (const [m, rough, col] of this.wet) { m.roughness = THREE.MathUtils.lerp(rough, 0.12, r); m.color.copy(col).multiplyScalar(1 - 0.35 * r); }
   }
   render(dt) {
+    this.frameN++; this.renderer.shadowMap.needsUpdate = this.frameN % this.shadowEvery === 0 || this.forceShadow; this.forceShadow = false;   // shadows every 1-3 frames
     if (this.composer) this.composer.render(dt); else this.renderer.render(this.scene, this.camera);
     // adaptive resolution: hold ~45+ fps on phones / slow laptops
     if (dt > 0) { this.fpsAvg = this.fpsAvg * 0.95 + (1 / dt) * 0.05; this.tAdapt += dt; }
     if (this.tAdapt > 2.5) {
       this.tAdapt = 0; let d = this.dpr;
-      if (this.fpsAvg < 34 && d > 0.55) d = Math.max(0.55, d - 0.15); else if (this.fpsAvg > 56 && d < this.maxDpr) d = Math.min(this.maxDpr, d + 0.1);
+      if (this.fpsAvg < 34 && d > this.minDpr) d = Math.max(this.minDpr, d - 0.15); else if (this.fpsAvg > 55 && d < this.maxDpr) d = Math.min(this.maxDpr, d + 0.1);
       if (d !== this.dpr) { this.dpr = d; this.renderer.setPixelRatio(d); this.composer?.setPixelRatio(d); this.resize(); }
     }
   }

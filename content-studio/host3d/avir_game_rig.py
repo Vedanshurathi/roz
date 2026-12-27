@@ -119,4 +119,6 @@ if '--preview' in sys.argv:
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'avir_game.blend'), compress=True)
 bpy.ops.export_scene.gltf(filepath=str(OUT / 'avir_game.glb'), export_format='GLB', export_skins=True, export_morph=True, export_morph_normal=False,
                           export_animations=True, export_animation_mode='ACTIONS', export_image_format='AUTO', export_extras=True)
-print('exported avir_game.glb')
+bpy.ops.export_scene.gltf(filepath=str(OUT / 'avir_game_lite.glb'), export_format='GLB', export_skins=True, export_morph=False,
+                          export_animations=True, export_animation_mode='ACTIONS', export_image_format='JPEG', export_image_quality=80, export_extras=False)
+print('exported avir_game.glb + avir_game_lite.glb (no face shapes, JPEG textures: for phones)')

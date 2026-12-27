@@ -6,7 +6,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
 import { makeTextures } from './textures.js';
-import { loadWorld, updateTrains, trainLocal, pushOutOfTrains, cullWorld } from './world.js';
+import { loadWorld, updateTrains, trainLocal, pushOutOfTrains, cullWorld, FLAT } from './world.js';
 import { loadNPC, updateNPC } from './npc.js';
 import { loadHumans, updateHumans } from './humans.js';
 import { Garage } from './vehicle.js';
@@ -22,10 +22,10 @@ const ASSETS = params.get('assets') || './assets';
 const isTouch = params.has('touch') || matchMedia('(pointer: coarse)').matches; if (isTouch) document.body.classList.add('touch');
 const $ = (id) => document.getElementById(id);
 
-const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1 : 2)); renderer.setSize(innerWidth, innerHeight);
-renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.05;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.6 : 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE[params.get('tm') || 'ACESFilmicToneMapping']; renderer.toneMappingExposure = 0.95;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xb9c8d8, 120, 650);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 1500);
@@ -45,13 +45,13 @@ const bar = document.querySelector('#bar i'), lmsg = $('lmsg');
 const setP = (p, msg) => { bar.style.width = `${Math.round(p * 100)}%`; if (msg) lmsg.textContent = msg; };
 makeTextures();
 setP(0.02, 'Loading Avir’s world (villa, stations, Cyber City)…');
-const W = await loadWorld(scene, `${ASSETS}/world.glb`, (p) => setP(0.05 + p * 0.6));
+const W = await loadWorld(scene, `${ASSETS}/${isTouch && !params.has('full') ? 'world_lite.glb' : 'world.glb'}`, (p) => setP(0.05 + p * 0.6));
 setP(0.7, 'Loading people and traffic…');
 const gameplay = await fetch(`${ASSETS}/gameplay.json`).then((r) => r.json()).catch(() => ({ crowd: [], benches: [] }));
 const NPC = await loadNPC(scene, `${ASSETS}/npc.glb`, { peds: 0, cars: isTouch ? 14 : 26 });
 const HUM = await loadHumans(scene, `${ASSETS}/humans.glb`, gameplay.crowd, { walkers: isTouch ? 14 : 34, lowShadow: isTouch });
 setP(0.86, 'Loading Avir…');
-const player = new Player(scene, camera, W.collider); await player.load(`${ASSETS}/avir_game.glb`);
+const player = new Player(scene, camera, W.collider); await player.load(`${ASSETS}/${isTouch && !params.has("full") ? "avir_game_lite.glb" : "avir_game.glb"}`);
 player.spawn = (W.markers.SPAWN || new THREE.Vector3(18.6, 0.2, 4.5)).clone().add(new THREE.Vector3(0, 0.3, 0)); player.teleport(player.spawn.clone());
 player.bindInput(isTouch ? $('pad') : renderer.domElement, isTouch);
 
@@ -91,7 +91,7 @@ const AREAS = [['AREA_co_roz', 'RozBazaar HQ', 'Lobby · Cyber City', 13], ['ARE
 
 const savedQ = (() => { try { return localStorage.getItem('avirQuality'); } catch { return null; } })();
 ATM = new Atmosphere({ renderer, scene, camera, sky, sun, hemi, quality: params.get('q') || savedQ || (isTouch ? 'fast' : 'med') });
-ATM.lamps = W.lamps; ATM.collect(scene);
+ATM.lamps = W.lamps; ATM.collect(scene); ATM.flatEm = FLAT.userData.uEm;
 if (params.has('t')) ATM.time = +params.get('t'); if (params.has('rain')) { ATM.rainTarget = ATM.rain = 1; }
 const SND = new Sound(); const MIS = new Missions(scene, W.markers, SND);
 const qName = { fast: '⚡ Fast', med: '✨ HD', hd: '💎 Ultra' };
@@ -184,7 +184,8 @@ function action() {
 
 // headless test hooks: ?shot=1 then window.__avir.step(seconds, {KeyW:true}) / teleport / act()
 window.__avir = { player, W, NPC, HUM, garage, DOORS, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
-  step: (sec, keys = {}) => { Object.assign(player.keys, keys); const n = Math.round(sec * 30); for (let i = 0; i < n; i++) frame(1 / 30, true); player.keys = {}; render(); },
+  step: (sec, keys = {}) => { Object.assign(player.keys, keys); const n = Math.round(sec * 30); for (let i = 0; i < n; i++) frame(1 / 30, true); player.keys = {}; ATM.forceShadow = true; render(); },
+  info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio() }),
   teleport: (x, y, z, yaw) => { player.teleport(new THREE.Vector3(x, y, z)); if (yaw !== undefined) player.yaw = yaw; }, act: () => { player.actReq = true; } };
 const areaEl = $('area'), trainEl = $('train'), fpsEl = $('fps'), honkEl = $('honk'), clockEl = $('clock'), kmh = $('kmh');
 let lastArea = '', fpsT = 0, fpsN = 0;

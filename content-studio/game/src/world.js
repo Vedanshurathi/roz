@@ -26,6 +26,26 @@ function upgradeMaterial(m) {
   return m;
 }
 
+// --- batching: every plain-coloured opaque material (no texture) goes into ONE shared material per 60 m chunk, its colour,
+// roughness/metalness and glow carried per vertex. Cuts ~700 draw calls to ~200 and keeps the look.
+export const FLAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0 }); FLAT.name = 'flatBatch';
+FLAT.userData.uEm = { value: 1.0 };
+FLAT.onBeforeCompile = (sh) => {
+  sh.uniforms.uEm = FLAT.userData.uEm;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 rm; attribute vec3 em; varying vec2 vRM; varying vec3 vEm;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = rm; vEm = em;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uEm; varying vec2 vRM; varying vec3 vEm;')
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRM.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vEm * uEm;');
+};
+function isFlat(m) { return m && m.isMeshStandardMaterial && !m.map && !m.userData.tri && !m.transparent && !m.alphaTest && m !== FLAT; }   // (Blender exports everything double-sided; the batch is front-sided)
+function paintFlat(g, m) {
+  const n = g.attributes.position.count, col = new Float32Array(n * 3), rm = new Float32Array(n * 2), em = new Float32Array(n * 3);
+  const c = m.color, e = m.emissive || new THREE.Color(0), ei = m.emissive ? (m.emissiveIntensity ?? 1) : 0;
+  for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; rm[i * 2] = m.roughness ?? 0.7; rm[i * 2 + 1] = m.metalness ?? 0;
+    em[i * 3] = e.r * ei; em[i * 3 + 1] = e.g * ei; em[i * 3 + 2] = e.b * ei; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('rm', new THREE.BufferAttribute(rm, 2)); g.setAttribute('em', new THREE.BufferAttribute(em, 3));
+}
 // quantized (KHR_mesh_quantization) attributes -> plain float copies, so they can be transformed and merged
 function toFloat(attr) {
   const n = attr.count, k = attr.itemSize, a = new Float32Array(n * k);
@@ -71,7 +91,9 @@ export async function loadWorld(scene, url, onProgress) {
         }
         if (!colOnly) {
           const c = sub.boundingBox || (sub.computeBoundingBox(), sub.boundingBox); const cx = Math.floor((c.min.x + c.max.x) / 2 / 60), cz = Math.floor((c.min.z + c.max.z) / 2 / 60);
-          const key = mat.uuid + ':' + cx + ':' + cz; if (!buckets.has(key)) buckets.set(key, { mat, geoms: [], shadow: true }); buckets.get(key).geoms.push(sub.index ? sub.toNonIndexed() : sub);
+          const flat = isFlat(mat); const key = (flat ? 'FLAT' : mat.uuid) + ':' + cx + ':' + cz;
+          if (!buckets.has(key)) buckets.set(key, { mat: flat ? FLAT : mat, geoms: [], flat });
+          const gg = sub.index ? sub.toNonIndexed() : sub; if (flat) paintFlat(gg, mat); buckets.get(key).geoms.push(gg);
         }
         if (!noCol) colGeoms.push(sub.index ? sub.toNonIndexed() : sub);
       }
@@ -79,7 +101,7 @@ export async function loadWorld(scene, url, onProgress) {
   });
   const world = new THREE.Group(); world.name = 'world';
   for (const { mat, geoms } of buckets.values()) {
-    for (const gg of geoms) for (const name of Object.keys(gg.attributes)) if (!['position', 'normal', 'uv'].includes(name)) gg.deleteAttribute(name);
+    for (const gg of geoms) for (const name of Object.keys(gg.attributes)) if (!['position', 'normal', 'uv', 'color', 'rm', 'em'].includes(name)) gg.deleteAttribute(name);
     const merged = mergeGeometries(geoms, false); if (!merged) continue;
     const mesh = new THREE.Mesh(merged, mat); mesh.castShadow = !mat.transparent; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; world.add(mesh);
     merged.computeBoundingSphere(); mesh.userData.c = merged.boundingSphere.center.clone(); mesh.userData.r = merged.boundingSphere.radius;
@@ -92,7 +114,7 @@ export async function loadWorld(scene, url, onProgress) {
   for (const gg of colGeoms) for (const name of Object.keys(gg.attributes)) if (name !== 'position') gg.deleteAttribute(name);
   const colGeo = mergeGeometries(colGeoms, false); colGeo.boundsTree = new MeshBVH(colGeo, { maxLeafTris: 10 });
   const collider = new THREE.Mesh(colGeo, new THREE.MeshBasicMaterial({ visible: false })); collider.name = 'collider';
-  const stats = { drawMeshes: world.children.length, colTris: colGeo.attributes.position.count / 3 };
+  const stats = { drawMeshes: world.children.length, flat: [...buckets.values()].filter((b) => b.flat).length, colTris: colGeo.attributes.position.count / 3 };
   if (trains.MT) metroInterior(trains.MT);
   for (const k of ['LP', 'LA']) if (trains[k]) localInterior(trains[k], k === 'LP' ? 9 : 7);
   return { collider, markers, lamps, drives, doors, trains: makeTrains(trains), stats, root: world };
@@ -165,6 +187,14 @@ export const TUNNEL = (() => {
   g.fillStyle = '#26303d'; for (let x = 60; x < 512; x += 64) g.fillRect(x, 0, 4, 64);
   const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(4, 1); return t;
 })();
+function mergeGroup(g) {        // interiors: hundreds of boxes -> one mesh per material (a handful of draw calls per train)
+  g.updateMatrixWorld(true); const byMat = new Map();
+  g.traverse((o) => { if (!o.isMesh) return; const geo = o.geometry.clone().applyMatrix4(o.matrix); for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k);
+    const ng = geo.index ? geo.toNonIndexed() : geo; if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(ng); });
+  const out = new THREE.Group(); out.name = g.name;
+  for (const [m, gs] of byMat) { const mm = new THREE.Mesh(mergeGeometries(gs, false), m); mm.castShadow = false; mm.receiveShadow = true; out.add(mm); }
+  return out;
+}
 function metroInterior(train) {
   train.traverse((o) => { if (o.isMesh) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) m.side = THREE.DoubleSide; });
   const g = new THREE.Group(); g.name = 'MT_interior';
@@ -183,7 +213,7 @@ function metroInterior(train) {
     }
     for (const px of [-7.8, -2.6, 2.6, 7.8]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.6, 8), pole); p.position.set(cx + px, 2.42, 0); g.add(p); }
   }
-  train.add(g);
+  const mg = mergeGroup(g); mg.traverse((o) => { if (o.isMesh && o.material === win) o.material = win; }); train.add(mg);
 }
 
 // suburban local interior: steel benches facing each other between the doors, yellow grab poles at the doors, ceiling
@@ -208,5 +238,5 @@ function localInterior(train, cars) {
     }
     B(19.6, 0.05, 0.05, steel, cx, 3.6, 0.55); B(19.6, 0.05, 0.05, steel, cx, 3.6, -0.55);   // overhead grab bars
   }
-  train.add(g);
+  train.add(mergeGroup(g));
 }

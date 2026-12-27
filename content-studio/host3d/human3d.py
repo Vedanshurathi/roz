@@ -197,6 +197,9 @@ RIG.animation_data.action = bpy.data.actions['Idle']; sc.frame_set(10)
 dg = bpy.context.evaluated_depsgraph_get()
 for k, o in enumerate(meshes):
     me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); so = bpy.data.objects.new(f'HSTATIC_{k}', me); sc.collection.objects.link(so)
+    dm = so.modifiers.new('dec', 'DECIMATE'); dm.ratio = 0.4                              # crowds: ~40% of the walker's triangles
+    bpy.context.view_layer.objects.active = so; bpy.ops.object.modifier_apply(modifier='dec')
+    print('static', k, len(o.data.polygons), '->', len(so.data.polygons), flush=True)
     so.location = (0, 0, -100)    # parked out of the way (the game reads the geometry only)
 if '--preview' in sys.argv:
     sc.render.engine = 'CYCLES'; sc.cycles.samples = 8; sc.cycles.use_denoising = True; sc.render.resolution_x, sc.render.resolution_y = 1400, 520
