@@ -6,7 +6,8 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
 import { makeTextures } from './textures.js';
-import { Life, VEG, FOOD, PLACES, makeTalk } from './life.js';
+import { Life, VEG, FOOD, PLACES, makeTalk, placeOf } from './life.js';
+import { Minimap, Bubbles } from './hud7.js';
 import { loadWorld, updateTrains, trainLocal, pushOutOfTrains, cullWorld, FLAT } from './world.js';
 import { loadNPC, updateNPC } from './npc.js';
 import { loadHumans, updateHumans } from './humans.js';
@@ -63,6 +64,10 @@ if (W.drives.SUV) garage.add('SUV', W.drives.SUV);
 if (NPC.T.NPC_Auto && W.markers.DRIVESPOT_auto) {
   const g = new THREE.Group(); const m = NPC.T.NPC_Auto.clone(true); m.position.set(0, 0, 0); m.rotation.set(0, Math.PI / 2, 0); g.add(m);
   m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.position.copy(W.markers.DRIVESPOT_auto); scene.add(g); garage.add('Auto', g);
+}
+if (NPC.T.NPC_Bike) {        // Avir's motorbike beside the cars in the porch, facing the gate
+  const g = new THREE.Group(); const m = NPC.T.NPC_Bike.clone(true); m.rotation.set(0, Math.PI / 2, 0); g.add(m); m.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.position.set(19.25, -0.12, -1.7); g.rotation.y = -Math.PI / 2; scene.add(g); garage.add('Bike', g);
 }
 // ---------------- doors: sliding drive gate + walk gate, the pivoting front door
 const DOORS = [];
@@ -137,7 +142,7 @@ function renderPhone() {
     h = `<div class="wall">Avir’s Wallet<div>₹${s.money}</div><small>🍛 Hunger ${s.hunger}% · 🎒 ${Object.values(s.bag).reduce((a, b) => a + b, 0)} items</small></div>${t ? `<div class="trk">${t}</div>` : ''}
       <div class="apps"><div class="app" data-a="roz"><b style="background:#2fb35a">🥬</b>RozBazaar</div><div class="app" data-a="ride"><b style="background:#f5c518">🛺</b>Auto</div>
       <div class="app" data-a="bag"><b style="background:#6c5ce7">🎒</b>Bag</div><div class="app" data-a="food"><b style="background:#ff6b3d">🍛</b>Food</div>
-      <div class="app" data-a="bonus"><b style="background:#1e90ff">💸</b>RozPay</div><div class="app" data-a="close"><b style="background:#444">✕</b>Close</div></div>`;
+      <div class="app" data-a="bonus"><b style="background:#1e90ff">💸</b>RozPay</div><div class="app" data-a="tix"><b style="background:#c0262d">🎫</b>Tickets</div><div class="app" data-a="close"><b style="background:#444">✕</b>Close</div></div>`;
   } else if (phoneView === 'roz') {
     const total = Object.entries(cart).reduce((a, [k, q]) => a + q * vegOf(k)[3], 0);
     h = `${back}<h3>RozBazaar <small>fresh sabzi · rider on an auto</small></h3>` + VEG.map(([k, n, e, pr]) => `<div class="veg"><span class="e">${e}</span><span class="n">${n}<small>₹${pr} / pack</small></span>
@@ -154,6 +159,11 @@ function renderPhone() {
   } else if (phoneView === 'food') {
     h = `${back}<h3>Food near you</h3>` + Object.values(FOOD).map(([n, pr, g]) => `<div class="veg"><span class="e">🍽️</span><span class="n">${n}<small>₹${pr} · hunger +${g}</small></span></div>`).join('') +
       '<p style="opacity:.7;font-size:12px">Chai Tapri & Mithai Ghar (Cyber City market), Kirana, Paan Corner, the Avir Nagar platform chai stall — or cook at home.</p>';
+  } else if (phoneView === 'tix') {
+    const T = s.tickets || { metro: 0, rail: 0 };
+    h = `${back}<h3>Tickets <small>metro token · local ticket</small></h3><div class="veg"><span class="e">🚇</span><span class="n">Metro token<small>Avir Chowk ⇄ Cyber City · ₹20</small></span><span class="q">×${T.metro}</span></div>
+      <div class="veg"><span class="e">🚆</span><span class="n">Local ticket<small>Avir Nagar ⇄ Cyber City · ₹10</small></span><span class="q">×${T.rail}</span></div>
+      <button class="pbtn" data-a="buy:metro">Buy metro token · ₹20</button><button class="pbtn d" data-a="buy:rail">Buy local ticket · ₹10</button><small style="opacity:.6">No ticket? The TC may fine you ₹100.</small>`;
   } else if (phoneView === 'bonus') {
     const today = new Date().toDateString(); const got = s.bonusDay === today;
     h = `${back}<h3>RozPay</h3><div class="wall">Balance<div>₹${s.money}</div></div><button class="pbtn g" data-a="claim" ${got ? 'disabled style="opacity:.5"' : ''}>${got ? 'Daily ₹200 claimed ✓' : 'Claim daily ₹200'}</button>
@@ -164,7 +174,8 @@ function renderPhone() {
 pscr.addEventListener('click', (e) => {
   e.stopPropagation(); const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; SND.tone?.([660], 0.05, 'sine', 0.03);
   if (a === 'close') { phoneEl.classList.remove('open'); return; }
-  if (['home', 'roz', 'ride', 'bag', 'food', 'bonus'].includes(a)) phoneView = a;
+  if (['home', 'roz', 'ride', 'bag', 'food', 'bonus', 'tix'].includes(a)) phoneView = a;
+  else if (a.startsWith('buy:')) buyTicket(a.slice(4));
   else if (a.startsWith('plus:')) { const k = a.slice(5); cart[k] = Math.min(9, (cart[k] || 0) + 1); }
   else if (a.startsWith('minus:')) { const k = a.slice(6); cart[k] = Math.max(0, (cart[k] || 0) - 1); }
   else if (a === 'order') { const err = LIFE.order(Object.entries(cart).filter(([, q]) => q > 0)); if (err) MIS.toast(`⚠️ ${err}`); else { for (const k in cart) delete cart[k]; phoneView = 'home'; } }
@@ -203,6 +214,53 @@ function takeOver(v) {      // a stopped traffic car or auto becomes drivable: t
   scene.add(g); m.position.set(0, 0, 0); m.rotation.set(0, Math.PI / 2, 0); g.add(m); const kind = v.half < 2 ? 'Auto' : 'Hatch'; const c = garage.add(kind, g);
   car = c; player.mode = 'car'; document.body.classList.add('driving'); MIS.toast(`🚗 “Bhaiya, ek chakkar laga ke aata hoon!” — you borrowed ${kind === 'Auto' ? 'an auto' : 'this car'}`);
 }
+// ---------------- v7: tickets, metro cab, LED board, bubbles, minimap, first person
+LIFE.s.tickets = LIFE.s.tickets || { metro: 0, rail: 0 };
+const NAMES_ = { metro: ['AVIR METRO · TOKEN', 'Avir Chowk ⇄ Cyber City', 20], rail: ['AVIR RAILWAYS · 2nd CLASS', 'Avir Nagar ⇄ Cyber City', 10] };
+function showTicket(kind) { const [k, r, pr] = NAMES_[kind]; $('tkind').textContent = k; $('troute').textContent = r; $('tprice').textContent = `₹${pr}`; $('tno').textContent = `No. ${String(1000 + ((Math.random() * 8999) | 0))}`;
+  const el = $('ticket'); el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
+function buyTicket(kind) { const pr = NAMES_[kind][2]; if (LIFE.s.money < pr) { MIS.toast('💸 Paise kam hain — RozPay se ₹200 lo'); return; } LIFE.money(-pr); LIFE.s.tickets[kind]++; LIFE.save(); SND.coin(); showTicket(kind); }
+function checkTicket(kind) {
+  if (!kind) return; const T = LIFE.s.tickets;
+  if (T[kind] > 0) { T[kind]--; LIFE.save(); setTimeout(() => MIS.toast(kind === 'metro' ? '🎫 Token tapped — beep! ✅' : '🎫 Ticket checked ✅'), 1400); return; }
+  if (Math.random() < 0.45) { LIFE.money(-100); setTimeout(() => { MIS.toast('🧾 TC: “Bina ticket? ₹100 fine!” — buy at the counter or 📱 Tickets'); SND.tone?.([300, 200], 0.25, 'square', 0.04); }, 1600); }
+  else setTimeout(() => MIS.toast('⚠️ Bina ticket travel… TC se bachke! 👀'), 1600);
+}
+function enterCab(st) {
+  if (!st) st = W.trains.find((t) => t.k === 'MT'); if (!st) return;
+  player.inTrain = { st, along: 0.45, lat: 0, car: 0 }; player.riding = player.inTrain; player.mode = 'cab'; player.trainSit = false; st.driver = { throttle: 0 };
+  const f = st.fwd; player.yaw = Math.atan2(-f.x, -f.z); player.pitch = 0.04; document.body.classList.add('cab', 'driving');
+  MIS.toast(`🚇 You are driving Metro A1! ${isTouch ? 'GAS / BRAKE' : 'W = power · S = brake'} — stop on the green mark`); $('menu').style.display = 'none';
+}
+function endCab() { const st = player.inTrain?.st; if (st) st.driver = null; ATM.headlight = null; document.body.classList.remove('cab', 'driving'); player.mode = 'train'; if (player.inTrain) { player.inTrain.along = -3.2; player.inTrain.lat = 0; } }
+tap('bdrive', () => { if (player.mode === 'car') leaveMode(); if (player.mode === 'cab') return; enterCab(); });
+const setFP = (v) => { player.fp = v; $('bfp').classList.toggle('on', v); };
+tap('bfp', () => setFP(!player.fp)); addEventListener('keydown', (e) => { if (e.code === 'KeyV') setFP(!player.fp); });
+const BUB = new Bubbles($('bubs'), camera); const MINI = new Minimap($('mini'), [['🏡', W.markers.AREA_Avir_Villa], ['🚉', W.markers.AREA_Avir_Nagar_Station], ['Ⓜ️', W.markers.AREA_Avir_Chowk_Metro],
+  ['Ⓜ️', W.markers.AREA_Cyber_City_Metro], ['🏢', W.markers.AREA_co_roz], ['☕', W.markers.AREA_shop_4], ['🚉', W.markers.AREA_Cyber_City_Halt]]);
+let ledKey = '', annNext = '';
+function updateLED() {
+  const t = player.inTrain; const led = $('led'); if (!t) { led.classList.remove('show'); return; }
+  const st = t.st, s = st.s; const name = s.names?.[st.next]; let txt;
+  if (st.phase === 'dwell') txt = `यह ${name || 'Avir Nagar'} है  ✦  This is ${name || 'Avir Nagar'}  ✦  Darwaze baayin taraf khulenge  ✦  Please mind the gap`;
+  else if (name !== undefined) { const d = Math.max(0, st.stops[st.next] - st.along);
+    txt = `अगला स्टेशन ${name}  ✦  Next station: ${name} · ${Math.round(d / 50) * 50} m  ✦  ${s.ride === 'metro' ? 'Metro A1 · Avir Chowk – Cyber City' : 'Avir Local · Slow'}`;
+    const key = st.k + st.next + (st.looped ? 'L' : ''); if (d < 260 && annNext !== key) { annNext = key; MIS.toast(`🔔 Agla station: ${name} · Next station: ${name}`); SND.tone?.([660, 880, 1100], 0.22, 'sine', 0.05); } }
+  else txt = 'Avir Railways  ✦  Happy journey!';
+  if (txt !== ledKey) { ledKey = txt; $('ledt').textContent = txt; } led.classList.add('show');
+}
+function updateCab() {
+  const st = player.inTrain.st; st.driver.throttle = player.carInput().throttle; ATM.headlight = st.o.position.clone().addScaledVector(st.fwd, 9).add(new THREE.Vector3(0, 2.6, 0)); const kmh = Math.round(st.v * 3.6); $('gkmh').textContent = kmh;
+  $('gauge').style.background = `conic-gradient(from 225deg, ${kmh > 70 ? '#ff5a4f' : '#3fe07a'} ${Math.min(270, kmh / 90 * 270)}deg, #2b2f38 0 270deg, transparent 0)`;
+  const tgt = st.stops[st.next]; const name = st.s.names?.[st.next];
+  if (st.phase === 'dwell') { $('cabn').textContent = `At ${st.s.names?.[st.next] ?? ''}`; $('cabd').textContent = st.t > 4 ? 'Doors closed — press GAS to depart' : 'Doors open…'; $('stopu').style.left = '50%'; }
+  else if (tgt !== undefined) { const d = tgt - st.along; $('cabn').textContent = `Next: ${name}`; $('cabd').textContent = d > 0 ? `${Math.round(d)} m to the stop mark` : `${Math.round(-d)} m past the mark!`;
+    $('stopu').style.left = `${Math.max(0, Math.min(98, 50 - d * 1.2))}%`; }
+  if (st.msg) { const m = st.msg; st.msg = null;
+    if (m.missed) { MIS.toast(`🚨 ${m.missed} chhoot gaya! Next station…`); }
+    else { const e = m.err; const [txt, pay] = e < 1.5 ? ['🎯 Theek nishan! Perfect stop', 50] : e < 4 ? ['👍 Accha stop', 20] : [`😅 ${e.toFixed(1)} m door ruk gaye`, 5];
+      LIFE.money(pay); MIS.toast(`${txt} at ${m.name} · +₹${pay}`); SND.coin(); } }
+}
 setP(1, 'Ready'); console.log('world stats', JSON.stringify({ ...W.stats, crowd: HUM.nInst, walkers: HUM.walkers.length, cars: garage.cars.length, doors: DOORS.length, benches: benches.length }));
 
 const load = $('load'), play = $('play');
@@ -213,6 +271,8 @@ if (params.has('shot')) start(); else { play.style.display = 'block'; bar.parent
 let car = null; const orbit = 0;
 function leaveMode() {
   if (player.mode === 'car' && car) { const f = garage.forward(car), lat = new THREE.Vector3(-f.z, 0, f.x); player.teleport(car.holder.position.clone().addScaledVector(lat, -(car.s.half + 0.9)).add(new THREE.Vector3(0, 0.3, 0))); car = null; document.body.classList.remove('driving'); }
+  if (player.mode === 'cab') { endCab(); return; }
+  player.bike = false; player.trainSit = false;
   if (player.mode === 'train') player.inTrain = null;
   player.riding = null; player.mode = 'walk';
 }
@@ -237,7 +297,7 @@ function trainMove(move, speed, dt) {
 }
 let exitCooldown = 0;
 function placeInTrain() { const t = player.inTrain, st = t.st; const left = new THREE.Vector3(-st.fwd.z, 0, st.fwd.x);
-  player.root.position.copy(st.o.position).addScaledVector(st.fwd, t.along).addScaledVector(left, t.lat); player.root.position.y = st.o.position.y + (st.s.ride === 'metro' ? 1.12 : 0.94); }
+  player.root.position.copy(st.o.position).addScaledVector(st.fwd, t.along).addScaledVector(left, t.lat); player.root.position.y = st.o.position.y + (st.s.ride === 'metro' ? 1.12 : 0.94) + (player.trainSit ? 0.45 : 0); }
 function doorList(st) {
   const out = [];
   if (st.s.ride === 'metro') { for (let c = 0; c < 4; c++) for (let d = 0; d < 4; d++) out.push(-10.5 - c * 21.8 - 7.9 + d * 5.27); return out; }
@@ -253,7 +313,7 @@ function tryEnterTrain() {      // walk into an open doorway of a stopped local 
     const near = doorList(st).find((a) => Math.abs(a - along) < 0.75);
     if (near !== undefined) {
       player.inTrain = { st, along: near, lat: Math.sign(lat || 1) * (half - 0.4), car: Math.max(0, Math.floor(-near / 20.6)) };
-      player.riding = player.inTrain; player.mode = 'train'; SND.coin(); MIS.toast(st.s.ride === 'metro' ? '🚇 In Metro A1 — step out at the next station' : '🚆 In the Avir Local — hold on at the door!'); return true;
+      player.riding = player.inTrain; player.mode = 'train'; SND.coin(); checkTicket(st.s.ride); MIS.toast(st.s.ride === 'metro' ? '🚇 In Metro A1 — step out at the next station' : '🚆 In the Avir Local — hold on at the door!'); return true;
     }
   }
   return false;
@@ -262,9 +322,17 @@ function tryEnterTrain() {      // walk into an open doorway of a stopped local 
 const actEl = $('bact'), promptEl = $('prompt');
 function findAction() {
   const p = player.root.position;
-  if (player.mode === 'car') return Math.abs(car.v) < 2.5 ? ['Get out', 'E · Get out of the car', leaveMode] : null;
-  if (player.mode === 'sit') return ['Stand up', 'E · Stand up', () => { player.mode = 'walk'; player.root.position.addScaledVector(new THREE.Vector3(Math.sin(player.face), 0, Math.cos(player.face)), 0.55); }];
-  if (player.mode === 'train') return null;
+  if (player.mode === 'cab') { const st = player.inTrain.st; return Math.abs(st.v) < 0.3 ? ['Leave cab', 'E · Leave the driver’s cab', endCab] : null; }
+  if (player.mode === 'sit' && player.trainSit) return ['Stand up', 'E · Stand up', () => { player.trainSit = false; player.mode = 'train'; player.inTrain.lat *= 0.35; }];
+  if (player.mode === 'car') return Math.abs(car.v) < 2.5 ? ['Get out', car.s.bike ? 'E · Get off the bike' : 'E · Get out of the car', leaveMode] : null;
+  if (player.mode === 'sit' && !player.trainSit) return ['Stand up', 'E · Stand up', () => { player.mode = 'walk'; player.root.position.addScaledVector(new THREE.Vector3(Math.sin(player.face), 0, Math.cos(player.face)), 0.55); }];
+  if (player.mode === 'train') {
+    const t = player.inTrain, st = t.st;
+    if (st.k === 'MT' && t.along > -7) return ['Drive', 'E · Drive Metro A1 (driver’s cab)', () => enterCab(st)];
+    return ['Sit', 'E · Sit on a seat', () => { const left = new THREE.Vector3(-st.fwd.z, 0, st.fwd.x); const sg = Math.sign(t.lat) || 1; t.lat = sg * (st.s.half - 0.55);
+      const a = left.clone().multiplyScalar(-sg); player.trainSit = true; player.mode = 'sit'; player.face = Math.atan2(a.x, a.z); player.sitDrop = -0.47; player.sitBack = 0.06;
+      player.yaw = player.face + 0.55; player.pitch = 0.12; }];
+  }
   if (player.mode === 'pose' || player.mode === 'passenger') return null;
   const R = LIFE.ride; if (R && R.state === 'waiting' && R.auto.position.distanceTo(p) < 3.2) return ['Sit', 'E · Sit in the auto', () => LIFE.sitInAuto()];
   const hob = W.markers.OBJ_Hob, isl = W.markers.OBJ_IslandTop;
@@ -286,6 +354,8 @@ function findAction() {
     for (const w of HUM.walkers) { if (!w.obj.visible) continue; const d = w.obj.position.distanceTo(p); if (d < bd) { bd = d; best = { w, x: w.obj.position.x, z: w.obj.position.z, seed: HUM.walkers.indexOf(w) }; } }
     if (!best) for (let i = 0; i < HUM.crowd.length; i++) { const c = HUM.crowd[i]; const d = Math.hypot(c[0] - p.x, c[2] - p.z); if (d < 1.7 && Math.abs(c[1] - p.y) < 1.5) { best = { x: c[0], z: c[2], seed: i }; break; } }
     if (best) return ['Talk', 'E · Talk', () => startTalk(best)]; }
+  for (const [m, kind, r] of [['AREA_Avir_Chowk_Metro', 'metro', 14], ['AREA_Cyber_City_Metro', 'metro', 14], ['AREA_Avir_Nagar_Station', 'rail', 30], ['AREA_Cyber_City_Halt', 'rail', 20]]) {
+    const q = W.markers[m]; if (q && Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs(q.y - p.y) < 8) return ['Ticket', `E · Buy a ${kind === 'metro' ? 'metro token ₹20' : 'local ticket ₹10'}`, () => buyTicket(kind)]; }
   return null;
 }
 function action() {
@@ -296,7 +366,7 @@ function action() {
 }
 
 // headless test hooks: ?shot=1 then window.__avir.step(seconds, {KeyW:true}) / teleport / act()
-window.__avir = { player, W, NPC, HUM, garage, DOORS, LIFE, UI, startTalk, endCall, togglePhone, eat, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
+window.__avir = { player, W, NPC, HUM, garage, DOORS, LIFE, UI, startTalk, endCall, togglePhone, eat, enterCab, endCab, buyTicket, BUB, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
   step: (sec, keys = {}) => { Object.assign(player.keys, keys); const n = Math.round(sec * 30); for (let i = 0; i < n; i++) frame(1 / 30, true); player.keys = {}; ATM.forceShadow = true; render(); },
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio() }),
   teleport: (x, y, z, yaw) => { player.teleport(new THREE.Vector3(x, y, z)); if (yaw !== undefined) player.yaw = yaw; }, act: () => { player.actReq = true; } };
@@ -307,19 +377,21 @@ const drawDist = isTouch ? 240 : 2000;
 function frame(dt, headless = false) {
   dt = Math.min(dt, 0.05); exitCooldown = Math.max(0, exitCooldown - dt);
   const info = updateTrains(W.trains, dt);
-  if (player.mode === 'train' && player.inTrain) placeInTrain();
+  if (player.inTrain && (player.mode === 'train' || player.mode === 'cab' || player.trainSit)) placeInTrain();
+  if (player.mode === 'cab') updateCab();
   if (player.mode === 'walk') tryEnterTrain();
   if (player.mode === 'car') {
     const r = garage.drive(car, dt, player.carInput(), NPC.vehicles); player.root.position.copy(car.holder.position);
+    player.bike = !!car.s.bike; if (player.bike) { const f = garage.forward(car); player.face = Math.atan2(f.x, f.z); player.lean = car.lean || 0; player.bikeDrop = -0.24; }
     garage.chase(car, camera, dt, orbit); kmh.textContent = Math.round(Math.abs(r.speed) * 3.6);
     for (const d of DOORS) if (d.k === 'GateDrive' && d.center.distanceTo(car.holder.position) < 14) d.target = 1;   // gate opens for the car
     SND.engine?.(r.speed);
   }
-  if (player.mode === 'train' && performance.now() - player.lastLook > 900) {     // inside a coach the camera looks down the aisle
+  if (player.mode === 'train' && !player.fp && performance.now() - player.lastLook > 900) {     // inside a coach the camera looks down the aisle
     const f = player.inTrain.st.fwd; const want = Math.atan2(f.x, f.z) + (Math.cos(player.face - Math.atan2(f.x, f.z)) > 0 ? Math.PI : 0);
     let dy = want - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); player.yaw += dy * Math.min(1, dt * 3); player.pitch += (0.1 - player.pitch) * Math.min(1, dt * 3);
   }
-  player.update(dt, { trainMove, autoFollow: isTouch || player.mode === 'passenger', camTargets: player.mode === 'train' ? trainMeshes : [] });
+  player.update(dt, { trainMove, autoFollow: isTouch || player.mode === 'passenger', camTargets: player.inTrain ? trainMeshes : [] });
   if (player.mode === 'walk') { pushOutOfTrains(W.trains, player.root.position); garage.pushOut(player.root.position); }
   for (const d of DOORS) {      // doors animate, and block while closed
     d.open += Math.sign(d.target - d.open) * Math.min(Math.abs(d.target - d.open), dt * 0.8);
@@ -332,6 +404,15 @@ function frame(dt, headless = false) {
   LIFE.update(dt, { running: player.keys?.ShiftLeft || player.run, receive: () => { if (player.mode === 'walk') { player.mode = 'pose'; player.poseClip = 'Receive'; LIFE.eatT = 1.6; } } });
   if (ringT > 0) { ringT += dt; if (ringT % 1.2 < dt) SND.tone?.([880, 660], 0.18, 'sine', 0.06); if (ringT > 24) endCall(true); }
   { const t = trackText(); trackEl.textContent = t; trackEl.classList.toggle('show', !!t); }
+  updateLED();
+  { const D = LIFE.delivery, R = LIFE.ride;
+    if (D && D.state === 'walking' && D.rider && !D.said) { D.said = true; BUB.say(D.rider.obj, 'Aa gaya bhaiya! 🛺', 4); }
+    if (R && R.state === 'waiting' && !R.said) { R.said = true; BUB.say(R.auto, 'Kahan chalna hai, sahab? 🛺', 4, 2.2); } }
+  BUB.update(dt, { walkers: HUM.walkers, crowd: HUM.crowd, place: placeOf(player.root.position) });
+  { const fc = car ? garage.forward(car) : null; const face = fc ? Math.atan2(fc.x, fc.z) : player.inTrain ? Math.atan2(player.inTrain.st.fwd.x, player.inTrain.st.fwd.z) : player.face;
+    MINI.draw(player.root.position, face, [{ p: MIS.target, col: '#ffd23f', r: 5, e: '⭐', edge: true }, { p: LIFE.delivery?.auto.position, col: '#2fb35a', r: 5, e: '🛺', edge: true },
+      { p: LIFE.ride?.auto.position, col: '#f5c518', r: 5, e: '🛺', edge: true }, ...garage.cars.filter((c) => c !== car).map((c) => ({ p: c.holder.position, col: '#6fa8ff', r: 3 })),
+      ...W.trains.map((t) => ({ p: t.o.position, col: t.k === 'MT' ? '#b06bff' : '#ff7a59', r: 3 }))]); }
   if (!headless && phoneEl.classList.contains('open') && (fpsN % 30 === 0)) renderPhone();
   NPC.obstacles = [LIFE.delivery?.auto.position, LIFE.ride?.auto.position].filter(Boolean);
   const honk = updateNPC(NPC, dt, player); honkEl.style.opacity = honk ? 1 : 0;

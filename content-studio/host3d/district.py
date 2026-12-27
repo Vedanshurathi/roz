@@ -191,6 +191,26 @@ def auto_rickshaw():
         g.append(cyl('aw', (x, y, 0.26), 0.26, 0.16, blk, (0, math.pi / 2, 0), 18)); g.append(cyl('awr', (x, y, 0.26), 0.15, 0.17, rim, (0, math.pi / 2, 0), 14))
     g.append(bevel_(box('a_mud', (0, -1.0, 0.56), (0.22, 0.5, 0.05), grn), 0.02)); g.append(cyl('a_fork', (0, -1.0, 0.45), 0.02, 0.4, chrome))
     return g
+def motorbike():
+    """Commuter motorbike (front = -y): two spoked wheels, tank, long seat, headlamp, bars, mirrors, exhaust, mudguards."""
+    g = []; red = mat('bikeRed', (0.62, 0.03, 0.04), 0.2, 0.4); blk = mat('autoBlack', (0.04, 0.04, 0.04), 0.6); chrome = mat('carChrome', (0.85, 0.85, 0.85), 0.1, 1.0)
+    rim = mat('carRim', (0.75, 0.76, 0.78), 0.25, 1.0); seat = mat('autoSeat', (0.09, 0.07, 0.06), 0.65); lamp = mat('carLamp', (1.0, 0.97, 0.85), 0.1, 0.0, (1.0, 0.95, 0.8), 3.0)
+    eng = mat('bikeEngine', (0.3, 0.31, 0.33), 0.35, 0.8); red2 = mat('carTail', (0.7, 0.02, 0.02), 0.2, 0.0, (1.0, 0.05, 0.02), 1.5)
+    for y in (-0.66, 0.66):
+        g.append(cyl('bw', (0, y, 0.32), 0.32, 0.1, blk, (0, math.pi / 2, 0), 20)); g.append(cyl('bwr', (0, y, 0.32), 0.25, 0.06, rim, (0, math.pi / 2, 0), 16))
+        g.append(cyl('bhub', (0, y, 0.32), 0.06, 0.14, chrome, (0, math.pi / 2, 0), 10))
+        g.append(bevel_(box('bmud', (0, y, 0.67), (0.14, 0.5, 0.03), red), 0.01))
+    g.append(bevel_(box('btank', (0, -0.18, 0.86), (0.3, 0.5, 0.22), red), 0.09, 4))
+    g.append(bevel_(box('bseat', (0, 0.3, 0.84), (0.26, 0.62, 0.1), seat), 0.05))
+    g.append(bevel_(box('bside', (0, 0.3, 0.7), (0.24, 0.6, 0.16), red), 0.05))
+    g.append(bevel_(box('beng', (0, -0.05, 0.45), (0.26, 0.42, 0.3), eng), 0.05))
+    g.append(cyl('bexh', (0.17, 0.3, 0.42), 0.045, 0.75, chrome, (math.pi / 2 - 0.12, 0, 0), 10))
+    g.append(cyl('bfork', (0, -0.6, 0.62), 0.03, 0.62, chrome, (0.35, 0, 0), 8))
+    g.append(cyl('bbar', (0, -0.52, 1.0), 0.02, 0.7, blk, (0, math.pi / 2, 0), 8))
+    for sx in (-1, 1): g.append(cyl('bgrip', (sx * 0.31, -0.52, 1.0), 0.03, 0.12, blk, (0, math.pi / 2, 0), 8)); g.append(cyl('bmir', (sx * 0.22, -0.5, 1.2), 0.045, 0.02, chrome, (math.pi / 2, 0, 0), 10))
+    g.append(cyl('bhl', (0, -0.76, 0.92), 0.08, 0.08, lamp, (math.pi / 2, 0, 0), 14)); g.append(cyl('bhlr', (0, -0.73, 0.92), 0.1, 0.06, chrome, (math.pi / 2, 0, 0), 14))
+    g.append(box('btl', (0, 0.74, 0.74), (0.12, 0.03, 0.05), red2)); g.append(box('bplate', (0, 0.78, 0.6), (0.2, 0.02, 0.1), mat('autoPlate', (0.95, 0.85, 0.2), 0.5)))
+    return g
 def bevel_(o, w=0.08, seg=3):
     md = o.modifiers.new('B', 'BEVEL'); md.width = w; md.segments = seg; md.limit_method = 'ANGLE'
     o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); return o
@@ -241,10 +261,12 @@ def join_named(objs, name):
     for o in objs: o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = name
     bpy.context.scene.cursor.location = (0, 0, 0); bpy.ops.object.origin_set(type='ORIGIN_CURSOR')   # origin on the ground, not at the first part
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)                          # no leftover rotation from the first part
     return o
 join_named(auto_rickshaw(), 'NPC_Auto')
 for nm, col in (('A', (0.85, 0.85, 0.86)), ('B', (0.7, 0.08, 0.08)), ('C', (0.1, 0.2, 0.45)), ('D', (0.15, 0.15, 0.16))): join_named(car(nm, col), f'NPC_Car{nm}')
 join_named(bus(), 'NPC_Bus')
+join_named(motorbike(), 'NPC_Bike')
 for i in range(8): join_named(person(i), f'NPC_Ped{i}')
 for o in NPC.objects: o.location = (0, 0, 0)
 

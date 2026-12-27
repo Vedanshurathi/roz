@@ -6,7 +6,8 @@ import * as THREE from 'three';
 const up = new THREE.Vector3(0, 1, 0);
 const SPECS = { Sedan: { len: 5.2, half: 0.95, base: 3.0, top: 27, acc: 7.5, label: 'Avir’s sedan' }, SUV: { len: 4.9, half: 1.0, base: 2.9, top: 24, acc: 6.5, label: 'Avir’s 4x4' },
                 Auto: { len: 2.6, half: 0.7, base: 1.9, top: 13, acc: 4.5, label: 'Auto rickshaw' },
-                Hatch: { len: 4.0, half: 0.88, base: 2.5, top: 24, acc: 7.0, label: 'this car' } };
+                Hatch: { len: 4.0, half: 0.88, base: 2.5, top: 24, acc: 7.0, label: 'this car' },
+                Bike: { len: 2.0, half: 0.4, base: 1.35, top: 26, acc: 8.5, label: 'Avir’s bike', bike: true } };
 export class Garage {
   constructor(scene, collider) { this.scene = scene; this.collider = collider; this.cars = []; this.ray = new THREE.Raycaster(); this.ray.firstHitOnly = true; }
   add(kind, obj) {
@@ -58,6 +59,7 @@ export class Garage {
     car.spin -= car.v * dt / 0.36;
     car.wheels.forEach((w, i) => { const q = car.baseQ[i].clone(); const st = car.front.includes(w) ? new THREE.Quaternion().setFromAxisAngle(up, ang) : new THREE.Quaternion();
       w.quaternion.copy(st).multiply(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), car.spin)); });
+    if (s.bike) { car.lean = (car.lean || 0) + (-car.steer * Math.min(1, Math.abs(car.v) / 8) * 0.38 - (car.lean || 0)) * Math.min(1, dt * 5); car.inner.rotation.x = car.lean; }
     return { speed: car.v, hit };
   }
   chase(car, camera, dt, orbit = 0) {

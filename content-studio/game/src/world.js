@@ -149,6 +149,18 @@ export function updateTrains(trains, dt) {
   const info = [];
   for (const st of trains) {
     const { s } = st; const brake = 1.1, acc = 0.9; const tgt = st.stops[st.next];
+    if (st.driver) {        // Avir in the cab: throttle / brake, the stop is scored on how close the train halts to the mark
+      const D = st.driver, th = D.throttle || 0; st.msg = null;
+      if (st.phase === 'run') {
+        if (th > 0.05) st.v = Math.min(s.cruise + 4, st.v + 1.2 * th * dt); else if (th < -0.05) st.v = Math.max(0, st.v - 1.7 * -th * dt); else st.v = Math.max(0, st.v - 0.08 * dt);
+        if (tgt !== undefined) { const d = tgt - st.along;
+          if (st.v < 0.05 && Math.abs(d) < 12) { st.v = 0; st.phase = 'dwell'; st.t = 0; st.msg = { err: Math.abs(d), name: s.names?.[st.next] }; }
+          else if (d < -12) { st.next++; st.msg = { missed: s.names?.[st.next - 1] }; } }
+        if (st.along > st.to) { st.along = st.from; st.next = 0; st.v = 0; }
+      } else if (st.phase === 'dwell') { st.v = 0; st.t += dt; if (st.t > 4 && th > 0.3) { st.phase = 'run'; st.next++; st.v = 0.3; st.departed = true; } }
+      st.along += st.v * dt; st.o.position.copy(st.perp).addScaledVector(st.fwd, st.along); if (st.k === 'MT') TUNNEL.offset.x -= st.v * dt / 30;
+      info.push(`METRO A1 (you)   ${tgt !== undefined ? `→ ${s.names?.[st.next] ?? ''} ${Math.round(tgt - st.along)} m` : 'to depot'}`); continue;
+    }
     if (st.phase === 'run') {
       let vmax = s.cruise; if (tgt !== undefined) { const d = tgt - st.along; vmax = Math.min(vmax, Math.sqrt(Math.max(0, 2 * brake * d))); if (d < 0.05) { st.v = 0; st.phase = 'dwell'; st.t = 0; } }
       st.v = Math.min(vmax, st.v + acc * dt);

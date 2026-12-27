@@ -131,7 +131,8 @@ export class Atmosphere {
       this.tLamp = 0.5; const near = this.lamps.map((q) => [q, q.distanceToSquared(p)]).sort((a, b) => a[1] - b[1]).slice(0, this.lampLights.length);
       near.forEach(([q], i) => this.lampLights[i].position.copy(q).add(new THREE.Vector3(0, -0.4, 0)));
     }
-    for (const l of this.lampLights) l.intensity = under ? 0 : 14 * this.night;
+    for (const l of this.lampLights) { l.intensity = under ? 0 : 14 * this.night; l.distance = 16; }
+    if (this.headlight) { const l = this.lampLights[5]; l.position.copy(this.headlight); l.intensity = 70; l.distance = 45; }   // the metro cab's headlamp lights the tunnel ahead
     // rain + wet ground
     const dm = this.drops.material; dm.opacity = 0.7 * r * (under ? 0 : 1);
     if (r > 0.01 && !under) {

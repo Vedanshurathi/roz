@@ -70,7 +70,7 @@ export class Player {
     document.getElementById('bact').addEventListener('pointerdown', (e) => { this.actReq = true; e.stopPropagation(); e.preventDefault(); });
     const br = document.getElementById('brun'); br.addEventListener('pointerdown', (e) => { this.runToggle = !this.runToggle; br.classList.toggle('on', this.runToggle); e.stopPropagation(); e.preventDefault(); });
   }
-  look(dx, dy, k) { this.yaw -= dx * k; this.pitch = THREE.MathUtils.clamp(this.pitch + dy * k * 0.7, -0.35, 1.2); this.lastLook = performance.now(); }
+  look(dx, dy, k) { this.yaw -= dx * k; this.pitch = THREE.MathUtils.clamp(this.pitch + dy * k * 0.7, this.fp || this.mode === 'cab' ? -0.9 : -0.35, this.fp || this.mode === 'cab' ? 0.9 : 1.2); this.lastLook = performance.now(); }
   input() {
     const k = this.keys; let ix = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), iz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
     if (this.joy.lengthSq() > 0.01) { ix = this.joy.x; iz = this.joy.y; }
@@ -84,7 +84,12 @@ export class Player {
   }
   // ---------------- update
   update(dt, ctx = {}) {
-    if (this.mode === 'car') { this.model.visible = false; return; }
+    if (this.mode === 'cab') { this.model.visible = false; this.fpCamera(dt); return; }
+    if (this.mode === 'car') {
+      if (this.bike) { this.model.visible = !this.fp; this.mixer.update(dt); this.play('Ride'); this.model.position.set(0, this.bikeDrop ?? -0.2, 0); this.model.rotation.set(0, this.face, 0); this.model.rotateZ(this.lean || 0); }
+      else this.model.visible = false;
+      return;
+    }
     this.model.visible = true;
     if (this.mode === 'pose') { this.mixer.update(dt); this.play(this.poseClip || 'Idle'); this.model.position.set(0, 0, 0); this.model.rotation.y = this.face; this.updateCamera(dt, ctx.camTargets); return; }
     if (this.mode === 'passenger') { this.mixer.update(dt); this.play('SitIdle'); this.model.position.set(0, -0.47, 0); this.model.rotation.y = this.face; this.updateCamera(dt, ctx.camTargets); return; }
@@ -129,7 +134,13 @@ export class Player {
     const off = Math.max(0, dv.length() - 1e-5); dv.normalize().multiplyScalar(off); this.root.position.add(dv);
     if (!this.onGround) { dv.normalize(); this.vel.addScaledVector(dv, -dv.dot(this.vel)); } else this.vel.set(0, 0, 0);
   }
+  fpCamera(dt) {         // first person: eyes at head height, looking where the camera yaw/pitch points
+    const head = this.root.position.clone().add(new THREE.Vector3(0, this.mode === 'sit' || this.mode === 'passenger' ? 1.2 : this.mode === 'cab' ? 1.62 : 1.62, 0));
+    const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
+    this.camera.position.copy(head).addScaledVector(dir, -0.18); this.camera.lookAt(head.clone().addScaledVector(dir, -2));
+  }
   updateCamera(dt, extra) {
+    if (this.fp) { this.model.visible = false; this.fpCamera(dt); return; }
     const head = this.root.position.clone().add(new THREE.Vector3(0, (this.mode === 'sit' || this.mode === 'passenger') ? 1.15 : 1.55, 0));
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
     let d = this.mode === 'train' ? Math.min(this.dist, 2.5) : this.mode === 'sit' ? Math.min(this.dist, 3.4) : this.mode === 'pose' ? Math.min(this.dist, 3.0) : this.dist; this.ray.set(head, dir); this.ray.far = d;

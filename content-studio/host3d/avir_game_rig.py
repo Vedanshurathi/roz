@@ -110,6 +110,13 @@ def receive(t):        # both arms forward to take a bag
     stand_idle(t); k = min(1.0, t / 0.6)
     for s, sg in (('Left', 1), ('Right', -1)): arm_(s, sg, 10 + 45 * k, 35, 0.14)
     fingers(45)
+def ride(t):           # astride a motorbike: knees forward and out, leaning in, hands on the bars
+    reset(); b = math.sin(t * 2 * math.pi / 2.4)
+    for s, sg in (('Left', 1), ('Right', -1)): aim(f'{s}UpLeg', (sg * 0.35, -0.82, -0.45)); aim(f'{s}Leg', (sg * 0.12, -0.05, -1.0)); aim(f'{s}Foot', (sg * 0.05, -0.9, -0.35))
+    torso(lean=16.0, breath=0.5 * b, look=-6.0)
+    for s, sg in (('Left', 1), ('Right', -1)): arm_(s, sg, 62, 18, 0.26)
+    fingers(70)
+clip('Ride', 48, ride, 2);
 clip('Idle', 86, stand_idle, 2); clip('Eat', 38, eat, 2); clip('PhoneCall', 60, phone_call, 2); clip('TalkStand', 36, talk_stand, 2); clip('Receive', 24, receive, 2); clip('Walk', 25, lambda t: walk(t, 26 / 24)); clip('Run', 16, lambda t: run(t, 16 / 24))
 clip('Air', 19, air, 2); clip('Wave', 48, stand_wave, 2)
 

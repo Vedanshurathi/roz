@@ -85,6 +85,25 @@
   #talk .r { display: flex; gap: 8px; flex-wrap: wrap; } #talk .r button { flex: 1; border: 0; border-radius: 12px; padding: 12px; font: 800 14px system-ui; background: #ffb347; color: #1a1206; cursor: pointer; }
   #track { top: 58px; left: 10px; padding: 7px 11px; border-radius: 10px; background: rgba(47,179,90,.85); font: 800 13px system-ui; display: none; } #track.show { display: block; }
   body.touch #track { top: 54px; }
+  /* v7: minimap, speech bubbles, LED next-station board, metro cab dashboard, ticket card, golden-hour vignette */
+  #mini { position: fixed; z-index: 9; left: calc(12px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 150px; height: 150px; pointer-events: auto; cursor: pointer; filter: drop-shadow(0 4px 12px rgba(0,0,0,.5)); }
+  body.touch #mini { left: auto; right: calc(12px + env(safe-area-inset-right)); top: 58px; bottom: auto; width: 104px; height: 104px; }
+  body.touch.driving #mini { top: 58px; }
+  #bubs { position: fixed; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
+  .bub { position: absolute; left: 0; top: 0; padding: 6px 11px; border-radius: 14px; background: #fff; color: #111; font: 800 13px system-ui; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+  .bub::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  #led { top: 112px; left: 50%; transform: translateX(-50%); width: min(520px, 70vw); padding: 7px 0; border-radius: 8px; background: #0b0b0b; border: 2px solid #333; overflow: hidden; display: none; }
+  #led.show { display: block; } #led span { display: inline-block; white-space: nowrap; padding-left: 100%; font: 700 15px ui-monospace, monospace; color: #ff9d1a; text-shadow: 0 0 6px #ff7a00; animation: marq 11s linear infinite; }
+  @keyframes marq { to { transform: translateX(-100%); } }
+  #cab { bottom: calc(14px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: none; gap: 14px; align-items: center; padding: 10px 16px; border-radius: 18px; background: rgba(12,14,20,.88); }
+  body.cab #cab { display: flex; } body.cab #speedo { display: none !important; }
+  #gauge { width: 92px; height: 92px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column; font: 900 26px system-ui; }
+  #gauge small { font-size: 11px; opacity: .7; } #cabtxt { font: 700 13px system-ui; line-height: 1.5; min-width: 170px; } #cabtxt b { color: #ffd27a; font-size: 15px; }
+  #stopbar { position: relative; height: 10px; border-radius: 5px; background: #2b2f38; margin-top: 6px; overflow: hidden; } #stopbar i { position: absolute; top: 0; bottom: 0; width: 6px; background: #3fe07a; left: 50%; } #stopbar u { position: absolute; top: 0; bottom: 0; width: 3px; background: #ffb347; }
+  #ticket { position: fixed; z-index: 27; top: 50%; left: 50%; transform: translate(-50%,-50%) rotate(-3deg); width: 260px; padding: 16px 18px; border-radius: 12px; background: #fff7e0; color: #222; display: none; box-shadow: 0 16px 50px rgba(0,0,0,.6); font-family: system-ui; }
+  #ticket.show { display: block; animation: pop .35s ease-out; } @keyframes pop { from { transform: translate(-50%,-50%) rotate(-3deg) scale(.6); opacity: 0; } }
+  #ticket h5 { font-size: 11px; letter-spacing: 2px; opacity: .6; } #ticket h2 { font-size: 26px; color: #c0262d; margin: 4px 0; } #ticket .row2 { display: flex; justify-content: space-between; font-size: 12px; margin-top: 8px; border-top: 2px dashed #c9b98f; padding-top: 8px; }
+  #vig { position: fixed; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(20,8,0,.38) 100%); }
   @media (max-width: 720px) { #top .wide { display: none; } }
 </style>
 </head>
@@ -97,13 +116,13 @@
 <div id="area" class="hud"><div class="n"></div><div class="s"></div></div>
 <div id="menu" class="hud">
   <h4>TRAVEL</h4><div class="row"><button class="btn" data-go="villa">🏡 Villa</button><button class="btn" data-go="rail">🚉 Avir Nagar</button><button class="btn" data-go="metro">🚇 Avir Chowk</button><button class="btn" data-go="cyber">🏙️ Cyber City</button></div>
-  <h4>PLAY</h4><div class="row"><button class="btn" id="mbtn2">🎯 Missions</button><button class="btn" id="bt">🕒 +6 h</button><button class="btn" id="br">🌧️ Rain</button></div>
+  <h4>PLAY</h4><div class="row"><button class="btn" id="mbtn2">🎯 Missions</button><button class="btn" id="bt">🕒 +6 h</button><button class="btn" id="br">🌧️ Rain</button><button class="btn" id="bdrive">🚇 Drive Metro</button><button class="btn" id="bfp">👁️ First person</button></div>
   <h4>SETTINGS</h4><div class="row"><button class="btn" id="bq">✨ HD</button><button class="btn" id="bs">🔊 Sound</button><button class="btn" id="bfs">⛶ Fullscreen</button></div>
   <h4>TRAINS</h4><div id="train"></div>
 </div>
 <div id="mlist" class="hud"></div><div id="phone"><div class="sb"><span id="ptime">11:00</span><span>📶 RozNet 🔋</span></div><div class="scr" id="pscr"></div></div><div id="call"><div class="av">🛺</div><div class="t"><b id="cname"></b><span id="ctext"></span></div><button id="cno" style="background:#e5484d">✕</button><button id="cyes" style="background:#2fb35a">📞</button></div><div id="talk"><b id="tname"></b><p id="tline"></p><div class="r" id="treplies"></div></div><div id="track" class="hud"></div><div id="toast" class="hud"></div><div id="prompt" class="hud"></div><div id="honk" class="hud">📢 Peep peep!</div>
-<div id="speedo" class="hud"><span id="kmh">0</span> <small>km/h</small></div>
-<div id="help" class="hud">E: action · WASD · Shift run · Space jump · ☰ menu</div><div id="fps" class="hud"></div>
+<canvas id="mini" width="300" height="300"></canvas><div id="bubs"></div><div id="vig"></div><div id="led" class="hud"><span id="ledt"></span></div><div id="cab" class="hud"><div id="gauge"><span id="gkmh">0</span><small>km/h</small></div><div id="cabtxt"><b id="cabn">Next: —</b><br><span id="cabd"></span><div id="stopbar"><i></i><u id="stopu"></u></div></div></div><div id="ticket"><h5 id="tkind">AVIR METRO · TOKEN</h5><h2 id="troute">AVIR CHOWK</h2><div>Passenger: <b>AVIR</b></div><div class="row2"><span id="tprice">₹20</span><span id="tno">No. 0427</span><span>✔ Valid today</span></div></div><div id="speedo" class="hud"><span id="kmh">0</span> <small>km/h</small></div>
+<div id="help" class="hud">E: action · WASD · Shift run · Space jump · P phone · V first person · ☰ menu</div><div id="fps" class="hud"></div>
 <div id="mbtn" class="hud"><button id="bbrake">BRAKE</button><button id="bgas">GAS</button><button id="brun">RUN</button><button id="bjump">JUMP</button><button id="bact">ACTION</button></div>
 <div id="rotate" class="hud"><span>↻ Turn your phone sideways for the best view</span></div>
 <script type="module" src="/src/main.js"></script>

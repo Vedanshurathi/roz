@@ -53,6 +53,7 @@ export class Missions {
       let target = m.target ? this.M[m.target] : null;
       if (m.coins) { const left = this.coins.filter((c) => c.visible); target = left.sort((a, b) => a.position.distanceTo(p) - b.position.distanceTo(p))[0]?.position;
         if (!left.length) this.complete(m); }
+      this.target = target;
       if (this.active === m && target) {
         const dx = target.x - p.x, dz = target.z - p.z, d = Math.hypot(dx, dz);
         const ok = m.needRide ? (this.rode[m.needRide] && !player.riding && d < 140) : d < m.r;
