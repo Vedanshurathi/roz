@@ -52,7 +52,7 @@ const W = await loadWorld(scene, `${ASSETS}/${isTouch && !params.has('full') ? '
 setP(0.7, 'Loading people and traffic…');
 const gameplay = await fetch(`${ASSETS}/gameplay.json`).then((r) => r.json()).catch(() => ({ crowd: [], benches: [] }));
 const NPC = await loadNPC(scene, `${ASSETS}/npc.glb`, { peds: 0, cars: isTouch ? 14 : 26 });
-const HUM = await loadHumans(scene, `${ASSETS}/humans.glb`, gameplay.crowd, { walkers: isTouch ? 14 : 34, lowShadow: isTouch });
+const HUM = await loadHumans(scene, `${ASSETS}/humans.glb`, gameplay.crowd, { walkers: isTouch ? 14 : 34, lowShadow: isTouch, thin: isTouch });
 setP(0.86, 'Loading Avir…');
 const player = new Player(scene, camera, W.collider); await player.load(`${ASSETS}/${isTouch && !params.has("full") ? "avir_game_lite.glb" : "avir_game.glb"}`);
 player.spawn = (W.markers.SPAWN || new THREE.Vector3(18.6, 0.2, 4.5)).clone().add(new THREE.Vector3(0, 0.3, 0)); player.teleport(player.spawn.clone());
@@ -193,7 +193,7 @@ UI.refresh(); statEl.addEventListener('click', (e) => { e.stopPropagation(); if 
 // talking
 let talkN = 0;
 function startTalk(t) {
-  const p = player.root.position; const T = makeTalk(p, (t.seed ?? 0) + talkN++);
+  const p = player.root.position; const T = makeTalk(p, (t.seed ?? 0) + talkN++, t.w ? t.w.fem : (t.seed % 18) >= 9);
   if (t.w) { const w = t.w; w.talking = { x: p.x, z: p.z }; if (!w.paused) { w.walk.fadeOut(0.3); w.idle.reset().fadeIn(0.3).play(); } }
   player.mode = 'pose'; player.poseClip = 'TalkStand'; player.face = Math.atan2(t.x - p.x, t.z - p.z); LIFE.eatT = 0;
   $('tname').textContent = `${T.name}:`; $('tline').textContent = T.line;

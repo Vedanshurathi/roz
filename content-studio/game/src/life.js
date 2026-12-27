@@ -84,7 +84,7 @@ export class Life {
     const g = new THREE.Group(); const m = this.npcT.NPC_Auto.clone(true); m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.add(m); this.scene.add(g); return g;
   }
   makeRider() {
-    const rig = this.humans.rig, c = skClone(rig); const show = 3;
+    const rig = this.humans.rig, c = skClone(rig); const show = this.humans.rider ?? 3;
     c.traverse((o) => { if (o.isSkinnedMesh) { o.visible = +o.name.split('_')[1] === show; o.material = this.humans.mat; o.castShadow = true; o.frustumCulled = false; } });
     const mixer = new THREE.AnimationMixer(c); const a = { walk: mixer.clipAction(this.humans.clips.Walk), idle: mixer.clipAction(this.humans.clips.Talk || this.humans.clips.Idle) };
     a.idle.play(); this.scene.add(c); return { obj: c, mixer, a, state: 'idle' };
@@ -161,7 +161,7 @@ export class Life {
 }
 
 // ---------------- talking: Hinglish small talk by place
-const NAMES = ['Ramesh', 'Priya', 'Arjun', 'Sunita', 'Imran', 'Kavya', 'Rahul', 'Meera', 'Vikram', 'Anjali', 'Rohit', 'Fatima'];
+const NAMES = { m: ['Ramesh', 'Arjun', 'Imran', 'Rahul', 'Vikram', 'Rohit', 'Suresh', 'Kabir', 'Manoj', 'Harpreet'], f: ['Priya', 'Sunita', 'Kavya', 'Meera', 'Anjali', 'Fatima', 'Pooja', 'Lakshmi', 'Neha', 'Simran'] };
 const LINES = {
   station: [['Bhai, AVIR FAST kitne baje aayegi?', ['Board pe dekho, 2 minute mein!', 'Pata nahi yaar']], ['Aaj local mein itni bheed hai… daily ka hai!', ['Haan, office time hai', 'Main toh auto se jaunga']],
             ['Chai pi lo, station wali chai best hai ☕', ['Sahi baat!', 'Abhi nahi']]],
@@ -173,4 +173,4 @@ const LINES = {
   any: [['Namaste! Kaise ho?', ['Badhiya! Aap?', 'Sab mast']], ['Aaj mausam accha hai na?', ['Haan, ghoomne ka din hai', 'Baarish aa sakti hai']]],
 };
 export function placeOf(p) { if (p.y < -3) return 'metro'; if (p.z > 120) return 'station'; if (p.x > 450) return 'cyber'; if (Math.abs(p.x) < 180 && p.z < 60) return 'villa'; return 'any'; }
-export function makeTalk(p, seed) { const pool = [...LINES[placeOf(p)], ...LINES.any]; const k = Math.abs(seed) % pool.length; return { name: NAMES[Math.abs(seed * 7) % NAMES.length], line: pool[k][0], replies: pool[k][1] }; }
+export function makeTalk(p, seed, fem) { const pool = [...LINES[placeOf(p)], ...LINES.any]; const k = Math.abs(seed) % pool.length; return { name: (fem ? NAMES.f : NAMES.m)[Math.abs(seed * 7) % 10], line: pool[k][0], replies: pool[k][1] }; }

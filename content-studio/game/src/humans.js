@@ -14,13 +14,14 @@ export async function loadHumans(scene, url, crowd, opts = {}) {
   const statics = [], skinned = [];
   g.scene.traverse((o) => { if (/^HSTATIC_\d+$/.test(o.name)) statics.push(o); if (o.isSkinnedMesh && /^HMESH_\d+/.test(o.name)) skinned.push(o); });
   statics.sort((a, b) => +a.name.split('_')[1] - +b.name.split('_')[1]);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
+  const NV = statics.length - 1;      // the last variant is the RozBazaar delivery rider: not in crowds or walkers
   // --- instanced crowds, grouped by area (Avir Nagar / Avir Chowk / Cyber City ...) so off-screen groups are culled
   const groups = new Map();
-  crowd.forEach((c, i) => { const key = `${Math.floor(c[0] / 120)}:${Math.floor(c[2] / 120)}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push([c, i]); });
+  crowd.forEach((c, i) => { if (opts.thin && i % 5 > 2) return; const key = `${Math.floor(c[0] / 120)}:${Math.floor(c[2] / 120)}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push([c, i]); });
   const dummy = new THREE.Object3D(); let nInst = 0;
   for (const list of groups.values()) {
-    const byVar = new Map(); list.forEach(([c, i]) => { const v = (i * 7 + 3) % statics.length; if (!byVar.has(v)) byVar.set(v, []); byVar.get(v).push(c); });
+    const byVar = new Map(); list.forEach(([c, i]) => { const v = (i * 7 + 3) % NV; if (!byVar.has(v)) byVar.set(v, []); byVar.get(v).push(c); });
     for (const [v, cs] of byVar) {
       const geo = statics[v].geometry; const im = new THREE.InstancedMesh(geo, mat, cs.length); im.castShadow = !opts.lowShadow; im.receiveShadow = true;
       cs.forEach((c, k) => { dummy.position.set(c[0], c[1] - 0.0, c[2]); dummy.rotation.set(0, c[3], 0); const s = 0.94 + ((k * 37) % 13) / 100; dummy.scale.setScalar(s); dummy.updateMatrix(); im.setMatrixAt(k, dummy.matrix); });
@@ -29,17 +30,20 @@ export async function loadHumans(scene, url, crowd, opts = {}) {
   }
   // --- walkers: one skinned clone of the rig per walker, showing a single variant
   const rig = g.scene.getObjectByName('HUMAN_RIG') || g.scene;
+  g.scene.updateMatrixWorld(true);
+  for (const m of skinned) { let under = false; for (let q = m.parent; q; q = q.parent) if (q === rig) under = true; if (!under) rig.attach(m); }   // every variant under the one rig
+  rig.traverse((o) => { if (/^HSTATIC_/.test(o.name)) o.visible = false; });
   const clips = Object.fromEntries(g.animations.map((a) => [a.name, a]));
   const walkers = []; const n = opts.walkers ?? 30;
   for (let i = 0; i < n; i++) {
-    const c = skClone(rig); const show = i % skinned.length;
+    const c = skClone(rig); const show = i % NV;
     c.traverse((o) => { if (o.isSkinnedMesh) { const k = +o.name.split('_')[1]; o.visible = k === show; o.material = mat; o.castShadow = true; o.frustumCulled = false; } });
     const w = WALKS[i % WALKS.length]; const len = Math.hypot(w[2] - w[0], w[3] - w[1]);
     const mixer = new THREE.AnimationMixer(c); const walk = mixer.clipAction(clips.Walk); const idle = mixer.clipAction(clips[i % 3 === 0 ? 'Phone' : 'Talk'] || clips.Idle);
     walk.play(); walk.time = Math.random(); scene.add(c);
-    walkers.push({ obj: c, w, len, s: ((i * 97) % 100) / 100 * len, dir: i % 2 ? 1 : -1, v: 1.15 + (i % 5) * 0.08, off: ((i * 31) % 10 - 5) / 7, mixer, walk, idle, pause: 0, paused: false });
+    walkers.push({ obj: c, show, fem: show >= 9, w, len, s: ((i * 97) % 100) / 100 * len, dir: i % 2 ? 1 : -1, v: 1.15 + (i % 5) * 0.08, off: ((i * 31) % 10 - 5) / 7, mixer, walk, idle, pause: 0, paused: false });
   }
-  return { walkers, nInst, rig, mat, clips, crowd: crowd || [] };
+  return { walkers, nInst, rig, mat, clips, crowd: crowd || [], rider: NV };
 }
 export function updateHumans(H, dt, avoid, cam) {
   for (const c of H.walkers) {
