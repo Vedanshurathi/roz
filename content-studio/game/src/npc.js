@@ -18,25 +18,25 @@ function loopAt(pts, s) {
     if (s <= l) { const t = s / l; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l }; } s -= l; }
   return loopAt(pts, 0);
 }
-export async function loadNPC(scene, url) {
+export async function loadNPC(scene, url, opts = {}) {
   const g = await new GLTFLoader().loadAsync(url); const T = {};
   g.scene.traverse((o) => { if (/^NPC_[A-Za-z]+\d?[A-D]?$/.test(o.name) && !T[o.name]) T[o.name] = o; });   // group (multi-material) or mesh
   const mk = (name) => { const m = T[name].clone(true); m.position.set(0, 0, 0);
     m.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); scene.add(m); return m; };
   const vehicles = []; const R = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
-  const fleet = [['main', 'NPC_Bus', 0.02, 9, 6.0], ...Array.from({ length: 26 }, (_, i) => ['main', i % 3 === 0 ? 'NPC_Auto' : `NPC_Car${'ABCD'[i % 4]}`, (i + 1) / 27, i % 3 === 0 ? 8 : 11, i % 3 === 0 ? 1.6 : 2.4]),
+  const fleet = [['main', 'NPC_Bus', 0.02, 9, 6.0], ...Array.from({ length: opts.cars ?? 26 }, (_, i) => ['main', i % 3 === 0 ? 'NPC_Auto' : `NPC_Car${'ABCD'[i % 4]}`, (i + 1) / 27, i % 3 === 0 ? 8 : 11, i % 3 === 0 ? 1.6 : 2.4]),
                  ...Array.from({ length: 7 }, (_, i) => ['avenue', i % 2 ? 'NPC_Auto' : `NPC_Car${'BC'[i % 2]}`, i / 7, i % 2 ? 7 : 9, i % 2 ? 1.6 : 2.4])];
   for (const [loop, name, f, vmax, half] of fleet) {
     if (!T[name]) continue; const L = loopLen(LOOPS[loop]);
     vehicles.push({ mesh: mk(name), loop, L, s: f * L, v: vmax * 0.7, vmax: vmax * (0.85 + R() * 0.3), half, honk: 0 });
   }
   const peds = [];
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < (opts.peds ?? 46); i++) {
     const w = WALKS[i % WALKS.length]; const name = `NPC_Ped${i % 8}`; if (!T[name]) continue;
     const len = Math.hypot(w[2] - w[0], w[3] - w[1]);
     peds.push({ mesh: mk(name), w, len, s: R() * len, dir: R() < 0.5 ? 1 : -1, v: 1.1 + R() * 0.5, ph: R() * 6, off: (R() - 0.5) * 1.4 });
   }
-  return { vehicles, peds };
+  return { vehicles, peds, T };
 }
 export function updateNPC(N, dt, player) {
   const p = player.root.position;

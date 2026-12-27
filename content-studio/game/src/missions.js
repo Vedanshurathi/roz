@@ -25,6 +25,7 @@ export class Missions {
     this.beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 60, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
     scene.add(this.beacon);
     this.el = { box: document.getElementById('mission'), list: document.getElementById('mlist'), toast: document.getElementById('toast') };
+    this.el.box.addEventListener('click', (e) => { e.stopPropagation(); this.el.list.style.display = this.el.list.style.display === 'block' ? 'none' : 'block'; this.renderList(); });
     document.getElementById('mbtn2').addEventListener('click', (e) => { e.stopPropagation(); this.el.list.style.display = this.el.list.style.display === 'block' ? 'none' : 'block'; this.renderList(); });
     this.el.list.addEventListener('click', (e) => { const id = e.target.closest('[data-m]')?.dataset.m; if (!id) return; this.select(id); this.el.list.style.display = 'none'; e.stopPropagation(); });
   }
@@ -62,7 +63,7 @@ export class Missions {
       } else this.beacon.visible = false;
       let timer = ''; if (m.time && this.t0 !== null) { const left = Math.max(0, m.time - (now - this.t0)); timer = ` · ⏱ ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
         if (left <= 0) { this.toast('⏰ Time up! Try again from the missions list'); this.t0 = null; } }
-      this.el.box.innerHTML = `<b>${m.title}</b>${timer}<br><span>${m.desc}</span><br><em>${line}</em>`;
+      this.el.box.innerHTML = `<b>${m.title}</b>${timer} <em>${line}</em><br><span>${m.desc}</span>`;
     } else { this.beacon.visible = false; this.el.box.innerHTML = '<b>All missions done 🏆</b><br><span>Free roam!</span>'; }
     this.el.box.style.display = 'block';
   }

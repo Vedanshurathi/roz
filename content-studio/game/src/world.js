@@ -35,13 +35,16 @@ function toFloat(attr) {
 export async function loadWorld(scene, url, onProgress) {
   const gltf = await new GLTFLoader().loadAsync(url, (e) => onProgress && e.total && onProgress(e.loaded / e.total));
   const root = gltf.scene; root.updateMatrixWorld(true);
-  const markers = {}; const trains = {}; const lamps = [];
+  const markers = {}; const trains = {}; const lamps = []; const drives = {}; const doors = {};
   root.traverse((o) => {
-    if (/^SPAWN|^AREA_|^STOP_/.test(o.name)) markers[o.name] = o.getWorldPosition(new THREE.Vector3());
+
     const m = o.name.match(/^TRAIN_(L[APT]|MT)$/); if (m) trains[m[1]] = o;
+    const dm = o.name.match(/^DRIVE_(\w+?)(\.\d+)?$/); if (dm && !drives[dm[1]]) drives[dm[1]] = o;
+    const om = o.name.match(/^DOOR_(\w+?)(\.\d+)?$/); if (om && !doors[om[1]]) doors[om[1]] = o;
+    if (/^(SPAWN|AREA_|STOP_|DRIVESPOT_)/.test(o.name)) markers[o.name.replace(/\.\d+$/, '')] = o.getWorldPosition(new THREE.Vector3());
     if (o.isMesh && /LampHead/.test(o.name)) lamps.push(o.getWorldPosition(new THREE.Vector3()));
   });
-  const inTrain = (o) => { for (let p = o; p; p = p.parent) if (/^TRAIN_/.test(p.name)) return true; return false; };
+  const inTrain = (o) => { for (let p = o; p; p = p.parent) if (/^(TRAIN_|DRIVE_|DOOR_)/.test(p.name)) return true; return false; };
 
   // --- collect static geometry (world space) for rendering chunks + collision
   const buckets = new Map(); const colGeoms = []; const keepAlive = [];
@@ -79,9 +82,11 @@ export async function loadWorld(scene, url, onProgress) {
     for (const gg of geoms) for (const name of Object.keys(gg.attributes)) if (!['position', 'normal', 'uv'].includes(name)) gg.deleteAttribute(name);
     const merged = mergeGeometries(geoms, false); if (!merged) continue;
     const mesh = new THREE.Mesh(merged, mat); mesh.castShadow = !mat.transparent; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; world.add(mesh);
+    merged.computeBoundingSphere(); mesh.userData.c = merged.boundingSphere.center.clone(); mesh.userData.r = merged.boundingSphere.radius;
   }
   scene.add(world);
-  for (const t of Object.values(trains)) { const p = t.getWorldPosition(new THREE.Vector3()); const q = t.getWorldQuaternion(new THREE.Quaternion()); scene.add(t); t.position.copy(p); t.quaternion.copy(q); }
+  for (const t of [...Object.values(trains), ...Object.values(doors), ...Object.values(drives)]) { scene.attach(t); }
+  for (const t of Object.values(trains)) t.traverse((o) => { if (o.isMesh) o.geometry.computeBoundsTree?.(); });
 
   // --- collision BVH
   for (const gg of colGeoms) for (const name of Object.keys(gg.attributes)) if (name !== 'position') gg.deleteAttribute(name);
@@ -89,7 +94,12 @@ export async function loadWorld(scene, url, onProgress) {
   const collider = new THREE.Mesh(colGeo, new THREE.MeshBasicMaterial({ visible: false })); collider.name = 'collider';
   const stats = { drawMeshes: world.children.length, colTris: colGeo.attributes.position.count / 3 };
   if (trains.MT) metroInterior(trains.MT);
-  return { collider, markers, lamps, trains: makeTrains(trains), stats, root: world };
+  for (const k of ['LP', 'LA']) if (trains[k]) localInterior(trains[k], k === 'LP' ? 9 : 7);
+  return { collider, markers, lamps, drives, doors, trains: makeTrains(trains), stats, root: world };
+}
+// hide far chunks (phones): world meshes beyond drawDist from the camera are skipped
+export function cullWorld(W, cam, drawDist) {
+  for (const m of W.root.children) { const c = m.userData.c; if (!c) continue; m.visible = c.distanceTo(cam) - m.userData.r < drawDist; }
 }
 
 // --- trains: each runs forward along its own +X, stops at its platforms (front x in world coords), dwells, departs and
@@ -172,6 +182,31 @@ function metroInterior(train) {
       for (const sx of [-6.6, 0, 6.6]) { B(3.2, 0.12, 0.5, seat, cx + sx + (s > 0 ? 0 : 0), 1.58, s * 1.05); B(3.2, 0.5, 0.08, seat, cx + sx, 1.9, s * 1.3); }
     }
     for (const px of [-7.8, -2.6, 2.6, 7.8]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.6, 8), pole); p.position.set(cx + px, 2.42, 0); g.add(p); }
+  }
+  train.add(g);
+}
+
+// suburban local interior: steel benches facing each other between the doors, yellow grab poles at the doors, ceiling
+// fans and tube lights (train-local frame: front at the origin, coaches towards -x every 20.6 m, floor 0.9 m up)
+function localInterior(train, cars) {
+  train.traverse((o) => { if (o.isMesh) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) m.side = THREE.DoubleSide; });
+  const g = new THREE.Group(); g.name = 'local_interior';
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.35, metalness: 0.7 }), floor = new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.8 });
+  const pole = new THREE.MeshStandardMaterial({ color: 0xffd21a, roughness: 0.3, metalness: 0.5 }), tube = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf4fff4, emissiveIntensity: 2 });
+  const fanM = new THREE.MeshStandardMaterial({ color: 0x2a5d9a, roughness: 0.5 }), wall = new THREE.MeshStandardMaterial({ color: 0xd9dcd6, roughness: 0.6 });
+  const B = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+  for (let c = 0; c < cars; c++) {
+    const cx = -10 - c * 20.6;
+    B(19.6, 0.06, 3.4, floor, cx, 0.93, 0); B(19.6, 0.04, 3.4, wall, cx, 4.05, 0);
+    for (const s of [-1, 1]) { B(19.6, 0.9, 0.04, wall, cx, 1.4, s * 1.78); B(19.6, 0.5, 0.04, wall, cx, 3.75, s * 1.78); }
+    for (let k = 0; k < 3; k++) {            // seat bays between the doors: two benches facing each other per side
+      const bx = cx - 10 + 0.95 + k * 6.6 + 1.6;
+      for (const s of [-1, 1]) for (const o of [-0.9, 0.9]) { B(0.45, 0.06, 1.3, steel, bx + o, 1.38, s * 1.05); B(0.06, 0.5, 1.3, steel, bx + o + Math.sign(o) * 0.22, 1.65, s * 1.05); }
+      for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.9, 8), pole); p.position.set(cx - 10 + 3.4 + k * 6.6, 2.4, s * 1.55); g.add(p); }
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 16), fanM); f.position.set(bx, 3.95, 0); g.add(f);
+      B(1.2, 0.04, 0.08, tube, bx - 2.0, 4.0, 0.9); B(1.2, 0.04, 0.08, tube, bx - 2.0, 4.0, -0.9);
+    }
+    B(19.6, 0.05, 0.05, steel, cx, 3.6, 0.55); B(19.6, 0.05, 0.05, steel, cx, 3.6, -0.55);   // overhead grab bars
   }
   train.add(g);
 }

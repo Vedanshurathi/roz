@@ -445,7 +445,7 @@ def local_train(n, cars=9, livery=(0.38, 0.12, 0.5)):
         if key_ in variants: obj(f'{n}Car{c}', variants[key_], None, (cx_real, 0, 0), g); continue
         cx = 0.0; before = set(sc.objects)
         box(f'{n}Body{c}', (cx, 0, 2.55), (L, W_, 3.3), white, parent=g, bev=0.08)
-        box(f'{n}Skirt{c}', (cx, 0, 1.25), (L, W_ + 0.01, 0.7), pur, parent=g, bev=0.03)
+        for sy_ in (-1, 1): box(f'{n}Skirt{c}{sy_}', (cx, sy_ * (W_ / 2 - 0.02), 1.25), (L, 0.06, 0.7), pur, parent=g, bev=0.02)   # thin side panels: the coach stays hollow inside
         rf = cyl(f'{n}Roof{c}', (cx, 0, 4.15), W_ / 2, L, roofm, rot=(0, math.pi / 2, 0), v=32, parent=g); rf.scale = (0.19, 1.0, 1.0)
         for side in (-1, 1):
             y = side * (W_ / 2 + 0.004)

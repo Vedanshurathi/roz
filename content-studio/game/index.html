@@ -2,67 +2,84 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Avir World</title>
-<meta name="claude:search" content="A browser 3D open-world game: play as Avir, an AI virtual creator, around his villa society, the Avir Nagar railway station, the underground Avir Chowk and Cyber City metro stations and the Cyber City business district with office lobbies and a market street. Ride the metro and local trains, dodge traffic, do missions and collect RozCoins through a day/night cycle with rain. Keyboard, mouse and touch controls.">
+<meta name="claude:search" content="A browser 3D open-world game: play as Avir, an AI virtual creator, in his villa society, the Avir Nagar railway station, the Avir Chowk and Cyber City metro stations and the Cyber City business district. Drive cars and an auto rickshaw, walk into local trains and the metro and ride them, open gates and doors, sit on benches, buy chai, do missions and collect RozCoins through a day/night cycle with rain. Phone controls with a floating joystick and big buttons, plus keyboard and mouse.">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0d12; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0d12; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
   canvas { display: block; }
-  #load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-          background: radial-gradient(ellipse at 50% 40%, #1b2a44, #07080c 70%); z-index: 20; transition: opacity .6s; }
-  #load h1 { font-size: 44px; letter-spacing: 2px; font-weight: 900; }
-  #load h1 b { color: #ffb347; }
-  #load p { opacity: .75; font-size: 15px; }
+  #load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px;
+          background: radial-gradient(ellipse at 50% 40%, #1b2a44, #07080c 70%); z-index: 30; transition: opacity .6s; text-align: center; }
+  #load h1 { font-size: clamp(34px, 8vw, 54px); letter-spacing: 2px; font-weight: 900; } #load h1 b { color: #ffb347; }
+  #load p { opacity: .78; font-size: 15px; max-width: 560px; }
   #bar { width: min(420px, 80vw); height: 10px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
   #bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #ff8a1a, #ffd27a); transition: width .2s; }
-  #play { display: none; padding: 14px 38px; border-radius: 99px; border: 0; background: #ffb347; color: #1a1206; font-size: 20px; font-weight: 800; cursor: pointer; }
+  #play { display: none; padding: 16px 44px; border-radius: 99px; border: 0; background: #ffb347; color: #1a1206; font-size: 21px; font-weight: 900; cursor: pointer; }
+  .keys { font-size: 13px; opacity: .65; line-height: 1.6; }
   .hud { position: fixed; z-index: 10; pointer-events: none; }
-  #area { top: 22px; left: 50%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity .5s; }
-  #area .n { font-size: 30px; font-weight: 900; text-shadow: 0 3px 12px rgba(0,0,0,.7); }
-  #area .s { font-size: 14px; opacity: .85; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
-  #tag { top: 14px; left: 14px; padding: 6px 12px; border-radius: 99px; background: rgba(0,0,0,.45); font-size: 12px; }
-  #help { bottom: 14px; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 12px; background: rgba(0,0,0,.45); font-size: 13px; text-align: center; }
-  #travel { top: 14px; right: 14px; display: flex; gap: 8px; pointer-events: auto; }
-  #travel button, .tbtn { border: 0; border-radius: 12px; padding: 9px 12px; background: rgba(10,12,18,.72); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; border: 1px solid rgba(255,255,255,.15); }
-  #travel button:hover { background: rgba(255,179,71,.85); color: #111; }
-  #train { top: 64px; right: 14px; padding: 8px 12px; border-radius: 12px; background: rgba(0,0,0,.55); font: 600 13px ui-monospace, Menlo, monospace; color: #ffd27a; white-space: pre; }
-  #prompt { bottom: 70px; left: 50%; transform: translateX(-50%); padding: 12px 20px; border-radius: 14px; background: rgba(255,179,71,.92); color: #1a1206; font-weight: 800; font-size: 17px; display: none; }
-  #honk { top: 46%; left: 50%; transform: translate(-50%,-50%); font-weight: 900; font-size: 26px; text-shadow: 0 3px 10px #000; opacity: 0; transition: opacity .3s; }
-  #mission { top: 52px; left: 14px; max-width: 300px; padding: 10px 14px; border-radius: 14px; background: rgba(8,10,16,.66); font-size: 13px; line-height: 1.35; display: none; border-left: 4px solid #ffb347; }
-  #mission b { font-size: 15px; } #mission span { opacity: .8; } #mission em { font-style: normal; font-weight: 800; color: #ffd27a; font-size: 16px; }
-  #mlist { top: 52px; left: 330px; width: 330px; max-height: 70vh; overflow: auto; padding: 12px; border-radius: 14px; background: rgba(8,10,16,.9); display: none; pointer-events: auto; font-size: 14px; }
-  #mlist div { padding: 8px 10px; border-radius: 10px; cursor: pointer; margin-top: 6px; background: rgba(255,255,255,.06); }
+  #pad { position: fixed; inset: 0; z-index: 5; display: none; }
+  body.touch #pad { display: block; }
+  #jbase { position: fixed; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.28); display: none; z-index: 6; pointer-events: none; }
+  #jknob { position: absolute; left: 32px; top: 32px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.45); }
+  #top { top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); right: calc(10px + env(safe-area-inset-right)); display: flex; gap: 8px; align-items: center; }
+  .btn { pointer-events: auto; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 9px 12px; background: rgba(10,12,18,.72); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: rgba(255,179,71,.85); color: #111; } .btn.on { background: rgba(120,170,255,.85); color: #111; }
+  #mission { pointer-events: auto; max-width: 340px; padding: 8px 12px; border-radius: 12px; background: rgba(8,10,16,.68); font-size: 13px; line-height: 1.3; border-left: 4px solid #ffb347; cursor: pointer; }
+  #mission b { font-size: 14px; } #mission span { opacity: .8; } #mission em { font-style: normal; font-weight: 800; color: #ffd27a; }
+  body.touch #mission span { display: none; }
+  #spacer { flex: 1; } #clock { font: 700 13px ui-monospace, monospace; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.5); }
+  #area { top: 64px; left: 50%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity .5s; }
+  #area .n { font-size: clamp(20px, 4vw, 30px); font-weight: 900; text-shadow: 0 3px 12px rgba(0,0,0,.7); } #area .s { font-size: 13px; opacity: .85; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
+  #menu { top: 60px; right: 10px; width: min(330px, calc(100vw - 20px)); max-height: calc(100vh - 80px); overflow: auto; padding: 12px; border-radius: 16px; background: rgba(8,10,16,.92); display: none; pointer-events: auto; z-index: 20; }
+  #menu h4 { margin: 10px 0 6px; font-size: 12px; opacity: .6; font-weight: 700; } #menu .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  #menu .btn { flex: 1 1 auto; text-align: center; padding: 11px 10px; }
+  #train { margin-top: 8px; font: 600 12px ui-monospace, Menlo, monospace; color: #ffd27a; white-space: pre-wrap; }
+  #mlist { top: 60px; left: 10px; width: min(340px, calc(100vw - 20px)); max-height: 72vh; overflow: auto; padding: 12px; border-radius: 16px; background: rgba(8,10,16,.92); display: none; pointer-events: auto; font-size: 14px; z-index: 20; }
+  #mlist div { padding: 9px 10px; border-radius: 10px; cursor: pointer; margin-top: 6px; background: rgba(255,255,255,.06); }
   #mlist div.act, #mlist div:hover { background: rgba(255,179,71,.25); } #mlist small { display: block; opacity: .75; font-size: 12px; margin-top: 2px; }
-  #toast { top: 38%; left: 50%; transform: translate(-50%,-50%); padding: 14px 24px; border-radius: 16px; background: rgba(8,10,16,.82); font-size: 22px; font-weight: 900; opacity: 0; transition: opacity .4s; }
-  #tools { bottom: 14px; right: 14px; display: flex; gap: 6px; align-items: center; pointer-events: auto; }
-  #tools .tbtn.on { background: rgba(120,170,255,.8); } #clock { font: 700 14px ui-monospace, monospace; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.5); }
-  body.touch #mlist { left: 14px; top: 160px; } body.touch #mission { max-width: 230px; font-size: 12px; } body.touch #tools { bottom: auto; top: 108px; right: 14px; flex-wrap: wrap; max-width: 200px; }
-  #fps { bottom: 58px; right: 14px; font: 11px ui-monospace, monospace; opacity: .6; }
-  #joy { left: 26px; bottom: 26px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.18); display: none; pointer-events: auto; }
-  #joy i { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.35); }
-  #mbtn { right: 22px; bottom: 30px; display: none; flex-direction: column; gap: 14px; pointer-events: auto; }
-  #mbtn button { width: 74px; height: 74px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); background: rgba(10,12,18,.55); color: #fff; font-weight: 800; font-size: 15px; }
-  #mbtn button.on { background: rgba(255,179,71,.85); color: #111; }
-  body.touch #joy, body.touch #mbtn { display: flex; }
-  body.touch #joy { display: block; }
+  #prompt { bottom: 90px; left: 50%; transform: translateX(-50%); padding: 11px 18px; border-radius: 14px; background: rgba(255,179,71,.94); color: #1a1206; font-weight: 800; font-size: 16px; display: none; }
+  body.touch #prompt { display: none !important; }
+  #toast { top: 36%; left: 50%; transform: translate(-50%,-50%); padding: 14px 24px; border-radius: 16px; background: rgba(8,10,16,.84); font-size: clamp(16px, 3.5vw, 22px); font-weight: 900; opacity: 0; transition: opacity .4s; text-align: center; }
+  #honk { top: 46%; left: 50%; transform: translate(-50%,-50%); font-weight: 900; font-size: 26px; text-shadow: 0 3px 10px #000; opacity: 0; transition: opacity .3s; }
+  #speedo { bottom: 24px; left: 50%; transform: translateX(-50%); padding: 8px 18px; border-radius: 14px; background: rgba(0,0,0,.55); font: 800 26px ui-monospace, monospace; display: none; }
+  #speedo small { font-size: 12px; opacity: .7; } body.driving #speedo { display: block; }
+  #help { bottom: 12px; left: 12px; padding: 7px 12px; border-radius: 10px; background: rgba(0,0,0,.45); font-size: 12px; opacity: .85; }
   body.touch #help { display: none; }
+  #fps { bottom: 12px; right: 12px; font: 11px ui-monospace, monospace; opacity: .55; }
+  #mbtn { right: calc(16px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); display: none; gap: 14px; align-items: flex-end; z-index: 12; }
+  body.touch #mbtn { display: flex; }
+  #mbtn button { pointer-events: auto; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); background: rgba(10,12,18,.55); color: #fff; font-weight: 900; font-size: 14px; width: 74px; height: 74px; touch-action: none; }
+  #mbtn button.on { background: rgba(255,179,71,.9); color: #111; }
+  #bact { width: 96px !important; height: 96px !important; background: rgba(255,179,71,.92) !important; color: #1a1206 !important; font-size: 15px !important; display: none; white-space: normal; line-height: 1.1; padding: 6px; }
+  #bact.show { display: block; }
+  #bgas, #bbrake { display: none; border-radius: 18px !important; width: 84px !important; height: 110px !important; }
+  #bgas { background: rgba(40,160,80,.6) !important; } #bbrake { background: rgba(200,50,40,.6) !important; }
+  body.driving #bgas, body.driving #bbrake { display: block; } body.driving #bjump, body.driving #brun { display: none; }
+  #rotate { inset: 0; display: none; align-items: flex-end; justify-content: center; padding-bottom: 150px; }
+  #rotate span { padding: 8px 14px; border-radius: 12px; background: rgba(0,0,0,.6); font-size: 13px; }
+  @media (orientation: portrait) { body.touch #rotate { display: flex; } }
+  @media (max-width: 720px) { #top .wide { display: none; } }
 </style>
 </head>
 <body>
-<div id="load"><h1>AVIR <b>WORLD</b></h1><p id="lmsg">Loading Avir's world…</p><div id="bar"><i></i></div><button id="play">Play</button>
-  <p style="font-size:12px;opacity:.5;max-width:520px;text-align:center">Avir is an AI-generated virtual creator. Original game world: Avir's villa, Avir Nagar railway station, Avir Chowk metro.</p></div>
-<div id="tag" class="hud">🤖 Avir World</div>
+<div id="load"><h1>AVIR <b>WORLD</b></h1><p id="lmsg">Loading Avir's world…</p><div id="bar"><i></i></div><button id="play">▶ Play</button>
+  <p class="keys">Laptop: WASD move · Shift run · Space jump · E action (drive, doors, sit, trains) · drag or double-click to look<br>Phone: left thumb = joystick · swipe the right side = look · yellow button = action</p>
+  <p style="font-size:12px;opacity:.5">Avir is an AI-generated virtual creator. Original game world.</p></div>
+<div id="pad"></div><div id="jbase"><div id="jknob"></div></div>
+<div id="top" class="hud"><div id="mission"></div><div id="spacer"></div><span id="clock"></span><button class="btn wide" data-go="villa">🏡</button><button class="btn wide" data-go="cyber">🏙️</button><button id="bmenu" class="btn">☰</button></div>
 <div id="area" class="hud"><div class="n"></div><div class="s"></div></div>
-<div id="travel" class="hud"><button data-go="villa">🏡 Villa</button><button data-go="rail">🚉 Railway</button><button data-go="metro">🚇 Metro</button><button data-go="cyber">🏙️ Cyber City</button></div>
-<div id="prompt" class="hud"></div><div id="honk" class="hud">📢 Peep peep!</div>
-<div id="train" class="hud"></div>
-<div id="mission" class="hud"></div><div id="mlist" class="hud"></div><div id="toast" class="hud"></div>
-<div id="tools" class="hud"><span id="clock"></span><button id="mbtn2" class="tbtn">🎯 Missions</button><button id="bt" class="tbtn" title="Skip 6 hours">🕒 +6h</button><button id="br" class="tbtn">🌧️ Rain</button><button id="bq" class="tbtn">✨ HD</button><button id="bs" class="tbtn">🔊</button></div>
-<div id="help" class="hud">WASD: move · Shift: run · Space: jump · E: board / get off trains · drag: look · wheel: zoom</div>
-<div id="fps" class="hud"></div>
-<div id="joy" class="hud"><i></i></div>
-<div id="mbtn" class="hud"><button id="bact">E</button><button id="bjump">JUMP</button><button id="brun">RUN</button></div>
+<div id="menu" class="hud">
+  <h4>TRAVEL</h4><div class="row"><button class="btn" data-go="villa">🏡 Villa</button><button class="btn" data-go="rail">🚉 Avir Nagar</button><button class="btn" data-go="metro">🚇 Avir Chowk</button><button class="btn" data-go="cyber">🏙️ Cyber City</button></div>
+  <h4>PLAY</h4><div class="row"><button class="btn" id="mbtn2">🎯 Missions</button><button class="btn" id="bt">🕒 +6 h</button><button class="btn" id="br">🌧️ Rain</button></div>
+  <h4>SETTINGS</h4><div class="row"><button class="btn" id="bq">✨ HD</button><button class="btn" id="bs">🔊 Sound</button><button class="btn" id="bfs">⛶ Fullscreen</button></div>
+  <h4>TRAINS</h4><div id="train"></div>
+</div>
+<div id="mlist" class="hud"></div><div id="toast" class="hud"></div><div id="prompt" class="hud"></div><div id="honk" class="hud">📢 Peep peep!</div>
+<div id="speedo" class="hud"><span id="kmh">0</span> <small>km/h</small></div>
+<div id="help" class="hud">E: action · WASD · Shift run · Space jump · ☰ menu</div><div id="fps" class="hud"></div>
+<div id="mbtn" class="hud"><button id="bbrake">BRAKE</button><button id="bgas">GAS</button><button id="brun">RUN</button><button id="bjump">JUMP</button><button id="bact">ACTION</button></div>
+<div id="rotate" class="hud"><span>↻ Turn your phone sideways for the best view</span></div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

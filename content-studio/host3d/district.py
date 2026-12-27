@@ -161,16 +161,34 @@ CUR[0] = NPC
 def auto_rickshaw():
     g = []; yel = mat('autoYellow', (0.95, 0.75, 0.05), 0.4); grn = mat('autoGreen', (0.05, 0.4, 0.15), 0.45); blk = mat('autoBlack', (0.04, 0.04, 0.04), 0.6)
     g.append(box('a1', (0, 0.3, 0.75), (1.35, 2.0, 0.7), grn)); g.append(box('a2', (0, 0.2, 1.45), (1.35, 1.8, 0.8), yel))
+    sph('a6', (0, 0.25, 1.86), 0.72, yel, (0.96, 1.42, 0.32), 16); g.append(bpy.data.objects['a6'])
     g.append(box('a3', (0, -0.95, 0.9), (0.9, 0.6, 1.0), grn)); g.append(box('a4', (0, 0.25, 1.92), (1.45, 2.1, 0.12), blk))
     g.append(box('a5', (0, -1.05, 1.45), (0.95, 0.05, 0.6), mat('autoGlass', (0.1, 0.12, 0.14), 0.05)))
     for x, y in ((0, -1.1), (-0.6, 0.9), (0.6, 0.9)): g.append(cyl('aw', (x, y, 0.25), 0.25, 0.18, blk, (0, math.pi / 2, 0), 12))
     return g
+def bevel_(o, w=0.08, seg=3):
+    md = o.modifiers.new('B', 'BEVEL'); md.width = w; md.segments = seg; md.limit_method = 'ANGLE'
+    o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); return o
 def car(name, col):
-    g = []; p = mat(f'carPaint_{name}', col, 0.25, 0.5); gl = mat('carGlass', (0.05, 0.07, 0.09), 0.05, 0.3); blk = mat('autoBlack', (0.04, 0.04, 0.04), 0.6)
-    g.append(box('c1', (0, 0, 0.6), (1.75, 4.1, 0.65), p)); g.append(box('c2', (0, 0.2, 1.15), (1.5, 2.2, 0.55), gl)); g.append(box('c3', (0, 0.2, 1.45), (1.45, 2.0, 0.08), p))
-    for x in (-0.8, 0.8):
-        for y in (-1.3, 1.3): g.append(cyl('cw', (x, y, 0.32), 0.32, 0.22, blk, (0, math.pi / 2, 0), 12))
-    g.append(box('hl', (0, -2.05, 0.7), (1.4, 0.05, 0.15), mat('carHead', (1, 1, 1), 0.3, 0, (1, 0.95, 0.85), 3.0)))
+    """Compact hatchback / sedan: bevelled body, tapered glass cabin, bumpers, lamps, wheels with rims (front = -y)."""
+    g = []; p = mat(f'carPaint_{name}', col, 0.22, 0.55); gl = mat('carGlass', (0.04, 0.06, 0.08), 0.03, 0.3); blk = mat('autoBlack', (0.04, 0.04, 0.04), 0.6)
+    rim = mat('carRim', (0.75, 0.76, 0.78), 0.25, 1.0); chrome = mat('carChrome', (0.85, 0.85, 0.85), 0.1, 1.0)
+    g.append(bevel_(box('c1', (0, 0, 0.62), (1.76, 4.15, 0.62), p), 0.16))
+    cab = box('c2', (0, 0.25, 1.12), (1.58, 2.3, 0.56), gl)
+    bm = bmesh.new(); bm.from_mesh(cab.data)
+    for v in bm.verts:
+        if v.co.z > 0: v.co.x *= 0.86; v.co.y = v.co.y * 0.72 + (0.12 if v.co.y > 0 else 0.0)
+    bm.to_mesh(cab.data); bm.free(); g.append(bevel_(cab, 0.07))
+    g.append(bevel_(box('c3', (0, 0.32, 1.415), (1.34, 1.55, 0.06), p), 0.03))
+    for y, h in ((-2.09, 0.22), (2.09, 0.22)): g.append(bevel_(box('bmp', (0, y, 0.42), (1.8, 0.14, h), blk), 0.04))
+    g.append(box('grl', (0, -2.1, 0.66), (1.0, 0.04, 0.16), chrome))
+    for x in (-0.62, 0.62):
+        g.append(box('hl', (x, -2.07, 0.74), (0.36, 0.05, 0.13), mat('carHead', (1, 1, 1), 0.3, 0, (1, 0.95, 0.85), 3.0)))
+        g.append(box('tl', (x, 2.08, 0.76), (0.34, 0.05, 0.12), mat('carTail', (0.8, 0.05, 0.03), 0.3, 0, (1, 0.1, 0.05), 2.0)))
+        for y in (-1.32, 1.32):
+            g.append(cyl('cw', (x * 1.32, y, 0.33), 0.33, 0.24, blk, (0, math.pi / 2, 0), 20)); g.append(cyl('cr', (x * 1.32 + (0.125 if x > 0 else -0.125), y, 0.33), 0.2, 0.02, rim, (0, math.pi / 2, 0), 16))
+    for sx in (-1, 1): g.append(box('mir', (sx * 0.95, -0.55, 1.0), (0.12, 0.18, 0.1), p))
+    g.append(box('plate', (0, -2.17, 0.45), (0.5, 0.02, 0.12), mat('plateW', (0.95, 0.95, 0.9), 0.5)))
     return g
 def bus():
     g = []; b_ = mat('busRed', (0.75, 0.12, 0.1), 0.4); gl = mat('carGlass', (0.05, 0.07, 0.09), 0.05, 0.3); blk = mat('autoBlack', (0.04, 0.04, 0.04), 0.6)

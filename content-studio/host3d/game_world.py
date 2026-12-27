@@ -168,9 +168,33 @@ box('Plaza', (RAIL_OFF.x - 60, RAIL_OFF.y + 20.5, -0.17), (120.0, 15.0, 0.06), p
 st = box('COL_P3Ramp', (RAIL_OFF.x - 70, RAIL_OFF.y + 15.2, RPZ / 2 - 0.05), (6.0, 4.6, 0.12), pave, (math.atan2(RPZ, 4.6), 0, 0), coll=G)
 st.name = 'P3Ramp'
 
-# open Avir's gate (the game lets you walk in)
+# ---------------- v4 interactives: gate + front door (animated by the game), Avir's cars (drivable), crowd + benches as data
+import json
 for o in list(sc.objects):
-    if o.name.startswith(('GateDrive', 'GateWalk')): bpy.data.objects.remove(o, do_unlink=True)
+    if o.name in ('GateDrive', 'GateWalk'): o.name = 'DOOR_' + o.name
+door = bpy.data.objects.get('EntryDoor'); pull = bpy.data.objects.get('EntryDoorPull')
+if door:
+    hinge = bpy.data.objects.new('DOOR_Entry', None); sc.collection.objects.link(hinge); hinge.location = (door.location.x - 0.7, door.location.y, 0.0)
+    bpy.context.view_layer.update()
+    for o in (door, pull):
+        if o: mw = o.matrix_world.copy(); o.parent = hinge; o.matrix_world = mw
+    door.rotation_euler = (0, 0, 0)
+for old, new in (('Sedan', 'DRIVE_Sedan'), ('SUV4x4', 'DRIVE_SUV')):
+    o = bpy.data.objects.get(old)
+    if o: o.name = new
+bpy.context.view_layer.update()
+def three(v): return [round(v.x, 3), round(v.z, 3), round(-v.y, 3)]
+crowd, benches = [], []
+for o in list(sc.objects):
+    if o.type == 'MESH' and o.name.startswith(('RP1', 'RP2a', 'RP2b', 'RP3', 'MPax')):
+        crowd.append(three(o.matrix_world.translation) + [round(o.matrix_world.to_euler().z, 3)]); bpy.data.objects.remove(o, do_unlink=True)
+import re as _re
+for o in sc.objects:
+    if o.type == 'MESH' and (_re.match(r'^(BenchA|BenchB|RBenchA|RBenchB)\d+S(\.\d+)?$', o.name) or _re.match(r'^(BenchS|HaltBench)\d+$', o.name)):
+        mw = o.matrix_world; c = mw.translation; top = c.z + 0.03
+        benches.append([round(c.x, 3), round(top, 3), round(-c.y, 3), round(mw.to_euler().z, 3)])
+json.dump({'crowd': crowd, 'benches': benches}, open(OUT / 'gameplay.json', 'w'))
+print('crowd', len(crowd), 'benches', len(benches))
 
 # ---------------- map markers + spawn + stops (the game reads these)
 empty('SPAWN', (18.6, -4.5, 0.1))                        # on the street in front of Avir's gate
@@ -179,6 +203,9 @@ empty('AREA_Avir_Chowk_Metro', CHOWK_TOP); empty('AREA_Cyber_City_Metro', CYBER_
 empty('AREA_Cyber_City_Halt', (700.0, (hy0 + hy1) / 2, RPZ))
 for key, (dx, dy) in (('roz', (520, 22)), ('unf', (575, 22)), ('nova', (705, 23)), ('bai', (765, 22)), ('sky', (530, -36)), ('ganga', (760, -36))):
     empty(f'AREA_co_{key}', (dx, dy, 0.0))
+chai = bpy.data.objects.get('ChaiBox')
+if chai: empty('AREA_chai_station', chai.matrix_world.translation.copy())
+empty('DRIVESPOT_auto', (RAIL_OFF.x - 40, RAIL_OFF.y + 22, 0.0))
 for k in range(8): empty(f'AREA_shop_{k}', (640 + (-1 if k % 2 == 0 else 1) * 12.5, -30 - (k // 2) * 9.0, 0.0))
 # platform-side alighting points (front-of-train x where it stops; the game puts Avir on the platform beside the doors)
 # (beside the middle of the train: the local trails 185 m behind its front towards -x, the metro 87 m towards +x)

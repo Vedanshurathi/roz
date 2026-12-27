@@ -28,5 +28,12 @@ export class Sound {
   trainHorn(dist) { if (this.rate('train', 6)) this.tone([233, 294, 349], 1.3, 'sawtooth', 0.05 * Math.max(0.2, 1 - dist / 250)); }
   coin() { this.tone([988], 0.09, 'sine', 0.12); this.tone([1319], 0.22, 'sine', 0.12, 0.08); }
   fanfare() { [523, 659, 784, 1047].forEach((f, i) => this.tone([f], 0.22, 'triangle', 0.1, i * 0.13)); }
+  engine(v) {             // car engine: a low sawtooth whose pitch follows the speed
+    if (!this.ctx || !this.on) return; const c = this.ctx;
+    if (!this.eng) { const o = c.createOscillator(); o.type = 'sawtooth'; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = c.createGain(); g.gain.value = 0;
+      o.connect(f); f.connect(g); g.connect(this.master); o.start(); this.eng = { o, g }; }
+    const t = c.currentTime; this.eng.o.frequency.setTargetAtTime(38 + Math.abs(v) * 4.2, t, 0.1); this.eng.g.gain.setTargetAtTime(0.035 + Math.min(0.05, Math.abs(v) * 0.003), t, 0.1);
+    clearTimeout(this.engT); this.engT = setTimeout(() => this.eng && this.eng.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2), 200);
+  }
   toggle() { this.on = !this.on; if (this.master) this.master.gain.value = this.on ? 0.8 : 0; return this.on; }
 }
