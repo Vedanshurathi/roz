@@ -57,13 +57,16 @@ function toFloat(attr) {
 export async function loadWorld(scene, url, onProgress) {
   const gltf = await new GLTFLoader().loadAsync(url, (e) => onProgress && e.total && onProgress(e.loaded / e.total));
   const root = gltf.scene; root.updateMatrixWorld(true);
-  const markers = {}; const trains = {}; const lamps = []; const drives = {}; const doors = {};
+  const markers = {}; const trains = {}; const lamps = []; const drives = {}; const doors = {}; const buildings = [];
   root.traverse((o) => {
 
     const m = o.name.match(/^TRAIN_(L[APT]|MT)$/); if (m) trains[m[1]] = o;
     const dm = o.name.match(/^DRIVE_(\w+?)(\.\d+)?$/); if (dm && !drives[dm[1]]) drives[dm[1]] = o;
     const om = o.name.match(/^DOOR_(\w+?)(\.\d+)?$/); if (om && !doors[om[1]]) doors[om[1]] = o;
     if (/^(SPAWN|AREA_|STOP_|DRIVESPOT_)/.test(o.name)) markers[o.name.replace(/\.\d+$/, '')] = o.getWorldPosition(new THREE.Vector3());
+    { const hm = o.name.match(/^Villa(Opp|Back|Row)(\d+)GF$/); if (hm) buildings.push({ kind: 'home', name: 'house', seed: { Opp: 0, Back: 20, Row: 40 }[hm[1]] + +hm[2], face: hm[1] === 'Row' ? '+z' : '-z', box: new THREE.Box3().setFromObject(o) }); }
+    { const tm = o.name.match(/^Tower(\d+)Podium$/); if (tm) buildings.push({ kind: 'flat', name: 'apartment tower', seed: 60 + +tm[1], box: new THREE.Box3().setFromObject(o) }); }
+    { const cm = o.name.match(/^CitySB(-?\d+)$/); if (cm && o.isMesh) buildings.push({ kind: 'flat', name: 'building', seed: 100 + Math.abs(+cm[1]), box: new THREE.Box3().setFromObject(o) }); }
     if (/^(Hob|IslandTop)(\.\d+)?$/.test(o.name)) markers['OBJ_' + o.name.replace(/\.\d+$/, '')] = o.getWorldPosition(new THREE.Vector3());
     if (o.isMesh && /LampHead/.test(o.name)) lamps.push(o.getWorldPosition(new THREE.Vector3()));
   });
@@ -120,7 +123,7 @@ export async function loadWorld(scene, url, onProgress) {
   const stats = { drawMeshes: world.children.length, flat: [...buckets.values()].filter((b) => b.flat).length, colTris: colGeo.attributes.position.count / 3 };
   if (trains.MT) metroInterior(trains.MT);
   for (const k of ['LP', 'LA']) if (trains[k]) localInterior(trains[k], k === 'LP' ? 9 : 7);
-  return { collider, markers, lamps, drives, doors, trains: makeTrains(trains), stats, root: world };
+  return { collider, markers, lamps, drives, doors, buildings, trains: makeTrains(trains), stats, root: world };
 }
 // hide far chunks (phones): world meshes beyond drawDist from the camera are skipped
 export function cullWorld(W, cam, drawDist) {

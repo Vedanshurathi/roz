@@ -9,6 +9,8 @@ import { makeTextures } from './textures.js';
 import { Life, VEG, FOOD, PLACES, makeTalk, placeOf } from './life.js';
 import { Minimap, Bubbles } from './hud7.js';
 import { roofTanks, streetWires, kerbs, vendorCarts, Cows } from './look8.js';
+import { Interiors, findDoors } from './interiors.js';
+import { Career, TROPHIES, fmt } from './career.js';
 import { loadWorld, updateTrains, trainLocal, pushOutOfTrains, cullWorld, FLAT } from './world.js';
 import { loadNPC, updateNPC } from './npc.js';
 import { loadHumans, updateHumans } from './humans.js';
@@ -117,7 +119,7 @@ const phoneEl = $('phone'), pscr = $('pscr'), callEl = $('call'), talkEl = $('ta
 const cart = {}; let phoneView = 'home', ringT = 0, callCb = null;
 const vegOf = (k) => VEG.find((v) => v[0] === k);
 const UI = {
-  refresh() { const s = LIFE.s; statEl.innerHTML = `₹${s.money} · <i class="${s.hunger < 25 ? 'low' : ''}">🍛 ${s.hunger}%</i>`; if (phoneEl.classList.contains('open')) renderPhone(); },
+  refresh() { const s = LIFE.s; s.tickets ||= { metro: 0, rail: 0 }; const lv = s.level || 1, need = 120 * lv; statEl.innerHTML = `<b class="lv">Lv ${lv}</b><u class="xpb"><u style="width:${Math.round(100 * (s.xp || 0) / need)}%"></u></u> ₹${s.money} · <i class="${s.hunger < 25 ? 'low' : ''}">🍛 ${s.hunger}%</i>${s.subs ? ` · ▶️ ${fmt(s.subs)}` : ''}`; if (phoneEl.classList.contains('open')) renderPhone(); },
   incoming(name, text, onAccept) {
     $('cname').textContent = name; $('ctext').textContent = 'Incoming call…'; callEl.classList.add('show'); $('bphone').classList.add('ring'); ringT = 0.01; callCb = { onAccept, text };
   },
@@ -143,7 +145,8 @@ function renderPhone() {
     h = `<div class="wall">Avir’s Wallet<div>₹${s.money}</div><small>🍛 Hunger ${s.hunger}% · 🎒 ${Object.values(s.bag).reduce((a, b) => a + b, 0)} items</small></div>${t ? `<div class="trk">${t}</div>` : ''}
       <div class="apps"><div class="app" data-a="roz"><b style="background:#2fb35a">🥬</b>RozBazaar</div><div class="app" data-a="ride"><b style="background:#f5c518">🛺</b>Auto</div>
       <div class="app" data-a="bag"><b style="background:#6c5ce7">🎒</b>Bag</div><div class="app" data-a="food"><b style="background:#ff6b3d">🍛</b>Food</div>
-      <div class="app" data-a="bonus"><b style="background:#1e90ff">💸</b>RozPay</div><div class="app" data-a="tix"><b style="background:#c0262d">🎫</b>Tickets</div><div class="app" data-a="close"><b style="background:#444">✕</b>Close</div></div>`;
+      <div class="app" data-a="bonus"><b style="background:#1e90ff">💸</b>RozPay</div><div class="app" data-a="tix"><b style="background:#c0262d">🎫</b>Tickets</div><div class="app" data-a="tube"><b style="background:#e62117">▶️</b>AvirTube</div>
+      <div class="app" data-a="tasks"><b style="background:#ff8a1a">🔥</b>Daily</div><div class="app" data-a="trophy"><b style="background:#c9a227">🏆</b>Trophies</div><div class="app" data-a="close"><b style="background:#444">✕</b>Close</div></div>`;
   } else if (phoneView === 'roz') {
     const total = Object.entries(cart).reduce((a, [k, q]) => a + q * vegOf(k)[3], 0);
     h = `${back}<h3>RozBazaar <small>fresh sabzi · rider on an auto</small></h3>` + VEG.map(([k, n, e, pr]) => `<div class="veg"><span class="e">${e}</span><span class="n">${n}<small>₹${pr} / pack</small></span>
@@ -160,6 +163,17 @@ function renderPhone() {
   } else if (phoneView === 'food') {
     h = `${back}<h3>Food near you</h3>` + Object.values(FOOD).map(([n, pr, g]) => `<div class="veg"><span class="e">🍽️</span><span class="n">${n}<small>₹${pr} · hunger +${g}</small></span></div>`).join('') +
       '<p style="opacity:.7;font-size:12px">Chai Tapri & Mithai Ghar (Cyber City market), Kirana, Paan Corner, the Avir Nagar platform chai stall — or cook at home.</p>';
+  } else if (phoneView === 'tube') {
+    const vids = s.videos || []; const tv = vids.reduce((a, v) => a + v.views, 0);
+    h = `${back}<h3>AvirTube <small>@unfilteredavir · AI creator</small></h3><div class="wall" style="background:linear-gradient(135deg,#e62117,#ff8a1a)">${fmt(s.subs || 0)} subscribers<div style="font-size:16px">${fmt(tv)} views · ${vids.length} videos</div>
+      <small>${(s.subs || 0) >= 100000 ? '🥈 Silver Play Button unlocked!' : `Next: ${(s.subs || 0) < 1000 ? '1K' : (s.subs || 0) < 10000 ? '10K' : '100K Silver button'}`}</small></div>
+      <button class="pbtn" data-a="rec">${CAR.rec ? '⏹ Stop & upload' : '🎥 Start recording a vlog'}</button>` +
+      (vids.length ? vids.slice(0, 12).map((v) => `<div class="veg"><span class="e">🎬</span><span class="n">${v.title}<small>${fmt(v.views)} views · 👍 ${fmt(v.likes)} · ${v.secs}s · ⭐${v.quality}</small></span></div>`).join('') : '<p style="opacity:.7;font-size:13px">No videos yet. Record what you do — drive the metro, visit homes, offices, eat street food — the more you show, the more views you get.</p>');
+  } else if (phoneView === 'tasks') {
+    const d = s.daily || {}; h = `${back}<h3>Daily <small>🔥 ${d.streak || 1}-day streak</small></h3>` + (d.tasks || []).map((t) => `<div class="veg"><span class="e">${t.n >= t.goal ? '✅' : '⬜'}</span><span class="n">${t.label}<small>${t.n}/${t.goal} · +₹120</small></span></div>`).join('') +
+      (d.claimed === false ? `<button class="pbtn g" data-a="claimd">Claim today’s ₹${d.reward}</button>` : '<small style="opacity:.6">Come back tomorrow for a bigger streak reward!</small>');
+  } else if (phoneView === 'trophy') {
+    h = `${back}<h3>Trophies <small>${Object.keys(s.ach || {}).length}/${TROPHIES.length}</small></h3>` + TROPHIES.map(([id, e, n, d]) => `<div class="veg" style="opacity:${s.ach?.[id] ? 1 : 0.45}"><span class="e">${s.ach?.[id] ? e : '🔒'}</span><span class="n">${n}<small>${d} · +₹200</small></span></div>`).join('');
   } else if (phoneView === 'tix') {
     const T = s.tickets || { metro: 0, rail: 0 };
     h = `${back}<h3>Tickets <small>metro token · local ticket</small></h3><div class="veg"><span class="e">🚇</span><span class="n">Metro token<small>Avir Chowk ⇄ Cyber City · ₹20</small></span><span class="q">×${T.metro}</span></div>
@@ -175,7 +189,9 @@ function renderPhone() {
 pscr.addEventListener('click', (e) => {
   e.stopPropagation(); const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; SND.tone?.([660], 0.05, 'sine', 0.03);
   if (a === 'close') { phoneEl.classList.remove('open'); return; }
-  if (['home', 'roz', 'ride', 'bag', 'food', 'bonus', 'tix'].includes(a)) phoneView = a;
+  if (['home', 'roz', 'ride', 'bag', 'food', 'bonus', 'tix', 'tube', 'tasks', 'trophy'].includes(a)) phoneView = a;
+  else if (a === 'rec') toggleRec();
+  else if (a === 'claimd') { CAR.claimDaily(); SND.coin(); }
   else if (a.startsWith('buy:')) buyTicket(a.slice(4));
   else if (a.startsWith('plus:')) { const k = a.slice(5); cart[k] = Math.min(9, (cart[k] || 0) + 1); }
   else if (a.startsWith('minus:')) { const k = a.slice(6); cart[k] = Math.max(0, (cart[k] || 0) - 1); }
@@ -193,9 +209,9 @@ UI.refresh(); statEl.addEventListener('click', (e) => { e.stopPropagation(); if 
 // talking
 let talkN = 0;
 function startTalk(t) {
-  const p = player.root.position; const T = makeTalk(p, (t.seed ?? 0) + talkN++, t.w ? t.w.fem : (t.seed % 18) >= 9);
+  const p = player.root.position; const T = makeTalk(p, (t.seed ?? 0) + talkN++, t.w ? t.w.fem : t.fem ?? (t.seed % 18) >= 9, t.place);
   if (t.w) { const w = t.w; w.talking = { x: p.x, z: p.z }; if (!w.paused) { w.walk.fadeOut(0.3); w.idle.reset().fadeIn(0.3).play(); } }
-  player.mode = 'pose'; player.poseClip = 'TalkStand'; player.face = Math.atan2(t.x - p.x, t.z - p.z); LIFE.eatT = 0;
+  player.mode = 'pose'; player.poseClip = 'TalkStand'; player.face = Math.atan2(t.x - p.x, t.z - p.z); LIFE.eatT = 0; CAR?.event('talk');
   $('tname').textContent = `${T.name}:`; $('tline').textContent = T.line;
   const R = $('treplies'); R.innerHTML = ''; for (const r of [...T.replies, 'Bye 👋']) { const b = document.createElement('button'); b.textContent = r; R.appendChild(b);
     b.addEventListener('click', (e) => { e.stopPropagation(); $('tname').textContent = 'Avir:'; $('tline').textContent = r; R.innerHTML = '';
@@ -207,7 +223,7 @@ function endTalk(t) { talkEl.classList.remove('show'); if (t.w) { t.w.talking = 
 function eat(label, price, gain) {
   if (LIFE.s.money < price) { MIS.toast(`💸 ₹${price} chahiye — RozPay app se daily ₹200 lo`); return; }
   LIFE.money(-price); LIFE.s.hunger = Math.min(100, LIFE.s.hunger + gain); LIFE.save(); UI.refresh();
-  player.mode = 'pose'; player.poseClip = 'Eat'; LIFE.eatT = 4.2; SND.coin(); MIS.toast(`😋 ${label}${price ? ` · ₹${price}` : ''} · hunger +${gain}`);
+  player.mode = 'pose'; player.poseClip = 'Eat'; LIFE.eatT = 4.2; SND.coin(); CAR?.event(price ? 'food' : 'meal'); MIS.toast(`😋 ${label}${price ? ` · ₹${price}` : ''} · hunger +${gain}`);
 }
 const vegCount = () => Object.values(LIFE.s.bag).reduce((a, b) => a + b, 0);
 function takeOver(v) {      // a stopped traffic car or auto becomes drivable: the driver hops out and Avir takes the wheel
@@ -231,7 +247,7 @@ function enterCab(st) {
   if (!st) st = W.trains.find((t) => t.k === 'MT'); if (!st) return;
   player.inTrain = { st, along: 0.45, lat: 0, car: 0 }; player.riding = player.inTrain; player.mode = 'cab'; player.trainSit = false; st.driver = { throttle: 0 };
   const f = st.fwd; player.yaw = Math.atan2(-f.x, -f.z); player.pitch = 0.04; document.body.classList.add('cab', 'driving');
-  MIS.toast(`🚇 You are driving Metro A1! ${isTouch ? 'GAS / BRAKE' : 'W = power · S = brake'} — stop on the green mark`); $('menu').style.display = 'none';
+  CAR.event('metro_drive'); MIS.toast(`🚇 You are driving Metro A1! ${isTouch ? 'GAS / BRAKE' : 'W = power · S = brake'} — stop on the green mark`); $('menu').style.display = 'none';
 }
 function endCab() { const st = player.inTrain?.st; if (st) st.driver = null; ATM.headlight = null; document.body.classList.remove('cab', 'driving'); player.mode = 'train'; if (player.inTrain) { player.inTrain.along = -3.2; player.inTrain.lat = 0; } }
 tap('bdrive', () => { if (player.mode === 'car') leaveMode(); if (player.mode === 'cab') return; enterCab(); });
@@ -260,7 +276,7 @@ function updateCab() {
   if (st.msg) { const m = st.msg; st.msg = null;
     if (m.missed) { MIS.toast(`🚨 ${m.missed} chhoot gaya! Next station…`); }
     else { const e = m.err; const [txt, pay] = e < 1.5 ? ['🎯 Theek nishan! Perfect stop', 50] : e < 4 ? ['👍 Accha stop', 20] : [`😅 ${e.toFixed(1)} m door ruk gaye`, 5];
-      LIFE.money(pay); MIS.toast(`${txt} at ${m.name} · +₹${pay}`); SND.coin(); } }
+      LIFE.money(pay); MIS.toast(`${txt} at ${m.name} · +₹${pay}`); SND.coin(); if (e < 1.5) CAR.event('perfect_stop'); } }
 }
 // ---------------- v8 street look: roof tanks, wires, kerbs, vendor carts, cows, warm grade, photo mode
 const LOOK = {
@@ -284,6 +300,69 @@ function photo() {
   return c;
 }
 tap('bphoto', photo); addEventListener('keydown', (e) => { if (e.code === 'KeyC') photo(); });
+// ---------------- v10: enter every building, creator career, daily rewards
+const CAR = new Career(LIFE, { toast: (m) => MIS.toast(m), sound: SND, refresh: () => UI.refresh() });
+const INT = new Interiors(scene, HUM.statics);
+const BDOORS = findDoors(W.buildings, W.collider);
+const LIFTS = Object.entries(W.markers).filter(([k]) => /^AREA_co_/.test(k)).map(([k, p]) => ({ co: k.slice(8), p }));
+let inside = null, lastMeal = -1e9, workT = 0;
+function fade(cb) { if (params.has('shot')) { cb(); return; } const f = $('fade'); f.style.opacity = 1; setTimeout(() => { try { cb(); } catch (e) { console.error('fade cb', e.message, e.stack); } setTimeout(() => (f.style.opacity = 0), 120); }, 260); }
+function enterBuilding(kind, seed, opts, back) {
+  fade(() => {
+    if (player.mode !== 'walk') leaveMode(); const cur = INT.enter(kind, seed, opts); inside = { ...cur, back };
+    player.collider = cur.collider; player.teleport(cur.door.clone().add(new THREE.Vector3(0, 0.3, 1.0))); player.yaw = Math.PI; player.face = 0; player.pitch = 0.18; player.dist = Math.min(player.dist, 3.2);
+    ATM.indoor = cur.lights.map(([p, c, i]) => [p, c, i]); SND.tone?.([660, 523], 0.25, 'sine', 0.05);
+    const greet = { aunty: 'Arre beta, aao aao! 🙏', uncle: 'Avir! Baitho baitho', cousin: 'Bhaiya! Selfie? 🤳', reception: `Welcome to ${cur.info.name || ''}!`, boss: 'Ah Avir, perfect timing!', staff: 'Hi Avir! 👋' };
+    cur.people.slice(0, 2).forEach((pp, i) => setTimeout(() => pp.obj && BUB.say(pp.obj, greet[pp.line] || 'Namaste!', 3.2), 400 + i * 900));
+    if (kind === 'office') { CAR.event('office', cur.info.name); MIS.toast(`🏢 ${cur.info.name} · ${opts.co === 'unf' ? 'Avir’s creator studio is on this floor 🎥' : 'sit at a free desk to work a shift (₹)'}`); }
+    else { CAR.event('house'); MIS.toast(kind === 'home' ? '🏠 Ghar mein swagat! Sofa pe TV, dining pe khana, bed pe aaram' : '🏢 A city flat — say hello to the family'); }
+  });
+}
+function exitBuilding() {
+  if (!inside) return; const back = inside.back;
+  fade(() => { INT.exit(); inside = null; player.collider = W.collider; ATM.indoor = null; player.mode = 'walk'; player.trainSit = false; player.workSeat = false;
+    player.teleport(back.p.clone().add(back.out.clone().multiplyScalar(1.2)).add(new THREE.Vector3(0, 0.3, 0))); player.yaw = Math.atan2(-back.out.x, -back.out.z) + Math.PI; });
+}
+function insideAction(p) {
+  const I = inside; if (!I) return null;
+  if (player.mode === 'sit') return ['Stand up', 'E · Stand up', () => { player.mode = 'walk'; player.workSeat = false; player.root.position.addScaledVector(new THREE.Vector3(Math.sin(player.face), 0, Math.cos(player.face)), 0.6); }];
+  if (player.mode !== 'walk') return null;
+  if (I.door.distanceTo(p) < 1.6) return ['Go out', 'E · Go outside', exitBuilding];
+  for (const st of I.seats) if (st.p.distanceTo(p.clone().add(new THREE.Vector3(0, 0.42, 0))) < 1.1) return [st.work ? 'Work' : 'Sit', st.work ? 'E · Work a shift at this desk (₹)' : 'E · Sit and watch TV', () => {
+    player.mode = 'sit'; player.face = st.yaw; player.root.position.copy(st.p); player.sitDrop = -0.47; player.sitBack = 0.06; player.yaw = st.yaw + 0.5; player.pitch = 0.15; player.workSeat = !!st.work; workT = 0;
+    if (st.work) MIS.toast('💻 Working… every few seconds earns ₹60'); }];
+  const S = I.spots;
+  if (S.dine && S.dine.distanceTo(p) < 1.6) return ['Eat', 'E · Eat with the family', () => { if (performance.now() - lastMeal < 120000) { MIS.toast('😄 Aunty: “Abhi toh khaya tha beta!”'); return; } lastMeal = performance.now(); eat('Aunty ke haath ka khana — dal, chawal, roti', 0, 45); }];
+  if (S.stove && S.stove.distanceTo(p) < 1.6) return ['Cook', 'E · Make chai for everyone', () => { eat('Adrak wali chai ☕', 0, 12); CAR.event('cook'); }];
+  if (S.fridge && S.fridge.distanceTo(p) < 1.5) return ['Snack', 'E · Grab a snack from the fridge', () => eat('Thandi lassi 🥛', 0, 10)];
+  if (S.bed && S.bed.distanceTo(p) < 1.8) return ['Sleep', 'E · Sleep till morning', () => fade(() => { ATM.time = 7.0; LIFE.s.hunger = Math.max(10, LIFE.s.hunger - 15); LIFE.save(); CAR.xp(20); MIS.toast('🌅 Good morning! Game saved'); })];
+  if (S.coffee && S.coffee.distanceTo(p) < 1.6) return ['Coffee', 'E · Coffee from the machine', () => eat('Cappuccino ☕', 0, 8)];
+  if (S.studio && S.studio.distanceTo(p) < 2.2) return ['Shoot', CAR.rec ? 'E · Film a studio segment' : 'E · Start recording in the studio', () => { if (!CAR.rec) toggleRec(); CAR.event('studio'); MIS.toast('🎬 Lights, camera… action! Studio segment recorded'); }];
+  for (const pp of I.people) if (pp.w.distanceTo(p) < 1.6) return ['Talk', 'E · Talk', () => startTalk({ x: pp.w.x, z: pp.w.z, seed: pp.k + I.seed, fem: pp.k >= 9, place: I.kind === 'office' ? 'office' : 'home' })];
+  return 'none';
+}
+function outsideBuildingAction(p) {
+  for (const d of BDOORS) if (Math.hypot(d.p.x - p.x, d.p.z - p.z) < 1.8 && Math.abs(d.p.y - p.y) < 1.6) return ['Enter', `E · Knock and enter the ${d.name}`, () => { SND.tone?.([880, 660], 0.3, 'sine', 0.05); enterBuilding(d.kind, d.seed, {}, d); }];
+  for (const L of LIFTS) if (L.p.distanceTo(p) < 6) return ['Lift', 'E · Take the lift to the office floor', () => enterBuilding('office', 7 + L.co.length, { co: L.co }, { p: L.p.clone(), out: new THREE.Vector3(0, 0, 1) })];
+  return null;
+}
+// recording
+function toggleRec() {
+  if (!CAR.rec) { if (!CAR.canRecord()) { MIS.toast('⚠️ This browser can’t record video'); return; } CAR.startRec(renderer.domElement, SND.ctx, SND.master); document.body.classList.add('rec'); recT = 0; MIS.toast('🔴 Recording… do something fun! Tap 🎥 again to stop'); return; }
+  document.body.classList.remove('rec'); const r = CAR.stopRec(); if (!r) return;
+  MIS.toast(`▶️ Uploaded to AvirTube: “${r.video.title}”`); SND.fanfare();
+  r.blob.then((b) => { if (!b || !b.size || params.has('shot')) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `avir-world-vlog-${r.video.id}.${r.ext}`; document.body.appendChild(a); a.click(); a.remove(); });
+  renderPhone();
+}
+let recT = 0;
+tap('brec', toggleRec); addEventListener('keydown', (e) => { if (e.code === 'KeyR') toggleRec(); });
+// daily login reward
+{ const d = CAR.daily(); if (d) setTimeout(() => { $('dtitle').textContent = `🔥 Day ${d.streak} streak!`; $('dbody').innerHTML = `Today’s reward: <b>₹${d.reward}</b><br><small>Come back tomorrow for ₹${[100, 150, 200, 300, 400, 600, 1000][Math.min(6, d.streak)]}</small><br><br>` + d.tasks.map((t) => `⬜ ${t.label}`).join('<br>');
+  $('daily').classList.add('show'); }, params.has('shot') ? 0 : 1500); }
+tap('dclaim', () => { CAR.claimDaily(); SND.coin(); $('daily').classList.remove('show'); UI.refresh(); });
+// continue where you left off
+if (LIFE.s.pos && !params.has('shot')) { player.teleport(new THREE.Vector3(...LIFE.s.pos)); setTimeout(() => MIS.toast('👋 Welcome back, Avir! Continuing where you left off'), 1800); }
+let saveT = 0;
 setP(1, 'Ready'); console.log('world stats', JSON.stringify({ ...W.stats, look: LOOK, crowd: HUM.nInst, walkers: HUM.walkers.length, cars: garage.cars.length, doors: DOORS.length, benches: benches.length }));
 
 const load = $('load'), play = $('play');
@@ -336,7 +415,7 @@ function tryEnterTrain() {      // walk into an open doorway of a stopped local 
     const near = doorList(st).find((a) => Math.abs(a - along) < 0.75);
     if (near !== undefined) {
       player.inTrain = { st, along: near, lat: Math.sign(lat || 1) * (half - 0.4), car: Math.max(0, Math.floor(-near / 20.6)) };
-      player.riding = player.inTrain; player.mode = 'train'; SND.coin(); checkTicket(st.s.ride); MIS.toast(st.s.ride === 'metro' ? '🚇 In Metro A1 — step out at the next station' : '🚆 In the Avir Local — hold on at the door!'); return true;
+      player.riding = player.inTrain; player.mode = 'train'; SND.coin(); checkTicket(st.s.ride); CAR.event('train'); MIS.toast(st.s.ride === 'metro' ? '🚇 In Metro A1 — step out at the next station' : '🚆 In the Avir Local — hold on at the door!'); return true;
     }
   }
   return false;
@@ -345,6 +424,7 @@ function tryEnterTrain() {      // walk into an open doorway of a stopped local 
 const actEl = $('bact'), promptEl = $('prompt');
 function findAction() {
   const p = player.root.position;
+  if (inside) { const a = insideAction(p); return a === 'none' ? null : a; }
   if (player.mode === 'cab') { const st = player.inTrain.st; return Math.abs(st.v) < 0.3 ? ['Leave cab', 'E · Leave the driver’s cab', endCab] : null; }
   if (player.mode === 'sit' && player.trainSit) return ['Stand up', 'E · Stand up', () => { player.trainSit = false; player.mode = 'train'; player.inTrain.lat *= 0.35; }];
   if (player.mode === 'car') return Math.abs(car.v) < 2.5 ? ['Get out', car.s.bike ? 'E · Get off the bike' : 'E · Get out of the car', leaveMode] : null;
@@ -357,16 +437,17 @@ function findAction() {
       player.yaw = player.face + 0.55; player.pitch = 0.12; }];
   }
   if (player.mode === 'pose' || player.mode === 'passenger') return null;
-  const R = LIFE.ride; if (R && R.state === 'waiting' && R.auto.position.distanceTo(p) < 3.2) return ['Sit', 'E · Sit in the auto', () => LIFE.sitInAuto()];
+  const R = LIFE.ride; if (R && R.state === 'waiting' && R.auto.position.distanceTo(p) < 3.2) return ['Sit', 'E · Sit in the auto', () => { LIFE.sitInAuto(); CAR.event('auto'); }];
   const hob = W.markers.OBJ_Hob, isl = W.markers.OBJ_IslandTop;
   if (hob && hob.distanceTo(p) < 2.2 && !LIFE.cooking) return ['Cook', vegCount() >= 2 ? 'E · Cook sabzi (uses 2 items)' : 'E · Cook (need 2 sabzi — 📱 RozBazaar)', () => {
     if (vegCount() < 2) { MIS.toast('🥬 Fridge khaali! Order sabzi on 📱 → RozBazaar'); return; }
     let n = 2; for (const k of Object.keys(LIFE.s.bag)) while (n && LIFE.s.bag[k] > 0) { LIFE.s.bag[k]--; n--; }
-    LIFE.cooking = { t: 10 }; LIFE.save(); UI.refresh(); SND.tone?.([220, 330], 0.2, 'sawtooth', 0.02); MIS.toast('🍳 Tadka lag raha hai… 10 seconds'); }];
+    LIFE.cooking = { t: 10 }; LIFE.save(); UI.refresh(); CAR.event('cook'); SND.tone?.([220, 330], 0.2, 'sawtooth', 0.02); MIS.toast('🍳 Tadka lag raha hai… 10 seconds'); }];
   if (isl && isl.distanceTo(p) < 2.6 && LIFE.s.cooked > 0) return ['Eat', 'E · Eat ghar ka khana', () => { LIFE.s.cooked--; eat('Ghar ka khana — sabzi roti', 0, 55); }];
   const c = garage.nearest(p, 2.2);
-  if (c) return ['Drive', `E · Drive ${c.label}`, () => { car = c; player.mode = 'car'; document.body.classList.add('driving'); MIS.toast(`🚗 ${c.label} — ${isTouch ? 'joystick steers · GAS / BRAKE' : 'W/S throttle · A/D steer · Space handbrake'}`); }];
+  if (c) return ['Drive', `E · Drive ${c.label}`, () => { car = c; player.mode = 'car'; CAR.event(c.s.bike ? 'bike' : 'car'); document.body.classList.add('driving'); MIS.toast(`🚗 ${c.label} — ${isTouch ? 'joystick steers · GAS / BRAKE' : 'W/S throttle · A/D steer · Space handbrake'}`); }];
   for (const v of NPC.vehicles) if (v.half < 4 && Math.abs(v.v) < 0.6 && v.mesh.position.distanceTo(p) < v.half + 1.4) return ['Drive', 'E · Borrow this car', () => takeOver(v)];
+  { const b = player.mode === 'walk' ? outsideBuildingAction(p) : null; if (b) return b; }
   for (const d of DOORS) if (d.center.distanceTo(p) < 3.6) return [d.target ? 'Close' : 'Open', `E · ${d.target ? 'Close' : 'Open'} the ${d.name}`, () => { d.target = d.target ? 0 : 1; SND.tone([330], 0.15, 'triangle', 0.05); }];
   for (const b of benches) if (b.p.distanceTo(p.clone().add(new THREE.Vector3(0, 0.45, 0))) < 1.3) return ['Sit', 'E · Sit on the bench', () => {
     player.mode = 'sit'; player.face = b.yaw; player.root.position.set(b.p.x, b.p.y, b.p.z); player.sitDrop = -0.47; player.sitBack = 0.06; player.yaw = b.yaw + 0.5; player.pitch = 0.12; }];
@@ -389,7 +470,7 @@ function action() {
 }
 
 // headless test hooks: ?shot=1 then window.__avir.step(seconds, {KeyW:true}) / teleport / act()
-window.__avir = { player, W, NPC, HUM, garage, DOORS, LIFE, photo, COWS, UI, startTalk, endCall, togglePhone, eat, enterCab, endCab, buyTicket, BUB, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
+window.__avir = { player, W, NPC, HUM, garage, DOORS, LIFE, photo, COWS, CAR, INT, BDOORS, LIFTS, enterBuilding, exitBuilding, toggleRec, get inside() { return inside; }, UI, startTalk, endCall, togglePhone, eat, enterCab, endCab, buyTicket, BUB, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
   step: (sec, keys = {}) => { Object.assign(player.keys, keys); const n = Math.round(sec * 30); for (let i = 0; i < n; i++) frame(1 / 30, true); player.keys = {}; ATM.forceShadow = true; render(); },
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio() }),
   teleport: (x, y, z, yaw) => { player.teleport(new THREE.Vector3(x, y, z)); if (yaw !== undefined) player.yaw = yaw; }, act: () => { player.actReq = true; } };
@@ -424,10 +505,15 @@ function frame(dt, headless = false) {
     if (d.open < 0.85 && player.mode === 'car' && car && d.box.clone().expandByScalar(1.2).containsPoint(car.holder.position.clone().setY(d.center.y))) car.v = -car.v * 0.3;
   }
   action();
-  LIFE.update(dt, { running: player.keys?.ShiftLeft || player.run, receive: () => { if (player.mode === 'walk') { player.mode = 'pose'; player.poseClip = 'Receive'; LIFE.eatT = 1.6; } } });
+  LIFE.update(dt, { running: player.keys?.ShiftLeft || player.run, receive: () => { CAR.event('delivery'); if (player.mode === 'walk') { player.mode = 'pose'; player.poseClip = 'Receive'; LIFE.eatT = 1.6; } } });
   if (ringT > 0) { ringT += dt; if (ringT % 1.2 < dt) SND.tone?.([880, 660], 0.18, 'sine', 0.06); if (ringT > 24) endCall(true); }
   { const t = trackText(); trackEl.textContent = t; trackEl.classList.toggle('show', !!t); }
-  updateLED();
+  updateLED(); INT.update(dt, performance.now() / 1000); CAR.update(dt);
+  if (inside && player.workSeat) { workT += dt; if (workT > 8) { workT = 0; LIFE.money(60); CAR.event('work'); const boss = inside.people.find((q) => q.line === 'boss'); if (boss?.obj && Math.random() < 0.5) BUB.say(boss.obj, ['Shabaash Avir! 👏', 'Great work!', 'Deadline met! 🎉'][(Math.random() * 3) | 0], 2.5); } }
+  if (CAR.rec) { recT += dt; $('recp').textContent = `● REC ${Math.floor(recT / 60)}:${String(Math.floor(recT % 60)).padStart(2, '0')}`;
+    if (ATM.night > 0.6 && !CAR.rec.ev.night) CAR.rec.ev.night = 1; if (ATM.rain > 0.5 && !CAR.rec.ev.rain) CAR.rec.ev.rain = 1;
+    if (COWS.positions().some((q) => q.distanceTo(player.root.position) < 5) && !CAR.rec.ev.cow) CAR.event('cow'); }
+  saveT += dt; if (saveT > 8 && !inside && player.mode === 'walk' && !params.has('shot')) { saveT = 0; LIFE.s.pos = player.root.position.toArray().map((v) => +v.toFixed(2)); LIFE.save(); }
   { const D = LIFE.delivery, R = LIFE.ride;
     if (D && D.state === 'walking' && D.rider && !D.said) { D.said = true; BUB.say(D.rider.obj, 'Aa gaya bhaiya! 🛺', 4); }
     if (R && R.state === 'waiting' && !R.said) { R.said = true; BUB.say(R.auto, 'Kahan chalna hai, sahab? 🛺', 4, 2.2); } }
@@ -439,7 +525,7 @@ function frame(dt, headless = false) {
   if (!headless && phoneEl.classList.contains('open') && (fpsN % 30 === 0)) renderPhone();
   COWS.update(dt, player.mode === 'walk' ? player.root.position : new THREE.Vector3(1e5, 0, 1e5));
   NPC.obstacles = [LIFE.delivery?.auto.position, LIFE.ride?.auto.position, ...COWS.positions()].filter(Boolean);
-  const honk = updateNPC(NPC, dt, player); honkEl.style.opacity = honk ? 1 : 0;
+  const honk = updateNPC(NPC, dt, player) && !inside; honkEl.style.opacity = honk ? 1 : 0;
   const p = player.root.position; const under = p.y < -3;
   updateHumans(HUM, dt, [{ x: p.x, y: p.y, z: p.z, r: player.mode === 'car' ? 2.6 : 0.7 }], camera.position);
   ATM.update(dt, player, under); MIS.update(dt, player, W.trains);
@@ -452,7 +538,7 @@ function frame(dt, headless = false) {
   if (!headless && $('menu').style.display === 'block') trainEl.textContent = info.join('\n');
 }
 let lastDt = 1 / 60;
-function render() { ATM.render(lastDt); }
+function render() { ATM.render(lastDt); if (CAR.rec) CAR.frame(renderer.domElement, GRADE); }
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   if (params.has('shot')) return;

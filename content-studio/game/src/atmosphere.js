@@ -102,6 +102,7 @@ export class Atmosphere {
     this.hemi.intensity = (0.18 + 0.34 * day) * (1 - 0.3 * r) * (under ? 0.7 : 1);
     this.hemi.color.copy(C(0xa9c8ff).lerp(C(0x2a3a66), this.night)); this.hemi.groundColor.copy(C(0x6a4a2c).lerp(C(0x101018), this.night));   // cool sky fill, warm bounce
     this.scene.environmentIntensity = (0.2 + 0.32 * day) * (1 - 0.3 * r) * (under ? 0.6 : 1);
+    if (this.indoor) { this.sun.intensity *= 0.15; this.hemi.intensity *= 0.5; this.scene.environmentIntensity *= 0.55; }   // indoors: lamp-lit, warm, not sunlit
     const key = Math.round(el / 3) * 3 + Math.round(r * 4) * 1000;
     if (this.pmrem && key !== this.envKey) {        // re-bake the sky into the environment map when the sun moved ~3 degrees
       this.envKey = key; const su = this.envSky.material.uniforms, mu = this.sky.material.uniforms;
@@ -132,9 +133,12 @@ export class Atmosphere {
       near.forEach(([q], i) => this.lampLights[i].position.copy(q).add(new THREE.Vector3(0, -0.4, 0)));
     }
     for (const l of this.lampLights) { l.intensity = under ? 0 : 14 * this.night; l.distance = 16; }
+    if (this.indoor) {      // inside a building: the light pool becomes the room's ceiling lights; no rain indoors
+      this.lampLights.forEach((l, i) => { const L = this.indoor[i]; if (L) { l.position.copy(L[0]); l.color.setHex(L[1]); l.intensity = L[2] * 1.15; l.distance = 10; } else l.intensity = 0; });
+    } else for (const l of this.lampLights) l.color.setHex(0xffc98a);
     if (this.headlight) { const l = this.lampLights[5]; l.position.copy(this.headlight); l.intensity = 70; l.distance = 45; }   // the metro cab's headlamp lights the tunnel ahead
     // rain + wet ground
-    const dm = this.drops.material; dm.opacity = 0.7 * r * (under ? 0 : 1);
+    const dm = this.drops.material; dm.opacity = 0.7 * r * (under || this.indoor ? 0 : 1);
     if (r > 0.01 && !under) {
       const a = this.drops.geometry.attributes.position, arr = a.array, c = this.camera.position, fall = dt * 22;
       for (let i = 0; i < arr.length; i += 6) {

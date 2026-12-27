@@ -170,7 +170,11 @@ const LINES = {
           ['RozBazaar se sabzi mangwayi? 10 minute mein aa jaati hai!', ['Haan, phone se order kiya', 'Abhi karta hoon']]],
   cyber: [['Bhai yahan RozBazaar ka office hai, interview dene aaya hoon 🤞', ['All the best!', 'Tension mat lo']], ['Lunch break hai, market chalein? Vada pav mast hai', ['Chalo!', 'Baad mein']],
           ['Unfiltered Studios dekha? Avir ka studio hai!', ['Main hi Avir hoon 😎', 'Haan, ekdum cool']]],
+  home: [['Arre Avir beta! Chai piyoge? ☕', ['Haan aunty, zaroor!', 'Abhi nahi, shukriya']], ['Beta, khana kha ke jaana! 🍛', ['Pakka aunty!', 'Pet bhara hai']],
+         ['Tumhara naya video dekha, bahut badhiya! 📱', ['Thank you uncle! 🙏', 'Subscribe kiya?']], ['Cricket dekh rahe ho? India jeet raha hai! 🏏', ['Haan! Score kya hai?', 'Main baad mein dekhunga']]],
+  office: [['Avir! Meeting 5 minute mein hai 😬', ['Aa raha hoon!', 'Slides ready hain']], ['Coffee machine phir se kharab hai ☕', ['Chai pe chalo phir', 'Main theek karta hoon']],
+           ['Boss ne kaha aaj deadline hai 😅', ['Ho jayega!', 'Kal tak?']], ['Tumhara reel office mein viral hai! 🔥', ['Haha, thank you!', 'Share karo aur']]],
   any: [['Namaste! Kaise ho?', ['Badhiya! Aap?', 'Sab mast']], ['Aaj mausam accha hai na?', ['Haan, ghoomne ka din hai', 'Baarish aa sakti hai']]],
 };
 export function placeOf(p) { if (p.y < -3) return 'metro'; if (p.z > 120) return 'station'; if (p.x > 450) return 'cyber'; if (Math.abs(p.x) < 180 && p.z < 60) return 'villa'; return 'any'; }
-export function makeTalk(p, seed, fem) { const pool = [...LINES[placeOf(p)], ...LINES.any]; const k = Math.abs(seed) % pool.length; return { name: (fem ? NAMES.f : NAMES.m)[Math.abs(seed * 7) % 10], line: pool[k][0], replies: pool[k][1] }; }
+export function makeTalk(p, seed, fem, place) { const pool = place ? LINES[place] : [...LINES[placeOf(p)], ...LINES.any]; const k = Math.abs(seed) % pool.length; return { name: (fem ? NAMES.f : NAMES.m)[Math.abs(seed * 7) % 10], line: pool[k][0], replies: pool[k][1] }; }

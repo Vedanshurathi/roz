@@ -43,7 +43,7 @@ export async function loadHumans(scene, url, crowd, opts = {}) {
     walk.play(); walk.time = Math.random(); scene.add(c);
     walkers.push({ obj: c, show, fem: show >= 9, w, len, s: ((i * 97) % 100) / 100 * len, dir: i % 2 ? 1 : -1, v: 1.15 + (i % 5) * 0.08, off: ((i * 31) % 10 - 5) / 7, mixer, walk, idle, pause: 0, paused: false });
   }
-  return { walkers, nInst, rig, mat, clips, crowd: crowd || [], rider: NV };
+  return { walkers, nInst, rig, mat, clips, crowd: crowd || [], rider: NV, statics };
 }
 export function updateHumans(H, dt, avoid, cam) {
   for (const c of H.walkers) {
