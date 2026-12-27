@@ -21,6 +21,8 @@ function upgradeMaterial(m) {
   }
   const n = (m.name || '').split('.')[0];
   for (const [pre, tex, sc, mode] of MAT_RULES) if (n.startsWith(pre)) { triplanar(m, TEX[tex], sc, mode || 'all'); break; }
+  if (/^asphalt/i.test(n)) { if (m.userData.tri) m.color.setRGB(0.85, 0.85, 0.88); else m.color.setRGB(0.2, 0.2, 0.21); }   // mid-grey Indian asphalt, not black
+  if (/^groundGrass/.test(n)) m.color.setRGB(0.2, 0.3, 0.11);
   if (m.emissiveIntensity !== undefined && m.emissive && m.emissive.getHex() !== 0) m.emissiveIntensity = Math.min(m.emissiveIntensity, 3.0);
   m.envMapIntensity = 0.9;
   return m;

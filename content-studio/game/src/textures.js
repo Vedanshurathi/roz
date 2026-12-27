@@ -23,8 +23,8 @@ export function makeTextures() {
   TEX.tiles = canvas(1024, (g, s) => { g.fillStyle = '#c9c9c4'; g.fillRect(0, 0, s, s); const R = rnd(9);
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 196 + R() * 18; g.fillStyle = `rgb(${v},${v},${v - 3})`; g.fillRect(x * 128 + 2, y * 128 + 2, 124, 124); }
     g.globalAlpha = 0.25; noiseFill(g, s, 'rgba(0,0,0,0)', 0.12, 900, 0.6, 2.2); });
-  TEX.asphalt = canvas(1024, (g, s) => noiseFill(g, s, '#2a2c2f', 0.28, 6000, 0.5, 2.0, 5));
-  TEX.grass = canvas(1024, (g, s) => { noiseFill(g, s, '#4f7a2c', 0.22, 7000, 0.6, 3.0, 11); g.globalAlpha = 0.18; noiseFill(g, s, 'rgba(0,0,0,0)', 0.5, 120, 14, 40, 12); });
+  TEX.asphalt = canvas(1024, (g, s) => noiseFill(g, s, '#55575b', 0.24, 6000, 0.5, 2.0, 5));
+  TEX.grass = canvas(1024, (g, s) => { noiseFill(g, s, '#6f9636', 0.24, 7000, 0.6, 3.0, 11); g.globalAlpha = 0.18; noiseFill(g, s, 'rgba(0,0,0,0)', 0.5, 120, 14, 40, 12); });
   TEX.gravel = canvas(1024, (g, s) => noiseFill(g, s, '#77716a', 0.45, 9000, 1.0, 3.2, 7));
   TEX.concrete = canvas(1024, (g, s) => noiseFill(g, s, '#9c9a95', 0.16, 5000, 0.6, 4.0, 13));
   TEX.paving = canvas(1024, (g, s) => { g.fillStyle = '#8c857b'; g.fillRect(0, 0, s, s); const R = rnd(4);
@@ -54,7 +54,18 @@ export function triplanar(mat, tex, scale = 2.0, mode = 'all') {
         vec3 bw = pow(abs(normalize(vTriN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
         vec3 tp = vTriPos * triScale;
         vec4 tx = texture2D(triMap, tp.zy) * bw.x + texture2D(triMap, tp.xz) * bw.y + texture2D(triMap, tp.xy) * bw.z;
-        ${mode === 'facade' ? 'tx = mix(tx, vec4(1.0), bw.y);' : ''}
+        ${mode === 'facade' ? `tx = mix(tx, vec4(1.0), bw.y);
+        {   // Indian street look: every block gets its own pastel paint, darker floor bands and rain/grime streaks
+          vec2 blk = floor(vTriPos.xz / 13.0); float hsh = fract(sin(dot(blk, vec2(41.3, 289.1))) * 43758.5453);
+          vec3 pal[8]; pal[0] = vec3(0.95, 0.72, 0.68); pal[1] = vec3(0.95, 0.80, 0.45); pal[2] = vec3(0.66, 0.85, 0.72); pal[3] = vec3(0.62, 0.79, 0.92);
+          pal[4] = vec3(0.86, 0.56, 0.40); pal[5] = vec3(0.94, 0.88, 0.75); pal[6] = vec3(0.79, 0.71, 0.90); pal[7] = vec3(0.98, 0.93, 0.86);
+          int pi = int(hsh * 7.99); vec3 paint = pal[0]; for (int k = 1; k < 8; k++) if (k == pi) paint = pal[k];
+          float wall = smoothstep(0.55, 0.75, dot(tx.rgb, vec3(0.333)));                   // only the plaster, not the window glass
+          float band = 1.0 - 0.18 * (1.0 - smoothstep(0.0, 0.12, abs(fract(vTriPos.y / 3.0) - 0.04)));
+          float streak = 1.0 - 0.16 * smoothstep(0.55, 1.0, fract(sin(floor(vTriPos.x * 1.7 + vTriPos.z * 1.7) * 12.9898) * 43758.5453)) * (1.0 - smoothstep(0.0, 9.0, mod(vTriPos.y, 9.0)));
+          float dirt = 1.0 - 0.22 * (1.0 - smoothstep(0.0, 1.6, vTriPos.y));
+          tx.rgb = mix(tx.rgb, tx.rgb * paint * 1.08, wall * (1.0 - bw.y)) * mix(1.0, band * streak * dirt, 1.0 - bw.y);
+        }` : ''}
         diffuseColor.rgb *= tx.rgb * 1.25;
         float triH = dot(tx.rgb, vec3(0.333));`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>

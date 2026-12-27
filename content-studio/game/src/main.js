@@ -8,6 +8,7 @@ import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-
 import { makeTextures } from './textures.js';
 import { Life, VEG, FOOD, PLACES, makeTalk, placeOf } from './life.js';
 import { Minimap, Bubbles } from './hud7.js';
+import { roofTanks, streetWires, kerbs, vendorCarts, Cows } from './look8.js';
 import { loadWorld, updateTrains, trainLocal, pushOutOfTrains, cullWorld, FLAT } from './world.js';
 import { loadNPC, updateNPC } from './npc.js';
 import { loadHumans, updateHumans } from './humans.js';
@@ -98,7 +99,7 @@ const AREAS = [['AREA_co_roz', 'RozBazaar HQ', 'Lobby · Cyber City', 13], ['ARE
 const savedQ = (() => { try { return localStorage.getItem('avirQuality'); } catch { return null; } })();
 ATM = new Atmosphere({ renderer, scene, camera, sky, sun, hemi, quality: params.get('q') || savedQ || (isTouch ? 'fast' : 'med') });
 ATM.lamps = W.lamps; ATM.collect(scene); ATM.flatEm = FLAT.userData.uEm;
-if (params.has('t')) ATM.time = +params.get('t'); if (params.has('rain')) { ATM.rainTarget = ATM.rain = 1; }
+if (params.has('t')) ATM.time = +params.get('t'); if (params.has('exp')) ATM.expBase = +params.get('exp'); if (params.has('rain')) { ATM.rainTarget = ATM.rain = 1; }
 const SND = new Sound(); const MIS = new Missions(scene, W.markers, SND);
 const qName = { fast: '⚡ Fast', med: '✨ HD', hd: '💎 Ultra' };
 const setQ = (q) => { ATM.setQuality(q); $('bq').textContent = qName[q]; try { localStorage.setItem('avirQuality', q); } catch {} };
@@ -261,7 +262,29 @@ function updateCab() {
     else { const e = m.err; const [txt, pay] = e < 1.5 ? ['🎯 Theek nishan! Perfect stop', 50] : e < 4 ? ['👍 Accha stop', 20] : [`😅 ${e.toFixed(1)} m door ruk gaye`, 5];
       LIFE.money(pay); MIS.toast(`${txt} at ${m.name} · +₹${pay}`); SND.coin(); } }
 }
-setP(1, 'Ready'); console.log('world stats', JSON.stringify({ ...W.stats, crowd: HUM.nInst, walkers: HUM.walkers.length, cars: garage.cars.length, doors: DOORS.length, benches: benches.length }));
+// ---------------- v8 street look: roof tanks, wires, kerbs, vendor carts, cows, warm grade, photo mode
+const LOOK = {
+  tanks: roofTanks(scene, W.collider, [[13, -14, 34], ...Array.from({ length: 12 }, (_, i) => [-220 + i * 60, 150, 36]), [600, 12, 30]]),
+  poles: streetWires(scene, [[-125, 2.5, 155, 2.5], [-125, 8.7, 155, 8.7], [175, 2.5, 465, 2.5], [175, 8.7, 465, 8.7], [636.2, 16, 636.2, 130], [643.8, 16, 643.8, 130], [-104.6, 14, -104.6, 136]]),
+  kerbs: kerbs(scene, [[-130, 3.65, 820, 3.65], [-130, 7.55, 820, 7.55], [637.85, 9, 637.85, 134], [642.15, 9, 642.15, 134], [-104.15, 9, -104.15, 140], [-95.85, 9, -95.85, 140]],
+    [[19, 3.65, 7], [-100, 7.55, 6.5], [640, 7.55, 5.5], [-100, 3.65, 2], [247, 7.55, 9], [247, 3.65, 9]]),
+};
+vendorCarts(scene, [[29, 9.3, 0], [85, 2.0, Math.PI], [141, 9.3, 0], [-55, 2.0, Math.PI], [300, 9.3, 0], [634.4, 45, Math.PI / 2], [645.6, 78, -Math.PI / 2], [-106.5, 110, Math.PI / 2]]);
+const COWS = new Cows(scene, [[-60, 9.6, -20, 9.6], [90, 1.6, 120, 1.6], [300, 9.6, 340, 9.6], [635.2, 40, 635.2, 70], [-106, 40, -106, 90], [200, 6.6, 232, 6.6], [520, 9.4, 560, 9.4]]);
+const GRADE = 'saturate(1.3) contrast(1.08) sepia(0.1) brightness(1.03)'; renderer.domElement.style.filter = GRADE;
+function photo() {
+  const hud = document.querySelectorAll('.hud, #top, #mini, #mbtn, #bubs'); hud.forEach((e) => { e.dataset.vis = e.style.visibility; e.style.visibility = 'hidden'; });
+  render(); const src = renderer.domElement; const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d');
+  g.filter = GRADE; g.drawImage(src, 0, 0); g.filter = 'none';
+  const fs = Math.round(c.height / 26); g.font = `900 ${fs}px system-ui`; g.textAlign = 'right'; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(c.width - fs * 13.6, c.height - fs * 2.3, fs * 13.6, fs * 2.3);
+  g.fillStyle = '#ffb347'; g.fillText('AVIR WORLD', c.width - fs * 0.6, c.height - fs * 1.05); g.font = `600 ${Math.round(fs * 0.5)}px system-ui`; g.fillStyle = '#fff'; g.fillText('Avir is an AI 3D creator · game footage', c.width - fs * 0.6, c.height - fs * 0.35);
+  hud.forEach((e) => { e.style.visibility = e.dataset.vis || ''; });
+  const a = document.createElement('a'); a.download = `avir-world-${Date.now()}.jpg`; a.href = c.toDataURL('image/jpeg', 0.92); document.body.appendChild(a); a.click(); a.remove();
+  const fl = $('flash'); fl.style.opacity = 1; setTimeout(() => (fl.style.opacity = 0), 120); SND.tone?.([1200], 0.05, 'square', 0.03); MIS.toast('📸 Photo saved!');
+  return c;
+}
+tap('bphoto', photo); addEventListener('keydown', (e) => { if (e.code === 'KeyC') photo(); });
+setP(1, 'Ready'); console.log('world stats', JSON.stringify({ ...W.stats, look: LOOK, crowd: HUM.nInst, walkers: HUM.walkers.length, cars: garage.cars.length, doors: DOORS.length, benches: benches.length }));
 
 const load = $('load'), play = $('play');
 const start = () => { load.style.opacity = 0; setTimeout(() => load.remove(), 700); SND.start(); };
@@ -366,7 +389,7 @@ function action() {
 }
 
 // headless test hooks: ?shot=1 then window.__avir.step(seconds, {KeyW:true}) / teleport / act()
-window.__avir = { player, W, NPC, HUM, garage, DOORS, LIFE, UI, startTalk, endCall, togglePhone, eat, enterCab, endCab, buyTicket, BUB, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
+window.__avir = { player, W, NPC, HUM, garage, DOORS, LIFE, photo, COWS, UI, startTalk, endCall, togglePhone, eat, enterCab, endCab, buyTicket, BUB, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
   step: (sec, keys = {}) => { Object.assign(player.keys, keys); const n = Math.round(sec * 30); for (let i = 0; i < n; i++) frame(1 / 30, true); player.keys = {}; ATM.forceShadow = true; render(); },
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio() }),
   teleport: (x, y, z, yaw) => { player.teleport(new THREE.Vector3(x, y, z)); if (yaw !== undefined) player.yaw = yaw; }, act: () => { player.actReq = true; } };
@@ -414,7 +437,8 @@ function frame(dt, headless = false) {
       { p: LIFE.ride?.auto.position, col: '#f5c518', r: 5, e: '🛺', edge: true }, ...garage.cars.filter((c) => c !== car).map((c) => ({ p: c.holder.position, col: '#6fa8ff', r: 3 })),
       ...W.trains.map((t) => ({ p: t.o.position, col: t.k === 'MT' ? '#b06bff' : '#ff7a59', r: 3 }))]); }
   if (!headless && phoneEl.classList.contains('open') && (fpsN % 30 === 0)) renderPhone();
-  NPC.obstacles = [LIFE.delivery?.auto.position, LIFE.ride?.auto.position].filter(Boolean);
+  COWS.update(dt, player.mode === 'walk' ? player.root.position : new THREE.Vector3(1e5, 0, 1e5));
+  NPC.obstacles = [LIFE.delivery?.auto.position, LIFE.ride?.auto.position, ...COWS.positions()].filter(Boolean);
   const honk = updateNPC(NPC, dt, player); honkEl.style.opacity = honk ? 1 : 0;
   const p = player.root.position; const under = p.y < -3;
   updateHumans(HUM, dt, [{ x: p.x, y: p.y, z: p.z, r: player.mode === 'car' ? 2.6 : 0.7 }], camera.position);

@@ -92,15 +92,15 @@ export class Atmosphere {
     const el = Math.sin(Math.PI * (t - 6) / 12) * 62, az = 100 + (t - 6) / 12 * 160;   // degrees
     const day = THREE.MathUtils.smoothstep(el, -6, 8); this.night = 1 - day; GLOBAL.uNight.value = this.night;
     const sd = this.sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - Math.max(el, -10)), THREE.MathUtils.degToRad(az));
-    this.sky.material.uniforms.sunPosition.value.copy(sd); this.sky.material.uniforms.turbidity.value = 6 + 12 * r;
+    this.sky.material.uniforms.sunPosition.value.copy(sd); this.sky.material.uniforms.turbidity.value = 8 + 10 * r;
     this.sky.material.uniforms.rayleigh.value = 1.4 + 1.5 * (1 - Math.min(1, Math.max(0, el / 20)));
     // light: sun by day (warm when low), a cool moon by night, both dimmed by rain clouds
-    const low = 1 - THREE.MathUtils.smoothstep(el, 4, 28);
+    const low = 1 - THREE.MathUtils.smoothstep(el, 4, 40);   // a long warm golden-hour window, like Indian evening light
     const lightDir = day > 0.25 ? sd : new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(40), THREE.MathUtils.degToRad(az + 180));
-    this.sun.color.copy(C(0xfff1dc).lerp(C(0xffa060), low * 0.85)).lerp(C(0x9db4ff), this.night);
-    this.sun.intensity = (day > 0.25 ? 3.9 * day : 0.35) * (1 - 0.75 * r) * (under ? 0.0 : 1);
-    this.hemi.intensity = (0.2 + 0.42 * day) * (1 - 0.3 * r) * (under ? 0.7 : 1);
-    this.hemi.color.copy(C(0xcfe3ff).lerp(C(0x2a3a66), this.night)); this.hemi.groundColor.copy(C(0x4a4030).lerp(C(0x101018), this.night));
+    this.sun.color.copy(C(0xffe2bd).lerp(C(0xff9448), low * 0.9)).lerp(C(0x9db4ff), this.night);
+    this.sun.intensity = (day > 0.25 ? 4.4 * day : 0.35) * (1 - 0.75 * r) * (under ? 0.0 : 1);
+    this.hemi.intensity = (0.18 + 0.34 * day) * (1 - 0.3 * r) * (under ? 0.7 : 1);
+    this.hemi.color.copy(C(0xa9c8ff).lerp(C(0x2a3a66), this.night)); this.hemi.groundColor.copy(C(0x6a4a2c).lerp(C(0x101018), this.night));   // cool sky fill, warm bounce
     this.scene.environmentIntensity = (0.2 + 0.32 * day) * (1 - 0.3 * r) * (under ? 0.6 : 1);
     const key = Math.round(el / 3) * 3 + Math.round(r * 4) * 1000;
     if (this.pmrem && key !== this.envKey) {        // re-bake the sky into the environment map when the sun moved ~3 degrees
@@ -116,9 +116,9 @@ export class Atmosphere {
       cm.opacity = (0.25 + 0.65 * day + 0.35 * r) * (under ? 0 : 1); cm.color.setRGB(1, 1, 1).lerp(new THREE.Color(0xf2b48a), low * day * 0.8).lerp(new THREE.Color(0x6d737b), r * 0.8).multiplyScalar(0.25 + 0.75 * day);
     }
     // fog + exposure
-    const f = this.scene.fog; const dayFog = C(0xb9c8d8).lerp(C(0xe2a77c), low * day).lerp(C(0x8d96a0), r);
-    f.color.copy(under ? C(0x101216) : dayFog.lerp(C(0x0b1020), this.night)); f.near = under ? 40 : 120 - 70 * r; f.far = under ? 300 : 650 - 320 * r;
-    this.renderer.toneMappingExposure = 0.86 + 0.4 * this.night; if (this.flatEm) this.flatEm.value = 0.8 + 0.9 * this.night;
+    const f = this.scene.fog; const dayFog = C(0xc9d2dc).lerp(C(0xf0b27a), Math.min(1, low * day * 1.15)).lerp(C(0x8d96a0), r);
+    f.color.copy(under ? C(0x101216) : dayFog.lerp(C(0x0b1020), this.night)); f.near = under ? 40 : 70 - 40 * r; f.far = under ? 300 : 560 - 260 * r;
+    this.renderer.toneMappingExposure = (this.expBase ?? 0.74) + 0.42 * this.night; if (this.flatEm) this.flatEm.value = 0.8 + 0.9 * this.night;
     this.stars.material.opacity = this.night * (1 - r) * (under ? 0 : 0.9); this.stars.position.copy(this.camera.position);
     // emissives: lamps, signs, lit windows, headlights glow at night; bloom stronger after dark
     for (const [m, base] of this.emissive) m.emissiveIntensity = base * (0.8 + 0.7 * this.night);
