@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Avir World</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0d12; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; user-select: none; }
+  canvas { display: block; }
+  #load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+          background: radial-gradient(ellipse at 50% 40%, #1b2a44, #07080c 70%); z-index: 20; transition: opacity .6s; }
+  #load h1 { font-size: 44px; letter-spacing: 2px; font-weight: 900; }
+  #load h1 b { color: #ffb347; }
+  #load p { opacity: .75; font-size: 15px; }
+  #bar { width: min(420px, 80vw); height: 10px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #ff8a1a, #ffd27a); transition: width .2s; }
+  #play { display: none; padding: 14px 38px; border-radius: 99px; border: 0; background: #ffb347; color: #1a1206; font-size: 20px; font-weight: 800; cursor: pointer; }
+  .hud { position: fixed; z-index: 10; pointer-events: none; }
+  #area { top: 22px; left: 50%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity .5s; }
+  #area .n { font-size: 30px; font-weight: 900; text-shadow: 0 3px 12px rgba(0,0,0,.7); }
+  #area .s { font-size: 14px; opacity: .85; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
+  #tag { top: 14px; left: 14px; padding: 6px 12px; border-radius: 99px; background: rgba(0,0,0,.45); font-size: 12px; }
+  #help { bottom: 14px; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 12px; background: rgba(0,0,0,.45); font-size: 13px; text-align: center; }
+  #travel { top: 14px; right: 14px; display: flex; gap: 8px; pointer-events: auto; }
+  #travel button, .tbtn { border: 0; border-radius: 12px; padding: 9px 12px; background: rgba(10,12,18,.72); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; border: 1px solid rgba(255,255,255,.15); }
+  #travel button:hover { background: rgba(255,179,71,.85); color: #111; }
+  #train { top: 64px; right: 14px; padding: 8px 12px; border-radius: 12px; background: rgba(0,0,0,.55); font: 600 13px ui-monospace, Menlo, monospace; color: #ffd27a; white-space: pre; }
+  #fps { bottom: 14px; right: 14px; font: 11px ui-monospace, monospace; opacity: .6; }
+  #joy { left: 26px; bottom: 26px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.18); display: none; pointer-events: auto; }
+  #joy i { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.35); }
+  #mbtn { right: 22px; bottom: 30px; display: none; flex-direction: column; gap: 14px; pointer-events: auto; }
+  #mbtn button { width: 74px; height: 74px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); background: rgba(10,12,18,.55); color: #fff; font-weight: 800; font-size: 15px; }
+  #mbtn button.on { background: rgba(255,179,71,.85); color: #111; }
+  body.touch #joy, body.touch #mbtn { display: flex; }
+  body.touch #joy { display: block; }
+  body.touch #help { display: none; }
+</style>
+</head>
+<body>
+<div id="load"><h1>AVIR <b>WORLD</b></h1><p id="lmsg">Loading Avir's world…</p><div id="bar"><i></i></div><button id="play">Play</button>
+  <p style="font-size:12px;opacity:.5;max-width:520px;text-align:center">Avir is an AI-generated virtual creator. Original game world: Avir's villa, Avir Nagar railway station, Avir Chowk metro.</p></div>
+<div id="tag" class="hud">🤖 Avir World · Phase 1</div>
+<div id="area" class="hud"><div class="n"></div><div class="s"></div></div>
+<div id="travel" class="hud"><button data-go="villa">🏡 Villa</button><button data-go="rail">🚉 Railway</button><button data-go="metro">🚇 Metro</button></div>
+<div id="train" class="hud"></div>
+<div id="help" class="hud">WASD / arrows: move · Shift: run · Space: jump · drag mouse: look · wheel: zoom</div>
+<div id="fps" class="hud"></div>
+<div id="joy" class="hud"><i></i></div>
+<div id="mbtn" class="hud"><button id="bjump">JUMP</button><button id="brun">RUN</button></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
