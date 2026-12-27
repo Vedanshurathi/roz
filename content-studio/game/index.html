@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Avir World</title>
-<meta name="claude:search" content="A browser 3D open-world game: walk and run as Avir, an AI virtual creator, around his villa in a gated society, down the stairs into the underground Avir Chowk metro station, and along the crowded platforms of the Avir Nagar railway station while metro and local trains arrive and depart. Third-person controls for keyboard, mouse and touch, with quick-travel buttons.">
+<meta name="claude:search" content="A browser 3D open-world game: play as Avir, an AI virtual creator, around his villa society, the Avir Nagar railway station, the underground Avir Chowk and Cyber City metro stations and the Cyber City business district with office lobbies and a market street. Ride the metro and local trains, dodge traffic, do missions and collect RozCoins through a day/night cycle with rain. Keyboard, mouse and touch controls.">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0d12; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; user-select: none; }
@@ -29,7 +29,16 @@
   #train { top: 64px; right: 14px; padding: 8px 12px; border-radius: 12px; background: rgba(0,0,0,.55); font: 600 13px ui-monospace, Menlo, monospace; color: #ffd27a; white-space: pre; }
   #prompt { bottom: 70px; left: 50%; transform: translateX(-50%); padding: 12px 20px; border-radius: 14px; background: rgba(255,179,71,.92); color: #1a1206; font-weight: 800; font-size: 17px; display: none; }
   #honk { top: 46%; left: 50%; transform: translate(-50%,-50%); font-weight: 900; font-size: 26px; text-shadow: 0 3px 10px #000; opacity: 0; transition: opacity .3s; }
-  #fps { bottom: 14px; right: 14px; font: 11px ui-monospace, monospace; opacity: .6; }
+  #mission { top: 52px; left: 14px; max-width: 300px; padding: 10px 14px; border-radius: 14px; background: rgba(8,10,16,.66); font-size: 13px; line-height: 1.35; display: none; border-left: 4px solid #ffb347; }
+  #mission b { font-size: 15px; } #mission span { opacity: .8; } #mission em { font-style: normal; font-weight: 800; color: #ffd27a; font-size: 16px; }
+  #mlist { top: 52px; left: 330px; width: 330px; max-height: 70vh; overflow: auto; padding: 12px; border-radius: 14px; background: rgba(8,10,16,.9); display: none; pointer-events: auto; font-size: 14px; }
+  #mlist div { padding: 8px 10px; border-radius: 10px; cursor: pointer; margin-top: 6px; background: rgba(255,255,255,.06); }
+  #mlist div.act, #mlist div:hover { background: rgba(255,179,71,.25); } #mlist small { display: block; opacity: .75; font-size: 12px; margin-top: 2px; }
+  #toast { top: 38%; left: 50%; transform: translate(-50%,-50%); padding: 14px 24px; border-radius: 16px; background: rgba(8,10,16,.82); font-size: 22px; font-weight: 900; opacity: 0; transition: opacity .4s; }
+  #tools { bottom: 14px; right: 14px; display: flex; gap: 6px; align-items: center; pointer-events: auto; }
+  #tools .tbtn.on { background: rgba(120,170,255,.8); } #clock { font: 700 14px ui-monospace, monospace; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.5); }
+  body.touch #mlist { left: 14px; top: 160px; } body.touch #mission { max-width: 230px; font-size: 12px; } body.touch #tools { bottom: auto; top: 108px; right: 14px; flex-wrap: wrap; max-width: 200px; }
+  #fps { bottom: 58px; right: 14px; font: 11px ui-monospace, monospace; opacity: .6; }
   #joy { left: 26px; bottom: 26px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.18); display: none; pointer-events: auto; }
   #joy i { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.35); }
   #mbtn { right: 22px; bottom: 30px; display: none; flex-direction: column; gap: 14px; pointer-events: auto; }
@@ -43,12 +52,14 @@
 <body>
 <div id="load"><h1>AVIR <b>WORLD</b></h1><p id="lmsg">Loading Avir's world…</p><div id="bar"><i></i></div><button id="play">Play</button>
   <p style="font-size:12px;opacity:.5;max-width:520px;text-align:center">Avir is an AI-generated virtual creator. Original game world: Avir's villa, Avir Nagar railway station, Avir Chowk metro.</p></div>
-<div id="tag" class="hud">🤖 Avir World · Phase 2</div>
+<div id="tag" class="hud">🤖 Avir World</div>
 <div id="area" class="hud"><div class="n"></div><div class="s"></div></div>
 <div id="travel" class="hud"><button data-go="villa">🏡 Villa</button><button data-go="rail">🚉 Railway</button><button data-go="metro">🚇 Metro</button><button data-go="cyber">🏙️ Cyber City</button></div>
 <div id="prompt" class="hud"></div><div id="honk" class="hud">📢 Peep peep!</div>
 <div id="train" class="hud"></div>
-<div id="help" class="hud">WASD / arrows: move · Shift: run · Space: jump · E: board / get off trains · drag mouse: look · wheel: zoom</div>
+<div id="mission" class="hud"></div><div id="mlist" class="hud"></div><div id="toast" class="hud"></div>
+<div id="tools" class="hud"><span id="clock"></span><button id="mbtn2" class="tbtn">🎯 Missions</button><button id="bt" class="tbtn" title="Skip 6 hours">🕒 +6h</button><button id="br" class="tbtn">🌧️ Rain</button><button id="bq" class="tbtn">✨ HD</button><button id="bs" class="tbtn">🔊</button></div>
+<div id="help" class="hud">WASD: move · Shift: run · Space: jump · E: board / get off trains · drag: look · wheel: zoom</div>
 <div id="fps" class="hud"></div>
 <div id="joy" class="hud"><i></i></div>
 <div id="mbtn" class="hud"><button id="bact">E</button><button id="bjump">JUMP</button><button id="brun">RUN</button></div>

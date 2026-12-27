@@ -18,6 +18,7 @@ function noiseFill(g, s, base, spread, n, r0, r1, seed = 3) {
   }
 }
 export const TEX = {};
+export const GLOBAL = { uNight: { value: 0 } };   // shared by every facade shader: 0 day .. 1 night
 export function makeTextures() {
   TEX.tiles = canvas(512, (g, s) => { g.fillStyle = '#c9c9c4'; g.fillRect(0, 0, s, s); const R = rnd(9);
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 196 + R() * 18; g.fillStyle = `rgb(${v},${v},${v - 3})`; g.fillRect(x * 128 + 2, y * 128 + 2, 124, 124); }
@@ -40,7 +41,7 @@ export function makeTextures() {
 export function triplanar(mat, tex, scale = 2.0, mode = 'all') {
   mat.userData.tri = { tex, scale };
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.triMap = { value: tex }; sh.uniforms.triScale = { value: 1.0 / scale };
+    sh.uniforms.triMap = { value: tex }; sh.uniforms.triScale = { value: 1.0 / scale }; sh.uniforms.uNight = GLOBAL.uNight;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTriPos; varying vec3 vTriN;')
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
         vec4 triW = modelMatrix * vec4(transformed, 1.0);
@@ -48,13 +49,20 @@ export function triplanar(mat, tex, scale = 2.0, mode = 'all') {
           triW = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
         #endif
         vTriPos = triW.xyz; vTriN = normalize(mat3(modelMatrix) * objectNormal);`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D triMap; uniform float triScale; varying vec3 vTriPos; varying vec3 vTriN;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D triMap; uniform float triScale; uniform float uNight; varying vec3 vTriPos; varying vec3 vTriN;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 bw = pow(abs(normalize(vTriN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
         vec3 tp = vTriPos * triScale;
         vec4 tx = texture2D(triMap, tp.zy) * bw.x + texture2D(triMap, tp.xz) * bw.y + texture2D(triMap, tp.xy) * bw.z;
         ${mode === 'facade' ? 'tx = mix(tx, vec4(1.0), bw.y);' : ''}
-        diffuseColor.rgb *= tx.rgb * 1.25;`);
+        diffuseColor.rgb *= tx.rgb * 1.25;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        ${mode === 'facade' ? `{   // lit windows after dark: dark texels of the window grid glow, about 60% of the rooms switched on
+          float win = 1.0 - smoothstep(0.25, 0.45, dot(tx.rgb, vec3(0.333)));
+          vec2 cell = floor((abs(bw.x) > abs(bw.z) ? tp.zy : tp.xy));
+          float on = step(0.4, fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453));
+          totalEmissiveRadiance += vec3(1.0, 0.78, 0.45) * win * on * uNight * (1.0 - bw.y) * 1.6;
+        }` : ''}`);
   };
   mat.customProgramCacheKey = () => `tri-${tex.uuid}-${mode}`;
   mat.needsUpdate = true;
