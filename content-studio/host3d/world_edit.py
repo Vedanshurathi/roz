@@ -142,7 +142,7 @@ label('d1', wt(4, 'आंटी') - 0.05, wt(4, 'Office') - 0.1, '🍛 Aunty ka 
 label('d2', wt(4, 'salary') - 0.05, st(5) - 0.15, '💼 Shift = ₹60', 560, 640, '#1A73E8')
 punch(wt(4, 'आंटी')); punch(wt(4, 'salary'), 1.05)
 step(5, '#E5322B', 'Gaay ne traffic roka 🐄', st(5) - 0.15)
-label('e1', wt(5, 'गाय') - 0.05, S1, '🐄 Traffic JAM! 😂', 300, 640, '#E5322B')
+label('e1', wt(5, 'गाय') - 0.05, st(6) - 0.15, '🐄 Traffic JAM! 😂', 300, 640, '#E5322B')
 punch(wt(5, 'गाय'), 1.07); flash(wt(5, 'गाय'), 0.25)
 
 step(6, '#1A73E8', 'Log sach mein BOLTE hain 🗣️', st(6) - 0.15)
@@ -169,7 +169,7 @@ clip('aiq', wt(8, 'AI') - 0.05, CM - 0.1, '<span class="chip" style="background:
 pop('#aiq .chip', wt(8, 'AI') - 0.05, 0.35, 'y:-40,opacity:0', 'y:0,opacity:1', 'back.out(2)')
 clip('send', en(8) + 0.1, TOT, '<span class="chip" style="background:#1A73E8;font-size:40px;line-height:1.25;border-radius:26px">📤 Us dost ko bhejo jo<br>din bhar GAME khelta hai 😂</span>', track=5)
 pop('#send .chip', en(8) + 0.1, 0.35, 'x:-80,opacity:0', 'x:0,opacity:1', 'back.out(1.8)')
-punch(CM, 1.05); punch(en(8) + 0.1)
+punch(CM, 1.05); punch(en(8) + 0.1); punch(en(8) + 1.5, 1.04); punch(en(8) + 2.8, 1.05)
 for t in (TOT - 2.0, TOT - 1.0):
     js(f'tl.fromTo(["#send .chip","#cmt .chip"],{{scale:1.08}},{{scale:1,duration:0.35,ease:"power3.out",immediateRender:false,stagger:0.05}},{t:.3f});')
 
