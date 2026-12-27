@@ -3226,7 +3226,9 @@ async function getSb(){
   if(!window.supabase){
     await new Promise((res,rej)=>{
       const s=document.createElement('script');
-      s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+      /* pinned + fingerprint (same file as admin/staff): "@2" pulled whatever Supabase released last */
+      s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js';
+      s.integrity='sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok'; s.crossOrigin='anonymous';
       s.onload=res; s.onerror=()=>rej(new Error('sdk'));
       document.head.appendChild(s);
       setTimeout(()=>window.supabase?res():rej(new Error('timeout')),8000);
@@ -5101,13 +5103,19 @@ function setSlotLine(en, hi){
   ['hSlot','ftSlot'].forEach(id=>{ const el=document.getElementById(id); if(!el) return;
     el.setAttribute('data-en', en); el.setAttribute('data-hi', hi); el.textContent = LANG==='en' ? en : hi; });
 }
-function paintNextSlotLine(){
-  if(sel.slot) return;
+/* The next slot still bookable by Indian time (cut-off 60 min before start). Used for every
+   "when" label shown before the customer has picked a slot — they used to say "Today, Morning 7–11"
+   all day, even in the basket after the morning had closed. */
+function nextSlotGuess(){
   const now=new Date(), ist=new Date(now.getTime()+(330+now.getTimezoneOffset())*60000), h=ist.getHours()+ist.getMinutes()/60;
   const START={morning:7, afternoon:12, evening:17};
   let day=0, s=SLOTS.find(x=>h < START[x.id]-1);
   if(!s){ day=1; s=SLOTS[0]; }
-  const d=dayLabels()[day];
+  return {d:dayLabels()[day], s};
+}
+function paintNextSlotLine(){
+  if(sel.slot) return;
+  const {d,s}=nextSlotGuess();
   setSlotLine(`${d.en}, ${s.en}`, `${d.hi}, ${s.hi}`);
 }
 function checkSlot(){
@@ -5139,13 +5147,11 @@ function checkSlot(){
   }
 }
 function slotBadge(){
-  if(!sel.slot) return T('This morning','आज सुबह');
-  const d=dayLabels()[sel.day], s=SLOTS.find(x=>x.id===sel.slot);
+  const {d,s}=sel.slot ? {d:dayLabels()[sel.day], s:SLOTS.find(x=>x.id===sel.slot)} : nextSlotGuess();
   return d.lbl+' '+(LANG==='en'?s.en:s.hi).replace(/ \d.*/,'').toLowerCase();
 }
 function slotLine(){
-  if(!sel.slot) return T('Today, Morning 7–11','आज, सुबह 7–11');
-  const d=dayLabels()[sel.day], s=SLOTS.find(x=>x.id===sel.slot);
+  const {d,s}=sel.slot ? {d:dayLabels()[sel.day], s:SLOTS.find(x=>x.id===sel.slot)} : nextSlotGuess();
   return `${d.lbl}, ${LANG==='en'?s.en:s.hi}`;
 }
 
@@ -6203,6 +6209,7 @@ async function joinWaitlist(){
 
 /* ---------------- SESSION ---------------- */
 let SESSION=null, SESSION_ERR=null, sessionReady=false;
+let sessionChecked=false;   /* true once the saved-login check has finished (logged in or not) */
 
 /* The OAuth token arrives in the URL fragment and the SDK consumes it
    ASYNCHRONOUSLY. Calling getSession() once, straight away, races that —
@@ -6219,7 +6226,8 @@ async function restoreSession(){
     const {data:{session}}=await c.auth.getSession();
     if(session && !sessionReady){ sessionReady=true; await adoptSession(session); }
     else if(!session && !location.hash.includes('access_token')){ cartLogout(); renderAcct(); }
-  }catch(e){ SESSION_ERR=(e&&e.message)||'Sign-in check failed'; renderAcct(); }
+    sessionChecked=true;
+  }catch(e){ SESSION_ERR=(e&&e.message)||'Sign-in check failed'; renderAcct(); sessionChecked=true; }
 }
 
 async function adoptSession(session){
@@ -7617,6 +7625,12 @@ function stepLbl(s){
 async function renderBookings(){
   const b=document.getElementById('bookBody');
   b.innerHTML=`<div class="card"><div class="sk" style="height:82px"></div></div>`;
+  if(!DEMO && !SESSION && sessionChecked){      /* guest: the server refuses the list — show a login prompt, not "permission denied" */
+    b.innerHTML=`<div class="empty"><div class="ee">📋</div><b>${T('Log in to see your bookings','अपनी बुकिंग देखने के लिए लॉगिन करें')}</b>
+      <p>${T('Your orders and delivery codes show here after you log in','लॉगिन के बाद आपके ऑर्डर और डिलीवरी कोड यहाँ दिखेंगे')}</p>
+      <button class="bigbtn" style="margin-top:20px;padding:14px 28px" onclick="go('login')">${T('Log in','लॉगिन')}</button></div>`;
+    return;
+  }
   const res=await mockApi('getBookings');
   if(!res.ok){
     b.innerHTML=`<div class="empty"><div class="ee">😕</div><b>${T('Could not load bookings','बुकिंग लोड नहीं हुई')}</b>

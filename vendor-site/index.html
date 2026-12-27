@@ -1648,7 +1648,9 @@ async function getSb(){
   if(!window.supabase){
     await new Promise((res,rej)=>{
       const t=document.createElement('script');
-      t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+      /* pinned + fingerprint (same file as admin/staff): "@2" pulled whatever Supabase released last */
+      t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js';
+      t.integrity='sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok'; t.crossOrigin='anonymous';
       t.onload=res; t.onerror=()=>rej(new Error('sdk'));
       document.head.appendChild(t);
       setTimeout(()=>window.supabase?res():rej(new Error('timeout')),8000);
