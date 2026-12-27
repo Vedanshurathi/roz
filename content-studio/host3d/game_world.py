@@ -58,7 +58,9 @@ G = bpy.data.collections.new('Links'); sc.collection.children.link(G)
 # ---------------- metro entrances: stairway from the street down to the island platform (one per station)
 # local metro frame: island centre line y=0, stair from x=-31 (platform, z=MPZ) up to x=-13 (z = ground = +11.6)
 x0, x1 = -31.0, -13.0; HX0, HX1 = -29.0, -12.5      # HX: opening through the station ceiling and the street (head room)
-TEXD = Path(METRO).parent / 'tex'; GTEX = Path(sys.argv[5]) if len(sys.argv) > 5 and not sys.argv[5].startswith('--') else TEXD
+GTEX = Path(sys.argv[5]) if len(sys.argv) > 5 and not sys.argv[5].startswith('--') else Path(METRO).parent / 'tex'
+TEXD = Path(METRO).parent / 'tex'
+if not TEXD.exists(): TEXD = GTEX   # fall back to the game texture dir (metro/rail signage live there too)
 def sign_mat(name, file):
     sm = bpy.data.materials.new(name); sm.use_nodes = True; nt = sm.node_tree; b = nt.nodes['Principled BSDF']
     ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(str(file)); nt.links.new(ti.outputs['Color'], b.inputs['Base Color'])
