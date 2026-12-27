@@ -267,7 +267,8 @@ if '--no-export' in sys.argv: sys.exit(0)
 for o in sc.objects: o.select_set(False)
 kw = dict(filepath=str(OUT / 'world.glb'), export_format='GLB', export_apply=True, export_animations=False, export_cameras=False,
           export_lights=False, export_extras=False, export_image_format='AUTO', use_visible=True)
-for k, v in (('export_draco_mesh_compression_enable', True), ('export_draco_mesh_compression_level', 6), ('export_gpu_instances', True)):
+# NOTE: the game's three.js GLTFLoader has no DRACOLoader, so Draco is left OFF (the loader does support EXT_mesh_gpu_instancing).
+for k, v in (('export_gpu_instances', True),):
     kw[k] = v
 try: bpy.ops.export_scene.gltf(**kw)
 except TypeError as e:

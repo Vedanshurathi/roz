@@ -156,6 +156,28 @@ box('BusStopRoof', (660, 1.6, 2.7), (6.0, 2.2, 0.12), mat('busStopRoof', (0.1, 0
 for sx in (-2.8, 2.8): box(f'BusStopPost{sx}', (660 + sx, 2.4, 1.35), (0.1, 0.1, 2.7), steel)
 box('BusStopBack', (660, 2.6, 1.4), (5.8, 0.05, 1.8), glass)
 
+# ---------------- Gurugram-style background skyline: dense high-rises framing Cyber City (visual density, far from the
+# walkable street so they never block play). 'bld' material prefix -> the game's runtime window-facade shader applies.
+SKY = random.Random(77)
+_SKY_TINTS = [(0.34, 0.44, 0.58), (0.3, 0.5, 0.52), (0.4, 0.42, 0.48), (0.26, 0.36, 0.5), (0.46, 0.41, 0.38), (0.33, 0.47, 0.55)]
+SKY_MATS = [mat(f'bldtwr{k}', t, 0.35, 0.25) for k, t in enumerate(_SKY_TINTS)]          # shared -> the game batches them
+SKY_CAPS = [mat(f'bldtwrC{k}', tuple(c * 0.7 for c in t), 0.5) for k, t in enumerate(_SKY_TINTS)]
+def bgtower(i, x, y, w, h):
+    k = i % 6
+    box(f'SkyTwr{i}', (x, y, h / 2), (w, w * 0.9, h), SKY_MATS[k])
+    box(f'SkyTwrCap{i}', (x, y, h + 0.6), (w + 0.6, w * 0.9 + 0.6, 1.2), SKY_CAPS[k])
+    if SKY.random() < 0.5: cyl(f'SkyTwrMast{i}', (x, y, h + 3.2), 0.12, 4.0, dark, v=6)
+_i = 0
+for band_y in (62, 86, 112, 142):                 # four receding bands north of the boulevard
+    for x in range(438, 930, 25):
+        if SKY.random() < 0.12: continue
+        bgtower(_i, x + SKY.uniform(-6, 6), band_y + SKY.uniform(-9, 9), SKY.uniform(10, 20), SKY.uniform(32, 112)); _i += 1
+for y in range(-48, 150, 22):                      # an eastern cluster beyond Cyber City, so the city reads bigger
+    for x in (876, 912, 950, 988):
+        if SKY.random() < 0.22: continue
+        bgtower(_i, x + SKY.uniform(-5, 5), y + SKY.uniform(-6, 6), SKY.uniform(12, 22), SKY.uniform(40, 120)); _i += 1
+print('skyline towers', _i, flush=True)
+
 # ---------------- NPC templates (exported separately as npc.glb, placed at the origin)
 CUR[0] = NPC
 def auto_rickshaw():
