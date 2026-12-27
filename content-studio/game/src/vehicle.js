@@ -5,7 +5,8 @@ import * as THREE from 'three';
 
 const up = new THREE.Vector3(0, 1, 0);
 const SPECS = { Sedan: { len: 5.2, half: 0.95, base: 3.0, top: 27, acc: 7.5, label: 'Avir’s sedan' }, SUV: { len: 4.9, half: 1.0, base: 2.9, top: 24, acc: 6.5, label: 'Avir’s 4x4' },
-                Auto: { len: 2.6, half: 0.7, base: 1.9, top: 13, acc: 4.5, label: 'Auto rickshaw' } };
+                Auto: { len: 2.6, half: 0.7, base: 1.9, top: 13, acc: 4.5, label: 'Auto rickshaw' },
+                Hatch: { len: 4.0, half: 0.88, base: 2.5, top: 24, acc: 7.0, label: 'this car' } };
 export class Garage {
   constructor(scene, collider) { this.scene = scene; this.collider = collider; this.cars = []; this.ray = new THREE.Raycaster(); this.ray.firstHitOnly = true; }
   add(kind, obj) {
@@ -21,8 +22,11 @@ export class Garage {
     this.cars.push(car); return car;
   }
   forward(car) { return new THREE.Vector3(Math.cos(car.yaw), 0, -Math.sin(car.yaw)); }
-  nearest(p, max = 3.4) {
-    let best = null, bd = max; for (const c of this.cars) { const d = c.holder.position.distanceTo(p); if (d < bd + c.s.len / 2) { const dd = d - c.s.len / 2; if (dd < bd) { bd = dd; best = c; } } } return best;
+  nearest(p, max = 3.4) {      // distance to the car's body box (not its centre), same floor level only
+    let best = null, bd = max;
+    for (const c of this.cars) { const d = p.clone().sub(c.holder.position); if (Math.abs(d.y) > 1.6) continue; const f = this.forward(c);
+      const along = Math.abs(d.x * f.x + d.z * f.z), lat = Math.abs(-d.x * f.z + d.z * f.x); const dd = Math.max(along - c.s.len / 2, lat - c.s.half, 0); if (dd < bd) { bd = dd; best = c; } }
+    return best;
   }
   drive(car, dt, inp, npcs) {
     const s = car.s, f = this.forward(car);

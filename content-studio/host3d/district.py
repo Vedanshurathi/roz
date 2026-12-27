@@ -159,12 +159,37 @@ box('BusStopBack', (660, 2.6, 1.4), (5.8, 0.05, 1.8), glass)
 # ---------------- NPC templates (exported separately as npc.glb, placed at the origin)
 CUR[0] = NPC
 def auto_rickshaw():
-    g = []; yel = mat('autoYellow', (0.95, 0.75, 0.05), 0.4); grn = mat('autoGreen', (0.05, 0.4, 0.15), 0.45); blk = mat('autoBlack', (0.04, 0.04, 0.04), 0.6)
-    g.append(box('a1', (0, 0.3, 0.75), (1.35, 2.0, 0.7), grn)); g.append(box('a2', (0, 0.2, 1.45), (1.35, 1.8, 0.8), yel))
-    sph('a6', (0, 0.25, 1.86), 0.72, yel, (0.96, 1.42, 0.32), 16); g.append(bpy.data.objects['a6'])
-    g.append(box('a3', (0, -0.95, 0.9), (0.9, 0.6, 1.0), grn)); g.append(box('a4', (0, 0.25, 1.92), (1.45, 2.1, 0.12), blk))
-    g.append(box('a5', (0, -1.05, 1.45), (0.95, 0.05, 0.6), mat('autoGlass', (0.1, 0.12, 0.14), 0.05)))
-    for x, y in ((0, -1.1), (-0.6, 0.9), (0.6, 0.9)): g.append(cyl('aw', (x, y, 0.25), 0.25, 0.18, blk, (0, math.pi / 2, 0), 12))
+    """Indian CNG auto rickshaw (front = -y): green tub + cowl, yellow canopy, windscreen, headlamp, handlebar, rear bench, 3 rimmed wheels."""
+    g = []; yel = mat('autoYellow', (0.95, 0.72, 0.04), 0.35, 0.05); grn = mat('autoGreen', (0.03, 0.36, 0.13), 0.28, 0.1); blk = mat('autoBlack', (0.04, 0.04, 0.04), 0.6)
+    seat = mat('autoSeat', (0.09, 0.07, 0.06), 0.65); gl = mat('carGlass', (0.04, 0.06, 0.08), 0.03, 0.3); chrome = mat('carChrome', (0.85, 0.85, 0.85), 0.1, 1.0)
+    rim = mat('carRim', (0.75, 0.76, 0.78), 0.25, 1.0); lamp = mat('carLamp', (1.0, 0.97, 0.85), 0.1, 0.0, (1.0, 0.95, 0.8), 3.0)
+    red = mat('carTail', (0.7, 0.02, 0.02), 0.2, 0.0, (1.0, 0.05, 0.02), 1.5); plate = mat('autoPlate', (0.95, 0.85, 0.2), 0.5)
+    g.append(bevel_(box('a_tub', (0, 0.3, 0.5), (1.3, 1.8, 0.36), grn), 0.1))
+    g.append(bevel_(box('a_back', (0, 1.13, 0.98), (1.3, 0.16, 0.95), grn), 0.06))
+    for sx in (-1, 1): g.append(bevel_(box('a_side', (sx * 0.62, 0.66, 0.84), (0.06, 1.05, 0.36), grn), 0.02))
+    g.append(bevel_(box('a_band', (0, 1.13, 1.5), (1.32, 0.17, 0.16), yel), 0.04))
+    cowl = box('a_cowl', (0, -0.92, 0.92), (0.98, 0.74, 0.78), grn)
+    bm = bmesh.new(); bm.from_mesh(cowl.data)
+    for v in bm.verts:
+        if v.co.y < 0: v.co.x *= 0.72
+        if v.co.z > 0: v.co.x *= 0.9; v.co.y += 0.08
+    bm.to_mesh(cowl.data); bm.free(); g.append(bevel_(cowl, 0.15, 4))
+    g.append(box('a_ws', (0, -0.62, 1.62), (1.08, 0.04, 0.62), gl, (math.radians(-10), 0, 0)))
+    for sx in (-1, 1): g.append(cyl('a_pil', (sx * 0.56, -0.6, 1.6), 0.025, 0.82, blk))
+    roof = box('a_roof', (0, 0.28, 2.0), (1.44, 2.05, 0.1), yel); g.append(bevel_(roof, 0.05))
+    sph('a_dome', (0, 0.3, 2.02), 0.7, yel, (1.0, 1.42, 0.13), 20); g.append(bpy.data.objects['a_dome'])
+    for sx in (-1, 1): g.append(box('a_flap', (sx * 0.69, 0.92, 1.52), (0.03, 0.55, 0.84), blk))
+    g.append(bevel_(box('a_seat', (0, 0.82, 0.69), (1.12, 0.48, 0.14), seat), 0.05)); g.append(bevel_(box('a_rest', (0, 1.04, 1.06), (1.12, 0.1, 0.6), seat), 0.04))
+    g.append(bevel_(box('a_dseat', (0, -0.12, 0.88), (0.46, 0.38, 0.12), seat), 0.04))
+    g.append(cyl('a_col', (0, -0.72, 0.98), 0.03, 0.42, blk, (math.radians(-25), 0, 0)))
+    g.append(cyl('a_bar', (0, -0.6, 1.17), 0.022, 0.78, chrome, (0, math.pi / 2, 0)))
+    g.append(cyl('a_hl', (0, -1.27, 1.05), 0.1, 0.06, lamp, (math.pi / 2, 0, 0), 16)); g.append(cyl('a_hlr', (0, -1.25, 1.05), 0.125, 0.04, chrome, (math.pi / 2, 0, 0), 16))
+    for sx in (-1, 1): g.append(box('a_tl', (sx * 0.5, 1.22, 0.72), (0.14, 0.03, 0.08), red)); g.append(box('a_ind', (sx * 0.3, -1.2, 0.72), (0.08, 0.03, 0.05), mat('carInd', (1, 0.5, 0.05), 0.3, 0, (1, 0.5, 0.05), 1.0)))
+    g.append(box('a_plate', (0, -1.24, 0.5), (0.3, 0.02, 0.12), plate)); g.append(box('a_plate2', (0, 1.22, 0.55), (0.32, 0.02, 0.13), plate))
+    for sx in (-1, 1): g.append(cyl('a_grab', (sx * 0.64, 0.25, 1.4), 0.018, 1.0, chrome))
+    for x, y in ((0, -1.0), (-0.64, 0.78), (0.64, 0.78)):
+        g.append(cyl('aw', (x, y, 0.26), 0.26, 0.16, blk, (0, math.pi / 2, 0), 18)); g.append(cyl('awr', (x, y, 0.26), 0.15, 0.17, rim, (0, math.pi / 2, 0), 14))
+    g.append(bevel_(box('a_mud', (0, -1.0, 0.56), (0.22, 0.5, 0.05), grn), 0.02)); g.append(cyl('a_fork', (0, -1.0, 0.45), 0.02, 0.4, chrome))
     return g
 def bevel_(o, w=0.08, seg=3):
     md = o.modifiers.new('B', 'BEVEL'); md.width = w; md.segments = seg; md.limit_method = 'ANGLE'
@@ -214,7 +239,9 @@ def person(i):
 def join_named(objs, name):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = name; return o
+    bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = name
+    bpy.context.scene.cursor.location = (0, 0, 0); bpy.ops.object.origin_set(type='ORIGIN_CURSOR')   # origin on the ground, not at the first part
+    return o
 join_named(auto_rickshaw(), 'NPC_Auto')
 for nm, col in (('A', (0.85, 0.85, 0.86)), ('B', (0.7, 0.08, 0.08)), ('C', (0.1, 0.2, 0.45)), ('D', (0.15, 0.15, 0.16))): join_named(car(nm, col), f'NPC_Car{nm}')
 join_named(bus(), 'NPC_Bus')

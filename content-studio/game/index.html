@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Avir World</title>
-<meta name="claude:search" content="A browser 3D open-world game: play as Avir, an AI virtual creator, in his villa society, the Avir Nagar railway station, the Avir Chowk and Cyber City metro stations and the Cyber City business district. Drive cars and an auto rickshaw, walk into local trains and the metro and ride them, open gates and doors, sit on benches, buy chai, do missions and collect RozCoins through a day/night cycle with rain. Phone controls with a floating joystick and big buttons, plus keyboard and mouse.">
+<meta name="claude:search" content="A browser 3D open-world game: play as Avir, an AI virtual creator, in his villa society, the Avir Nagar railway station, the Avir Chowk and Cyber City metro stations and the Cyber City business district. Drive cars, take over traffic cars and ride booked autos, order vegetables from RozBazaar on an in-game phone and get them delivered by an auto rider, talk to people, eat street food and cook at home, walk into local trains and the metro and ride them, open gates and doors, sit on benches, buy chai, do missions and collect RozCoins through a day/night cycle with rain. Phone controls with a floating joystick and big buttons, plus keyboard and mouse.">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0d12; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -59,6 +59,32 @@
   #rotate { inset: 0; display: none; align-items: flex-end; justify-content: center; padding-bottom: 150px; }
   #rotate span { padding: 8px 14px; border-radius: 12px; background: rgba(0,0,0,.6); font-size: 13px; }
   @media (orientation: portrait) { body.touch #rotate { display: flex; } }
+  /* v6: wallet/hunger chip, smartphone, incoming call, talk dialog, delivery tracker */
+  #stat { font: 800 13px system-ui; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.5); pointer-events: auto; cursor: pointer; }
+  #stat i { font-style: normal; color: #8fe39a; } #stat i.low { color: #ff8a7a; }
+  #bphone { font-size: 18px; padding: 6px 11px; } #bphone.ring { animation: ring .5s infinite; background: #2fb35a; }
+  @keyframes ring { 0%,100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+  #phone { position: fixed; z-index: 25; right: calc(16px + env(safe-area-inset-right)); bottom: 16px; width: min(300px, 46vw); height: min(560px, calc(100vh - 32px)); border-radius: 34px; background: #0d0f14;
+           border: 6px solid #22252c; box-shadow: 0 20px 60px rgba(0,0,0,.6); display: none; flex-direction: column; overflow: hidden; pointer-events: auto; }
+  #phone.open { display: flex; } #phone .sb { display: flex; justify-content: space-between; padding: 10px 18px 4px; font: 700 12px system-ui; opacity: .85; }
+  #phone .scr { flex: 1; overflow: auto; padding: 8px 14px 14px; } #phone h3 { font-size: 17px; margin: 6px 0 10px; } #phone h3 small { font-size: 12px; opacity: .6; font-weight: 600; }
+  .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; } .app { text-align: center; cursor: pointer; font: 700 11px system-ui; }
+  .app b { display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; margin: 0 auto 6px; border-radius: 16px; font-size: 28px; }
+  .wall { padding: 14px; border-radius: 18px; background: linear-gradient(135deg, #ff8a1a, #ff4f6d); font-weight: 800; } .wall div { font-size: 28px; margin-top: 4px; }
+  .veg { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 12px; background: rgba(255,255,255,.06); margin-bottom: 7px; font-size: 13px; }
+  .veg .e { font-size: 24px; } .veg .n { flex: 1; } .veg .n small { display: block; opacity: .65; } .veg button, .pbtn { border: 0; border-radius: 10px; background: #2b2f38; color: #fff; font: 800 16px system-ui; width: 32px; height: 32px; cursor: pointer; }
+  .veg .q { min-width: 18px; text-align: center; font-weight: 800; } .pbtn { width: 100%; height: 46px; margin-top: 8px; background: #ff8a1a; color: #1a1206; font-size: 15px; }
+  .pbtn.g { background: #2fb35a; color: #fff; } .pbtn.d { background: #2b2f38; color: #fff; } .back { cursor: pointer; opacity: .7; font-size: 13px; }
+  .trk { padding: 10px; border-radius: 12px; background: rgba(47,179,90,.16); margin: 8px 0; font-size: 13px; line-height: 1.4; }
+  #call { position: fixed; z-index: 28; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(420px, 92vw); padding: 14px; border-radius: 22px; background: rgba(14,16,22,.96);
+          display: none; align-items: center; gap: 12px; pointer-events: auto; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+  #call.show { display: flex; } #call .av { width: 48px; height: 48px; border-radius: 50%; background: #ff8a1a; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+  #call .t { flex: 1; font-size: 13px; } #call .t b { display: block; font-size: 15px; } #call button { border: 0; width: 50px; height: 50px; border-radius: 50%; font-size: 22px; cursor: pointer; }
+  #talk { position: fixed; z-index: 24; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, 70vw); padding: 14px 16px; border-radius: 18px; background: rgba(10,12,18,.92);
+          display: none; pointer-events: auto; } #talk.show { display: block; } #talk b { color: #ffd27a; } #talk p { margin: 4px 0 10px; font-size: 16px; font-weight: 700; }
+  #talk .r { display: flex; gap: 8px; flex-wrap: wrap; } #talk .r button { flex: 1; border: 0; border-radius: 12px; padding: 12px; font: 800 14px system-ui; background: #ffb347; color: #1a1206; cursor: pointer; }
+  #track { top: 58px; left: 10px; padding: 7px 11px; border-radius: 10px; background: rgba(47,179,90,.85); font: 800 13px system-ui; display: none; } #track.show { display: block; }
+  body.touch #track { top: 54px; }
   @media (max-width: 720px) { #top .wide { display: none; } }
 </style>
 </head>
@@ -67,7 +93,7 @@
   <p class="keys">Laptop: WASD move · Shift run · Space jump · E action (drive, doors, sit, trains) · drag or double-click to look<br>Phone: left thumb = joystick · swipe the right side = look · yellow button = action</p>
   <p style="font-size:12px;opacity:.5">Avir is an AI-generated virtual creator. Original game world.</p></div>
 <div id="pad"></div><div id="jbase"><div id="jknob"></div></div>
-<div id="top" class="hud"><div id="mission"></div><div id="spacer"></div><span id="clock"></span><button class="btn wide" data-go="villa">🏡</button><button class="btn wide" data-go="cyber">🏙️</button><button id="bmenu" class="btn">☰</button></div>
+<div id="top" class="hud"><div id="mission"></div><div id="spacer"></div><span id="stat"></span><span id="clock"></span><button id="bphone" class="btn">📱</button><button class="btn wide" data-go="villa">🏡</button><button class="btn wide" data-go="cyber">🏙️</button><button id="bmenu" class="btn">☰</button></div>
 <div id="area" class="hud"><div class="n"></div><div class="s"></div></div>
 <div id="menu" class="hud">
   <h4>TRAVEL</h4><div class="row"><button class="btn" data-go="villa">🏡 Villa</button><button class="btn" data-go="rail">🚉 Avir Nagar</button><button class="btn" data-go="metro">🚇 Avir Chowk</button><button class="btn" data-go="cyber">🏙️ Cyber City</button></div>
@@ -75,7 +101,7 @@
   <h4>SETTINGS</h4><div class="row"><button class="btn" id="bq">✨ HD</button><button class="btn" id="bs">🔊 Sound</button><button class="btn" id="bfs">⛶ Fullscreen</button></div>
   <h4>TRAINS</h4><div id="train"></div>
 </div>
-<div id="mlist" class="hud"></div><div id="toast" class="hud"></div><div id="prompt" class="hud"></div><div id="honk" class="hud">📢 Peep peep!</div>
+<div id="mlist" class="hud"></div><div id="phone"><div class="sb"><span id="ptime">11:00</span><span>📶 RozNet 🔋</span></div><div class="scr" id="pscr"></div></div><div id="call"><div class="av">🛺</div><div class="t"><b id="cname"></b><span id="ctext"></span></div><button id="cno" style="background:#e5484d">✕</button><button id="cyes" style="background:#2fb35a">📞</button></div><div id="talk"><b id="tname"></b><p id="tline"></p><div class="r" id="treplies"></div></div><div id="track" class="hud"></div><div id="toast" class="hud"></div><div id="prompt" class="hud"></div><div id="honk" class="hud">📢 Peep peep!</div>
 <div id="speedo" class="hud"><span id="kmh">0</span> <small>km/h</small></div>
 <div id="help" class="hud">E: action · WASD · Shift run · Space jump · ☰ menu</div><div id="fps" class="hud"></div>
 <div id="mbtn" class="hud"><button id="bbrake">BRAKE</button><button id="bgas">GAS</button><button id="brun">RUN</button><button id="bjump">JUMP</button><button id="bact">ACTION</button></div>

@@ -39,11 +39,12 @@ export async function loadHumans(scene, url, crowd, opts = {}) {
     walk.play(); walk.time = Math.random(); scene.add(c);
     walkers.push({ obj: c, w, len, s: ((i * 97) % 100) / 100 * len, dir: i % 2 ? 1 : -1, v: 1.15 + (i % 5) * 0.08, off: ((i * 31) % 10 - 5) / 7, mixer, walk, idle, pause: 0, paused: false });
   }
-  return { walkers, nInst };
+  return { walkers, nInst, rig, mat, clips, crowd: crowd || [] };
 }
 export function updateHumans(H, dt, avoid, cam) {
   for (const c of H.walkers) {
     const near = c.obj.position.distanceToSquared(cam) < 140 * 140; c.obj.visible = near;
+    if (c.talking) { const t = c.talking; let d = Math.atan2(t.x - c.obj.position.x, t.z - c.obj.position.z) - c.obj.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); c.obj.rotation.y += d * Math.min(1, dt * 5); if (near) c.mixer.update(dt); continue; }
     if (c.paused) { c.pause -= dt; if (c.pause <= 0) { c.paused = false; c.idle.fadeOut(0.3); c.walk.reset().fadeIn(0.3).play(); } }
     else {
       c.s += c.dir * c.v * dt; if (c.s > c.len) { c.s = c.len; c.dir = -1; } if (c.s < 0) { c.s = 0; c.dir = 1; }

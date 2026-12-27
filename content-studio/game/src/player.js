@@ -86,6 +86,8 @@ export class Player {
   update(dt, ctx = {}) {
     if (this.mode === 'car') { this.model.visible = false; return; }
     this.model.visible = true;
+    if (this.mode === 'pose') { this.mixer.update(dt); this.play(this.poseClip || 'Idle'); this.model.position.set(0, 0, 0); this.model.rotation.y = this.face; this.updateCamera(dt, ctx.camTargets); return; }
+    if (this.mode === 'passenger') { this.mixer.update(dt); this.play('SitIdle'); this.model.position.set(0, -0.47, 0); this.model.rotation.y = this.face; this.updateCamera(dt, ctx.camTargets); return; }
     if (this.mode === 'sit') { this.mixer.update(dt); this.play('SitIdle'); this.model.position.set(-Math.sin(this.face) * (this.sitBack ?? 0.06), this.sitDrop ?? -0.47, -Math.cos(this.face) * (this.sitBack ?? 0.06)); this.model.rotation.y = this.face; this.updateCamera(dt, ctx.camTargets); return; }
     this.model.position.set(0, 0, 0);
     const { ix, iz, mag, run } = this.input(); const running = run && mag > 0.1;
@@ -128,9 +130,9 @@ export class Player {
     if (!this.onGround) { dv.normalize(); this.vel.addScaledVector(dv, -dv.dot(this.vel)); } else this.vel.set(0, 0, 0);
   }
   updateCamera(dt, extra) {
-    const head = this.root.position.clone().add(new THREE.Vector3(0, this.mode === 'sit' ? 1.15 : 1.55, 0));
+    const head = this.root.position.clone().add(new THREE.Vector3(0, (this.mode === 'sit' || this.mode === 'passenger') ? 1.15 : 1.55, 0));
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
-    let d = this.mode === 'train' ? Math.min(this.dist, 2.5) : this.mode === 'sit' ? Math.min(this.dist, 3.4) : this.dist; this.ray.set(head, dir); this.ray.far = d;
+    let d = this.mode === 'train' ? Math.min(this.dist, 2.5) : this.mode === 'sit' ? Math.min(this.dist, 3.4) : this.mode === 'pose' ? Math.min(this.dist, 3.0) : this.dist; this.ray.set(head, dir); this.ray.far = d;
     const objs = this.mode === 'train' ? (extra || []) : [this.collider, ...(extra || [])];
     const hit = this.ray.intersectObjects(objs, true)[0]; if (hit) d = Math.max(0.5, hit.distance - 0.25);
     this.camDist = this.camDist === undefined ? d : THREE.MathUtils.lerp(this.camDist, d, Math.min(1, dt * (d < this.camDist ? 18 : 4)));

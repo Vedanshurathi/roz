@@ -6,6 +6,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
 import { makeTextures } from './textures.js';
+import { Life, VEG, FOOD, PLACES, makeTalk } from './life.js';
 import { loadWorld, updateTrains, trainLocal, pushOutOfTrains, cullWorld, FLAT } from './world.js';
 import { loadNPC, updateNPC } from './npc.js';
 import { loadHumans, updateHumans } from './humans.js';
@@ -105,6 +106,103 @@ tap('bs', () => { $('bs').textContent = SND.toggle() ? '🔊 Sound' : '🔇 Mute
 tap('bfs', () => { const el = document.documentElement; try { (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.({ navigationUI: 'hide' }))?.catch?.(() => {}); } catch { /* refused */ } });
 tap('bmenu', () => { $('menu').style.display = $('menu').style.display === 'block' ? 'none' : 'block'; $('mlist').style.display = 'none'; });
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); if (player.mode !== 'walk') leaveMode(); player.teleport(TRAVEL[b.dataset.go].clone()); $('menu').style.display = 'none'; }));
+// ---------------- v6 life: wallet + hunger, the in-game phone (RozBazaar, Auto, Bag), deliveries, calls, talking, food
+const phoneEl = $('phone'), pscr = $('pscr'), callEl = $('call'), talkEl = $('talk'), trackEl = $('track'), statEl = $('stat');
+const cart = {}; let phoneView = 'home', ringT = 0, callCb = null;
+const vegOf = (k) => VEG.find((v) => v[0] === k);
+const UI = {
+  refresh() { const s = LIFE.s; statEl.innerHTML = `₹${s.money} · <i class="${s.hunger < 25 ? 'low' : ''}">🍛 ${s.hunger}%</i>`; if (phoneEl.classList.contains('open')) renderPhone(); },
+  incoming(name, text, onAccept) {
+    $('cname').textContent = name; $('ctext').textContent = 'Incoming call…'; callEl.classList.add('show'); $('bphone').classList.add('ring'); ringT = 0.01; callCb = { onAccept, text };
+  },
+};
+function endCall(accepted) {
+  if (!callCb) return; const c = callCb; callCb = null; ringT = 0; $('bphone').classList.remove('ring');
+  if (accepted) { $('ctext').textContent = c.text; if (player.mode === 'walk') { player.mode = 'pose'; player.poseClip = 'PhoneCall'; LIFE.eatT = 3.2; } setTimeout(() => callEl.classList.remove('show'), 3800); }
+  else { callEl.classList.remove('show'); MIS.toast('📵 Call cut — rider is walking over anyway'); }
+  c.onAccept();
+}
+$('cyes').addEventListener('click', (e) => { e.stopPropagation(); endCall(true); }); $('cno').addEventListener('click', (e) => { e.stopPropagation(); endCall(false); });
+function trackText() {
+  const D = LIFE.delivery, R = LIFE.ride, p = player.root.position;
+  if (D) { const d = Math.round(D.auto.position.distanceTo(p)); return { driving: `🛺 ${D.name} · RozBazaar · ${d} m away`, calling: '📞 Rider is calling you!', walking: `🥬 ${D.name} is walking to you · ${Math.round(D.rider ? D.rider.obj.position.distanceTo(p) : d)} m`, back: '✅ Delivered', leaving: '✅ Delivered' }[D.state]; }
+  if (R) { const d = Math.round(R.auto.position.distanceTo(p)); return { coming: `🛺 Auto coming · ${d} m`, waiting: '🛺 Auto is here — walk up and Sit', riding: `🛺 To ${PLACES[R.place][0]}`, leaving: '' }[R.state]; }
+  return '';
+}
+function renderPhone() {
+  const s = LIFE.s; $('ptime').textContent = ATM.clock(); let h = '';
+  const back = '<div class="back" data-a="home">‹ Home</div>';
+  if (phoneView === 'home') {
+    const t = trackText();
+    h = `<div class="wall">Avir’s Wallet<div>₹${s.money}</div><small>🍛 Hunger ${s.hunger}% · 🎒 ${Object.values(s.bag).reduce((a, b) => a + b, 0)} items</small></div>${t ? `<div class="trk">${t}</div>` : ''}
+      <div class="apps"><div class="app" data-a="roz"><b style="background:#2fb35a">🥬</b>RozBazaar</div><div class="app" data-a="ride"><b style="background:#f5c518">🛺</b>Auto</div>
+      <div class="app" data-a="bag"><b style="background:#6c5ce7">🎒</b>Bag</div><div class="app" data-a="food"><b style="background:#ff6b3d">🍛</b>Food</div>
+      <div class="app" data-a="bonus"><b style="background:#1e90ff">💸</b>RozPay</div><div class="app" data-a="close"><b style="background:#444">✕</b>Close</div></div>`;
+  } else if (phoneView === 'roz') {
+    const total = Object.entries(cart).reduce((a, [k, q]) => a + q * vegOf(k)[3], 0);
+    h = `${back}<h3>RozBazaar <small>fresh sabzi · rider on an auto</small></h3>` + VEG.map(([k, n, e, pr]) => `<div class="veg"><span class="e">${e}</span><span class="n">${n}<small>₹${pr} / pack</small></span>
+      <button data-a="minus:${k}">−</button><span class="q">${cart[k] || 0}</span><button data-a="plus:${k}">+</button></div>`).join('') +
+      `<button class="pbtn" data-a="order">${total ? `Order now · ₹${total}` : 'Add sabzi to the cart'}</button><small style="opacity:.6">Wallet ₹${s.money}. The rider comes to the road nearest you and calls when he arrives.</small>`;
+  } else if (phoneView === 'ride') {
+    h = `${back}<h3>Auto <small>book a ride, sit in the back</small></h3>` + Object.entries(PLACES).map(([k, [n]]) => `<button class="pbtn d" data-a="book:${k}">🛺 ${n}</button>`).join('') +
+      '<small style="opacity:.6">Fare by distance (min ₹30). The auto pulls up on the nearest road.</small>';
+  } else if (phoneView === 'bag') {
+    const items = Object.entries(s.bag).filter(([, q]) => q > 0);
+    h = `${back}<h3>Bag</h3>` + (items.length ? items.map(([k, q]) => `<div class="veg"><span class="e">${vegOf(k)[2]}</span><span class="n">${vegOf(k)[1]}</span><span class="q">×${q}</span></div>`).join('') : '<p style="opacity:.7">Empty — order on RozBazaar!</p>') +
+      (s.cooked ? `<div class="veg"><span class="e">🍲</span><span class="n">Home-cooked sabzi</span><span class="q">×${s.cooked}</span></div>` : '') +
+      '<p style="opacity:.7;font-size:12px;margin-top:8px">Cook 2 sabzi at the villa kitchen hob, then eat at the island counter.</p>';
+  } else if (phoneView === 'food') {
+    h = `${back}<h3>Food near you</h3>` + Object.values(FOOD).map(([n, pr, g]) => `<div class="veg"><span class="e">🍽️</span><span class="n">${n}<small>₹${pr} · hunger +${g}</small></span></div>`).join('') +
+      '<p style="opacity:.7;font-size:12px">Chai Tapri & Mithai Ghar (Cyber City market), Kirana, Paan Corner, the Avir Nagar platform chai stall — or cook at home.</p>';
+  } else if (phoneView === 'bonus') {
+    const today = new Date().toDateString(); const got = s.bonusDay === today;
+    h = `${back}<h3>RozPay</h3><div class="wall">Balance<div>₹${s.money}</div></div><button class="pbtn g" data-a="claim" ${got ? 'disabled style="opacity:.5"' : ''}>${got ? 'Daily ₹200 claimed ✓' : 'Claim daily ₹200'}</button>
+      <small style="opacity:.6">Missions also pay: each RozCoin = ₹20.</small>`;
+  }
+  pscr.innerHTML = h;
+}
+pscr.addEventListener('click', (e) => {
+  e.stopPropagation(); const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; SND.tone?.([660], 0.05, 'sine', 0.03);
+  if (a === 'close') { phoneEl.classList.remove('open'); return; }
+  if (['home', 'roz', 'ride', 'bag', 'food', 'bonus'].includes(a)) phoneView = a;
+  else if (a.startsWith('plus:')) { const k = a.slice(5); cart[k] = Math.min(9, (cart[k] || 0) + 1); }
+  else if (a.startsWith('minus:')) { const k = a.slice(6); cart[k] = Math.max(0, (cart[k] || 0) - 1); }
+  else if (a === 'order') { const err = LIFE.order(Object.entries(cart).filter(([, q]) => q > 0)); if (err) MIS.toast(`⚠️ ${err}`); else { for (const k in cart) delete cart[k]; phoneView = 'home'; } }
+  else if (a.startsWith('book:')) { const err = LIFE.bookRide(a.slice(5)); if (err) MIS.toast(`⚠️ ${err}`); else { phoneView = 'home'; phoneEl.classList.remove('open'); } }
+  else if (a === 'claim') { LIFE.s.bonusDay = new Date().toDateString(); LIFE.money(200); SND.coin(); }
+  renderPhone();
+});
+const togglePhone = () => { const o = !phoneEl.classList.contains('open'); phoneEl.classList.toggle('open', o); if (o) { phoneView = callCb ? phoneView : 'home'; renderPhone(); } $('menu').style.display = 'none'; };
+tap('bphone', togglePhone);
+addEventListener('keydown', (e) => { if (e.code === 'KeyP') togglePhone(); if (e.code === 'Escape') { phoneEl.classList.remove('open'); } if (callCb && e.code === 'KeyY') endCall(true); });
+const LIFE = new Life({ scene, player, humans: HUM, npcT: NPC.T, sound: SND, toast: (m) => MIS.toast(m), ui: UI });
+const coinPay = MIS.onCoin; MIS.onCoin = (n) => { LIFE.money(20 * (n || 1)); coinPay?.(n); };
+UI.refresh(); statEl.addEventListener('click', (e) => { e.stopPropagation(); if (!phoneEl.classList.contains('open')) togglePhone(); phoneView = 'bag'; renderPhone(); });
+// talking
+let talkN = 0;
+function startTalk(t) {
+  const p = player.root.position; const T = makeTalk(p, (t.seed ?? 0) + talkN++);
+  if (t.w) { const w = t.w; w.talking = { x: p.x, z: p.z }; if (!w.paused) { w.walk.fadeOut(0.3); w.idle.reset().fadeIn(0.3).play(); } }
+  player.mode = 'pose'; player.poseClip = 'TalkStand'; player.face = Math.atan2(t.x - p.x, t.z - p.z); LIFE.eatT = 0;
+  $('tname').textContent = `${T.name}:`; $('tline').textContent = T.line;
+  const R = $('treplies'); R.innerHTML = ''; for (const r of [...T.replies, 'Bye 👋']) { const b = document.createElement('button'); b.textContent = r; R.appendChild(b);
+    b.addEventListener('click', (e) => { e.stopPropagation(); $('tname').textContent = 'Avir:'; $('tline').textContent = r; R.innerHTML = '';
+      setTimeout(() => { $('tname').textContent = `${T.name}:`; $('tline').textContent = r.startsWith('Bye') ? 'Chalo, milte hain! 👋' : ['😄 Haha, sahi hai!', 'Accha accha, theek hai!', 'Wah! Milte hain phir.', '🙏 Dhanyavaad bhai!'][talkN % 4]; }, 900);
+      setTimeout(() => endTalk(t), 2600); }); }
+  talkEl.classList.add('show'); SND.tone?.([520, 780], 0.08, 'sine', 0.04);
+}
+function endTalk(t) { talkEl.classList.remove('show'); if (t.w) { t.w.talking = null; t.w.paused = true; t.w.pause = 0.6; } if (player.mode === 'pose') player.mode = 'walk'; }
+function eat(label, price, gain) {
+  if (LIFE.s.money < price) { MIS.toast(`💸 ₹${price} chahiye — RozPay app se daily ₹200 lo`); return; }
+  LIFE.money(-price); LIFE.s.hunger = Math.min(100, LIFE.s.hunger + gain); LIFE.save(); UI.refresh();
+  player.mode = 'pose'; player.poseClip = 'Eat'; LIFE.eatT = 4.2; SND.coin(); MIS.toast(`😋 ${label}${price ? ` · ₹${price}` : ''} · hunger +${gain}`);
+}
+const vegCount = () => Object.values(LIFE.s.bag).reduce((a, b) => a + b, 0);
+function takeOver(v) {      // a stopped traffic car or auto becomes drivable: the driver hops out and Avir takes the wheel
+  NPC.vehicles.splice(NPC.vehicles.indexOf(v), 1); const m = v.mesh; const g = new THREE.Group(); g.position.copy(m.position); g.rotation.y = m.rotation.y - Math.PI / 2;
+  scene.add(g); m.position.set(0, 0, 0); m.rotation.set(0, Math.PI / 2, 0); g.add(m); const kind = v.half < 2 ? 'Auto' : 'Hatch'; const c = garage.add(kind, g);
+  car = c; player.mode = 'car'; document.body.classList.add('driving'); MIS.toast(`🚗 “Bhaiya, ek chakkar laga ke aata hoon!” — you borrowed ${kind === 'Auto' ? 'an auto' : 'this car'}`);
+}
 setP(1, 'Ready'); console.log('world stats', JSON.stringify({ ...W.stats, crowd: HUM.nInst, walkers: HUM.walkers.length, cars: garage.cars.length, doors: DOORS.length, benches: benches.length }));
 
 const load = $('load'), play = $('play');
@@ -166,13 +264,28 @@ function findAction() {
   const p = player.root.position;
   if (player.mode === 'car') return Math.abs(car.v) < 2.5 ? ['Get out', 'E · Get out of the car', leaveMode] : null;
   if (player.mode === 'sit') return ['Stand up', 'E · Stand up', () => { player.mode = 'walk'; player.root.position.addScaledVector(new THREE.Vector3(Math.sin(player.face), 0, Math.cos(player.face)), 0.55); }];
-  if (player.mode === 'train') { const st = player.inTrain.st; return Math.abs(st.v) < 0.3 ? null : null; }
+  if (player.mode === 'train') return null;
+  if (player.mode === 'pose' || player.mode === 'passenger') return null;
+  const R = LIFE.ride; if (R && R.state === 'waiting' && R.auto.position.distanceTo(p) < 3.2) return ['Sit', 'E · Sit in the auto', () => LIFE.sitInAuto()];
+  const hob = W.markers.OBJ_Hob, isl = W.markers.OBJ_IslandTop;
+  if (hob && hob.distanceTo(p) < 2.2 && !LIFE.cooking) return ['Cook', vegCount() >= 2 ? 'E · Cook sabzi (uses 2 items)' : 'E · Cook (need 2 sabzi — 📱 RozBazaar)', () => {
+    if (vegCount() < 2) { MIS.toast('🥬 Fridge khaali! Order sabzi on 📱 → RozBazaar'); return; }
+    let n = 2; for (const k of Object.keys(LIFE.s.bag)) while (n && LIFE.s.bag[k] > 0) { LIFE.s.bag[k]--; n--; }
+    LIFE.cooking = { t: 10 }; LIFE.save(); UI.refresh(); SND.tone?.([220, 330], 0.2, 'sawtooth', 0.02); MIS.toast('🍳 Tadka lag raha hai… 10 seconds'); }];
+  if (isl && isl.distanceTo(p) < 2.6 && LIFE.s.cooked > 0) return ['Eat', 'E · Eat ghar ka khana', () => { LIFE.s.cooked--; eat('Ghar ka khana — sabzi roti', 0, 55); }];
   const c = garage.nearest(p, 2.2);
   if (c) return ['Drive', `E · Drive ${c.label}`, () => { car = c; player.mode = 'car'; document.body.classList.add('driving'); MIS.toast(`🚗 ${c.label} — ${isTouch ? 'joystick steers · GAS / BRAKE' : 'W/S throttle · A/D steer · Space handbrake'}`); }];
+  for (const v of NPC.vehicles) if (v.half < 4 && Math.abs(v.v) < 0.6 && v.mesh.position.distanceTo(p) < v.half + 1.4) return ['Drive', 'E · Borrow this car', () => takeOver(v)];
   for (const d of DOORS) if (d.center.distanceTo(p) < 3.6) return [d.target ? 'Close' : 'Open', `E · ${d.target ? 'Close' : 'Open'} the ${d.name}`, () => { d.target = d.target ? 0 : 1; SND.tone([330], 0.15, 'triangle', 0.05); }];
   for (const b of benches) if (b.p.distanceTo(p.clone().add(new THREE.Vector3(0, 0.45, 0))) < 1.3) return ['Sit', 'E · Sit on the bench', () => {
     player.mode = 'sit'; player.face = b.yaw; player.root.position.set(b.p.x, b.p.y, b.p.z); player.sitDrop = -0.47; player.sitBack = 0.06; player.yaw = b.yaw + 0.5; player.pitch = 0.12; }];
-  for (const [m, [n, msg]] of Object.entries(SHOPS)) { const q = W.markers[m]; if (q && Math.hypot(q.x - p.x, q.z - p.z) < 3.8 && Math.abs(q.y - p.y) < 3) return ['Buy', `E · Buy at ${n}`, () => { SND.coin(); MIS.toast(msg); }]; }
+  for (const [m, [n, msg]] of Object.entries(SHOPS)) { const q = W.markers[m]; if (q && Math.hypot(q.x - p.x, q.z - p.z) < 3.8 && Math.abs(q.y - p.y) < 3) {
+    if (FOOD[m]) { const [fl, pr, g] = FOOD[m]; return ['Eat', `E · ${fl} — ₹${pr}`, () => eat(fl, pr, g)]; }
+    const pr = +((msg.match(/₹(\d+)/) || [])[1] || 0); return ['Buy', `E · Buy at ${n}`, () => { if (LIFE.s.money < pr) { MIS.toast('💸 Paise kam hain'); return; } LIFE.money(-pr); SND.coin(); MIS.toast(msg); }]; } }
+  { let best = null, bd = 2.1;      // talk to a walker or someone standing in the crowd
+    for (const w of HUM.walkers) { if (!w.obj.visible) continue; const d = w.obj.position.distanceTo(p); if (d < bd) { bd = d; best = { w, x: w.obj.position.x, z: w.obj.position.z, seed: HUM.walkers.indexOf(w) }; } }
+    if (!best) for (let i = 0; i < HUM.crowd.length; i++) { const c = HUM.crowd[i]; const d = Math.hypot(c[0] - p.x, c[2] - p.z); if (d < 1.7 && Math.abs(c[1] - p.y) < 1.5) { best = { x: c[0], z: c[2], seed: i }; break; } }
+    if (best) return ['Talk', 'E · Talk', () => startTalk(best)]; }
   return null;
 }
 function action() {
@@ -183,7 +296,7 @@ function action() {
 }
 
 // headless test hooks: ?shot=1 then window.__avir.step(seconds, {KeyW:true}) / teleport / act()
-window.__avir = { player, W, NPC, HUM, garage, DOORS, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
+window.__avir = { player, W, NPC, HUM, garage, DOORS, LIFE, UI, startTalk, endCall, togglePhone, eat, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
   step: (sec, keys = {}) => { Object.assign(player.keys, keys); const n = Math.round(sec * 30); for (let i = 0; i < n; i++) frame(1 / 30, true); player.keys = {}; ATM.forceShadow = true; render(); },
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio() }),
   teleport: (x, y, z, yaw) => { player.teleport(new THREE.Vector3(x, y, z)); if (yaw !== undefined) player.yaw = yaw; }, act: () => { player.actReq = true; } };
@@ -206,7 +319,7 @@ function frame(dt, headless = false) {
     const f = player.inTrain.st.fwd; const want = Math.atan2(f.x, f.z) + (Math.cos(player.face - Math.atan2(f.x, f.z)) > 0 ? Math.PI : 0);
     let dy = want - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); player.yaw += dy * Math.min(1, dt * 3); player.pitch += (0.1 - player.pitch) * Math.min(1, dt * 3);
   }
-  player.update(dt, { trainMove, autoFollow: isTouch, camTargets: player.mode === 'train' ? trainMeshes : [] });
+  player.update(dt, { trainMove, autoFollow: isTouch || player.mode === 'passenger', camTargets: player.mode === 'train' ? trainMeshes : [] });
   if (player.mode === 'walk') { pushOutOfTrains(W.trains, player.root.position); garage.pushOut(player.root.position); }
   for (const d of DOORS) {      // doors animate, and block while closed
     d.open += Math.sign(d.target - d.open) * Math.min(Math.abs(d.target - d.open), dt * 0.8);
@@ -216,6 +329,11 @@ function frame(dt, headless = false) {
     if (d.open < 0.85 && player.mode === 'car' && car && d.box.clone().expandByScalar(1.2).containsPoint(car.holder.position.clone().setY(d.center.y))) car.v = -car.v * 0.3;
   }
   action();
+  LIFE.update(dt, { running: player.keys?.ShiftLeft || player.run, receive: () => { if (player.mode === 'walk') { player.mode = 'pose'; player.poseClip = 'Receive'; LIFE.eatT = 1.6; } } });
+  if (ringT > 0) { ringT += dt; if (ringT % 1.2 < dt) SND.tone?.([880, 660], 0.18, 'sine', 0.06); if (ringT > 24) endCall(true); }
+  { const t = trackText(); trackEl.textContent = t; trackEl.classList.toggle('show', !!t); }
+  if (!headless && phoneEl.classList.contains('open') && (fpsN % 30 === 0)) renderPhone();
+  NPC.obstacles = [LIFE.delivery?.auto.position, LIFE.ride?.auto.position].filter(Boolean);
   const honk = updateNPC(NPC, dt, player); honkEl.style.opacity = honk ? 1 : 0;
   const p = player.root.position; const under = p.y < -3;
   updateHumans(HUM, dt, [{ x: p.x, y: p.y, z: p.z, r: player.mode === 'car' ? 2.6 : 0.7 }], camera.position);

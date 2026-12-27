@@ -47,7 +47,8 @@ export function updateNPC(N, dt, player) {
       const at = loopAt(LOOPS[loop], v.s);
       // Avir in front of the vehicle within the lane?
       const rx = p.x - at.x, rz = p.z - at.z; const fwd = rx * at.dx + rz * at.dz, lat = Math.abs(-rx * at.dz + rz * at.dx);
-      const blocked = Math.abs(p.y) < 3 && fwd > 0 && fwd < v.half + 7 && lat < 2.2;
+      let blocked = player.mode !== 'passenger' && Math.abs(p.y) < 3 && fwd > 0 && fwd < v.half + 7 && lat < 2.2;
+      for (const o of N.obstacles || []) { const ox = o.x - at.x, oz = o.z - at.z; const of_ = ox * at.dx + oz * at.dz, ol = Math.abs(-ox * at.dz + oz * at.dx); if (of_ > 0 && of_ < v.half + 6 && ol < 1.6) blocked = true; }
       let target = v.vmax; if (gap < v.half + ahead.half + 6) target = Math.min(target, Math.max(0, (gap - v.half - ahead.half - 2) * 0.8));
       if (blocked) { target = 0; v.honk = 1.5; }
       v.v += Math.sign(target - v.v) * Math.min(Math.abs(target - v.v), (target < v.v ? 9 : 2.5) * dt);
@@ -58,7 +59,7 @@ export function updateNPC(N, dt, player) {
       // push Avir out of the vehicle body
       const ex = p.x - q.x, ez = p.z - q.z; const ax = ex * q.dx + ez * q.dz, az = -ex * q.dz + ez * q.dx;
       const hl = v.half, hw = v.half > 3 ? 1.35 : 1.0;
-      if (Math.abs(p.y) < 3 && Math.abs(ax) < hl + 0.3 && Math.abs(az) < hw + 0.3) {
+      if (player.mode === 'walk' && Math.abs(p.y) < 3 && Math.abs(ax) < hl + 0.3 && Math.abs(az) < hw + 0.3) {
         const s = Math.sign(az) || 1; const push = hw + 0.32 - Math.abs(az); p.x += -q.dz * s * push; p.z += q.dx * s * push;
       }
     });

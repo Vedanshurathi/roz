@@ -55,7 +55,16 @@ export function triplanar(mat, tex, scale = 2.0, mode = 'all') {
         vec3 tp = vTriPos * triScale;
         vec4 tx = texture2D(triMap, tp.zy) * bw.x + texture2D(triMap, tp.xz) * bw.y + texture2D(triMap, tp.xy) * bw.z;
         ${mode === 'facade' ? 'tx = mix(tx, vec4(1.0), bw.y);' : ''}
-        diffuseColor.rgb *= tx.rgb * 1.25;`)
+        diffuseColor.rgb *= tx.rgb * 1.25;
+        float triH = dot(tx.rgb, vec3(0.333));`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor * mix(1.18, 0.82, triH), 0.04, 1.0);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {   // bump from the texture's own detail (screen-space derivatives): grout, cracks and grain catch the light
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float bx = dFdx(triH), by = dFdy(triH);
+          vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
+          vec3 grad = sign(det) * (bx * r1 + by * r2) * ${mode === 'facade' ? '0.35' : '0.9'}; normal = normalize(abs(det) * normal - grad);
+        }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         ${mode === 'facade' ? `{   // lit windows after dark: dark texels of the window grid glow, about 60% of the rooms switched on
           float win = 1.0 - smoothstep(0.25, 0.45, dot(tx.rgb, vec3(0.333)));

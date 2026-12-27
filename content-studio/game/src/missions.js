@@ -38,14 +38,14 @@ export class Missions {
   complete(m) {
     this.data.done[m.id] = true; let extra = '';
     if (m.time && this.t0 !== null) { const s = Math.round(performance.now() / 1000 - this.t0); if (!this.data.best[m.id] || s < this.data.best[m.id]) this.data.best[m.id] = s; extra = ` in ${s}s`; }
-    save(this.data); this.sound.fanfare(); this.toast(`🏆 ${m.title.replace(/ \S+$/, '')} — done${extra}!`);
+    save(this.data); this.onCoin?.(5); this.sound.fanfare(); this.toast(`🏆 ${m.title.replace(/ \S+$/, '')} — done${extra}!`);
     const next = MISSIONS.find((x) => !this.data.done[x.id]); if (next) setTimeout(() => this.select(next.id), 2800); else this.active = null;
   }
   update(dt, player, trains) {
     const p = player.root.position; const now = performance.now() / 1000;
     for (let i = 0; i < this.coins.length; i++) {
       const c = this.coins[i]; if (!c.visible) continue; c.rotation.y += dt * 2.5; c.position.y += Math.sin(now * 2 + i) * 0.003;
-      if (c.position.distanceTo(p.clone().add(new THREE.Vector3(0, 1, 0))) < 1.6) { c.visible = false; this.data.coins.push(i); save(this.data); this.sound.coin(); this.toast(`🪙 RozCoin ${this.data.coins.length} / ${COINS.length}`); }
+      if (c.position.distanceTo(p.clone().add(new THREE.Vector3(0, 1, 0))) < 1.6) { c.visible = false; this.data.coins.push(i); save(this.data); this.sound.coin(); this.toast(`🪙 RozCoin ${this.data.coins.length} / ${COINS.length} · +₹20`); this.onCoin?.(1); }
     }
     const m = this.active; let line = '';
     if (m) {

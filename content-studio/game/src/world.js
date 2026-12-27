@@ -62,6 +62,7 @@ export async function loadWorld(scene, url, onProgress) {
     const dm = o.name.match(/^DRIVE_(\w+?)(\.\d+)?$/); if (dm && !drives[dm[1]]) drives[dm[1]] = o;
     const om = o.name.match(/^DOOR_(\w+?)(\.\d+)?$/); if (om && !doors[om[1]]) doors[om[1]] = o;
     if (/^(SPAWN|AREA_|STOP_|DRIVESPOT_)/.test(o.name)) markers[o.name.replace(/\.\d+$/, '')] = o.getWorldPosition(new THREE.Vector3());
+    if (/^(Hob|IslandTop)(\.\d+)?$/.test(o.name)) markers['OBJ_' + o.name.replace(/\.\d+$/, '')] = o.getWorldPosition(new THREE.Vector3());
     if (o.isMesh && /LampHead/.test(o.name)) lamps.push(o.getWorldPosition(new THREE.Vector3()));
   });
   const inTrain = (o) => { for (let p = o; p; p = p.parent) if (/^(TRAIN_|DRIVE_|DOOR_)/.test(p.name)) return true; return false; };

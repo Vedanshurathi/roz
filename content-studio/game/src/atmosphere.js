@@ -18,7 +18,7 @@ export class Atmosphere {
     this.rain = 0; this.rainTarget = 0; this.night = 0; this.dpr = 1; this.fpsAvg = 60; this.tAdapt = 0;
     this.sunDir = new THREE.Vector3(); this.emissive = []; this.wet = []; this.lamps = [];
     this.lampLights = Array.from({ length: 6 }, () => { const l = new THREE.PointLight(0xffc98a, 0, 16, 2); scene.add(l); return l; });
-    this.stars = this.makeStars(); this.drops = this.makeRain();
+    this.stars = this.makeStars(); this.drops = this.makeRain(); this.clouds = this.makeClouds();
     this.pmrem = new THREE.PMREMGenerator(renderer); this.envScene = new THREE.Scene(); this.envSky = new this.sky.constructor(); this.envSky.scale.setScalar(4000); this.envScene.add(this.envSky);
     this.setQuality(quality);
   }
@@ -63,6 +63,14 @@ export class Atmosphere {
       }
     });
   }
+  makeClouds() {          // a soft cloud deck that drifts with the wind; thick and grey in rain, faint at night
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 140; i++) { const x = R() * 512, y = R() * 512, r = 18 + R() * 70, a = 0.05 + R() * 0.12;
+      for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) { const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r); } }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.9, depthWrite: false, fog: false, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(new THREE.CircleGeometry(3200, 48), m); mesh.rotation.x = Math.PI / 2; mesh.position.y = 420; mesh.renderOrder = -1; mesh.frustumCulled = false; this.scene.add(mesh); return mesh;
+  }
   makeStars() {
     const n = 1800, p = new Float32Array(n * 3); const R = 1800;
     for (let i = 0; i < n; i++) { const u = Math.random(), v = Math.random() * 0.9 + 0.1; const th = u * Math.PI * 2, ph = Math.acos(v);
@@ -103,6 +111,10 @@ export class Atmosphere {
     const p = player.root.position; const tx = (this.sun.shadow.camera.right * 2) / this.sun.shadow.mapSize.x;
     const sp = new THREE.Vector3(Math.round(p.x / tx) * tx, Math.round(p.y / tx) * tx, Math.round(p.z / tx) * tx);
     this.sun.position.copy(sp).addScaledVector(lightDir, 120); this.sun.target.position.copy(sp);
+    if (this.clouds) {      // drift + tint
+      const cm = this.clouds.material; cm.map.offset.x += dt * 0.0016; cm.map.offset.y += dt * 0.0007; this.clouds.position.x = player.root.position.x; this.clouds.position.z = player.root.position.z;
+      cm.opacity = (0.25 + 0.65 * day + 0.35 * r) * (under ? 0 : 1); cm.color.setRGB(1, 1, 1).lerp(new THREE.Color(0xf2b48a), low * day * 0.8).lerp(new THREE.Color(0x6d737b), r * 0.8).multiplyScalar(0.25 + 0.75 * day);
+    }
     // fog + exposure
     const f = this.scene.fog; const dayFog = C(0xb9c8d8).lerp(C(0xe2a77c), low * day).lerp(C(0x8d96a0), r);
     f.color.copy(under ? C(0x101216) : dayFog.lerp(C(0x0b1020), this.night)); f.near = under ? 40 : 120 - 70 * r; f.far = under ? 300 : 650 - 320 * r;

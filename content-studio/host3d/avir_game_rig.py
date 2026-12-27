@@ -95,7 +95,22 @@ def clip(name, n, fn, step=1):
     act = bpy.data.actions.new(name); act.use_fake_user = True; arm.animation_data_create(); arm.animation_data.action = act
     for f in range(0, n + 1, step): fn(f / 24.0); key_all(f)
     print('clip', name, n, flush=True)
-clip('Idle', 86, stand_idle, 2); clip('Walk', 25, lambda t: walk(t, 26 / 24)); clip('Run', 16, lambda t: run(t, 16 / 24))
+def eat(t):            # right hand lifts food to the mouth every ~1.6 s, left hand holds the plate
+    stand_idle(t); k = 0.5 - 0.5 * math.cos(t * 2 * math.pi / 1.6)
+    aim('RightArm', (-0.18, -0.55 - 0.1 * k, -0.8 + 0.5 * k)); aim('RightForeArm', (0.25 + 0.2 * k, -0.6, 0.35 + 0.6 * k)); aim('RightHand', (0.3, -0.5, 0.6 * k))
+    aim('LeftArm', (0.15, -0.35, -0.9)); aim('LeftForeArm', (-0.15, -0.95, 0.1)); aim('LeftHand', (-0.1, -0.95, 0.05))
+    turn('Head', (1, 0, 0), -8 * k); fingers(55)
+def phone_call(t):     # phone at the right ear, small nods
+    stand_idle(t); aim('RightArm', (-0.3, -0.2, -0.75)); aim('RightForeArm', (0.15, -0.35, 0.95)); aim('RightHand', (0.25, -0.2, 0.95))
+    turn('Head', (0, 1, 0), -8); turn('Head', (1, 0, 0), 4 * math.sin(t * 2.5)); fingers(60)
+def talk_stand(t):     # explaining with both hands
+    stand_idle(t); g = math.sin(t * 2 * math.pi / 1.5)
+    arm_('Left', 1, 25 + 10 * g, 55, 0.22); arm_('Right', -1, 30 - 10 * g, 50, 0.22); turn('Head', (0, 0, 1), 6 * math.sin(t * 0.9)); fingers(15)
+def receive(t):        # both arms forward to take a bag
+    stand_idle(t); k = min(1.0, t / 0.6)
+    for s, sg in (('Left', 1), ('Right', -1)): arm_(s, sg, 10 + 45 * k, 35, 0.14)
+    fingers(45)
+clip('Idle', 86, stand_idle, 2); clip('Eat', 38, eat, 2); clip('PhoneCall', 60, phone_call, 2); clip('TalkStand', 36, talk_stand, 2); clip('Receive', 24, receive, 2); clip('Walk', 25, lambda t: walk(t, 26 / 24)); clip('Run', 16, lambda t: run(t, 16 / 24))
 clip('Air', 19, air, 2); clip('Wave', 48, stand_wave, 2)
 
 # floor the feet: origin between the feet in the Idle pose
