@@ -27,6 +27,8 @@
   #travel button, .tbtn { border: 0; border-radius: 12px; padding: 9px 12px; background: rgba(10,12,18,.72); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; border: 1px solid rgba(255,255,255,.15); }
   #travel button:hover { background: rgba(255,179,71,.85); color: #111; }
   #train { top: 64px; right: 14px; padding: 8px 12px; border-radius: 12px; background: rgba(0,0,0,.55); font: 600 13px ui-monospace, Menlo, monospace; color: #ffd27a; white-space: pre; }
+  #prompt { bottom: 70px; left: 50%; transform: translateX(-50%); padding: 12px 20px; border-radius: 14px; background: rgba(255,179,71,.92); color: #1a1206; font-weight: 800; font-size: 17px; display: none; }
+  #honk { top: 46%; left: 50%; transform: translate(-50%,-50%); font-weight: 900; font-size: 26px; text-shadow: 0 3px 10px #000; opacity: 0; transition: opacity .3s; }
   #fps { bottom: 14px; right: 14px; font: 11px ui-monospace, monospace; opacity: .6; }
   #joy { left: 26px; bottom: 26px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.18); display: none; pointer-events: auto; }
   #joy i { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.35); }
@@ -41,14 +43,15 @@
 <body>
 <div id="load"><h1>AVIR <b>WORLD</b></h1><p id="lmsg">Loading Avir's world…</p><div id="bar"><i></i></div><button id="play">Play</button>
   <p style="font-size:12px;opacity:.5;max-width:520px;text-align:center">Avir is an AI-generated virtual creator. Original game world: Avir's villa, Avir Nagar railway station, Avir Chowk metro.</p></div>
-<div id="tag" class="hud">🤖 Avir World · Phase 1</div>
+<div id="tag" class="hud">🤖 Avir World · Phase 2</div>
 <div id="area" class="hud"><div class="n"></div><div class="s"></div></div>
-<div id="travel" class="hud"><button data-go="villa">🏡 Villa</button><button data-go="rail">🚉 Railway</button><button data-go="metro">🚇 Metro</button></div>
+<div id="travel" class="hud"><button data-go="villa">🏡 Villa</button><button data-go="rail">🚉 Railway</button><button data-go="metro">🚇 Metro</button><button data-go="cyber">🏙️ Cyber City</button></div>
+<div id="prompt" class="hud"></div><div id="honk" class="hud">📢 Peep peep!</div>
 <div id="train" class="hud"></div>
-<div id="help" class="hud">WASD / arrows: move · Shift: run · Space: jump · drag mouse: look · wheel: zoom</div>
+<div id="help" class="hud">WASD / arrows: move · Shift: run · Space: jump · E: board / get off trains · drag mouse: look · wheel: zoom</div>
 <div id="fps" class="hud"></div>
 <div id="joy" class="hud"><i></i></div>
-<div id="mbtn" class="hud"><button id="bjump">JUMP</button><button id="brun">RUN</button></div>
+<div id="mbtn" class="hud"><button id="bact">E</button><button id="bjump">JUMP</button><button id="brun">RUN</button></div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

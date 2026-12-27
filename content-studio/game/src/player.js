@@ -27,7 +27,7 @@ export class Player {
   }
   teleport(p) { this.root.position.copy(p); this.vel.set(0, 0, 0); }
   bindInput(dom) {
-    addEventListener('keydown', (e) => { this.keys[e.code] = true; if (e.code === 'Space') this.jumpReq = true; });
+    addEventListener('keydown', (e) => { this.keys[e.code] = true; if (e.code === 'Space') this.jumpReq = true; if (e.code === 'KeyE') this.actReq = true; });
     addEventListener('keyup', (e) => { this.keys[e.code] = false; });
     let drag = null;
     dom.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' || e.clientX > innerWidth * 0.4) drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
@@ -42,10 +42,15 @@ export class Player {
       const a = Math.atan2(dy, dx); this.joy.set(Math.cos(a) * l, Math.sin(a) * l); knob.style.transform = `translate(${this.joy.x * 45}px,${this.joy.y * 45}px)`; });
     const jend = (e) => { if (e.pointerId !== jid) return; jid = null; this.joy.set(0, 0); knob.style.transform = ''; };
     joy.addEventListener('pointerup', jend); joy.addEventListener('pointercancel', jend);
+    document.getElementById('bact').addEventListener('pointerdown', (e) => { this.actReq = true; e.stopPropagation(); });
     document.getElementById('bjump').addEventListener('pointerdown', (e) => { this.jumpReq = true; e.stopPropagation(); });
     const br = document.getElementById('brun'); br.addEventListener('pointerdown', (e) => { this.runToggle = !this.runToggle; br.classList.toggle('on', this.runToggle); e.stopPropagation(); });
   }
   update(dt) {
+    if (this.riding) {          // standing in the train: the train carries him, he faces out of the doorway
+      if (this.model) { this.model.rotation.y = this.rideFace ?? this.face; this.mixer.update(dt); this.play('Idle'); }
+      this.vel.set(0, 0, 0); this.onGround = true; this.updateCamera(dt, true); return;
+    }
     const k = this.keys; let ix = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), iz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
     if (this.joy.lengthSq() > 0.01) { ix = this.joy.x; iz = this.joy.y; }
     const mag = Math.min(1, Math.hypot(ix, iz)); const running = (k.ShiftLeft || k.ShiftRight || this.runToggle) && mag > 0.1;
@@ -82,11 +87,11 @@ export class Player {
     const off = Math.max(0, dv.length() - 1e-5); dv.normalize().multiplyScalar(off); this.root.position.add(dv);
     if (!this.onGround) { dv.normalize(); this.vel.addScaledVector(dv, -dv.dot(this.vel)); } else this.vel.set(0, 0, 0);
   }
-  updateCamera(dt) {
+  updateCamera(dt, riding = false) {
     const head = this.root.position.clone().add(new THREE.Vector3(0, 1.55, 0));
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
-    let d = this.dist; this.ray.set(head, dir); this.ray.far = d;
-    const hit = this.ray.intersectObject(this.collider, false)[0]; if (hit) d = Math.max(0.6, hit.distance - 0.25);
+    let d = riding ? (this.riding.st.s.ride === 'metro' ? 2.6 : Math.max(this.dist, 5.5)) : this.dist; this.ray.set(head, dir); this.ray.far = d;
+    const hit = riding ? null : this.ray.intersectObject(this.collider, false)[0]; if (hit) d = Math.max(0.6, hit.distance - 0.25);
     this.camDist = this.camDist === undefined ? d : THREE.MathUtils.lerp(this.camDist, d, Math.min(1, dt * (d < this.camDist ? 18 : 4)));
     this.camera.position.copy(head).addScaledVector(dir, this.camDist); this.camera.lookAt(head);
   }

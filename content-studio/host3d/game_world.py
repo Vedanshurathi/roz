@@ -3,7 +3,7 @@
 railway station 150 m south and the underground "Avir Chowk" metro at the east end of the main street (transit3d.py),
 joined by roads, a metro entrance stairway and one ground. Exports world.glb for three.js (Draco, GPU instancing).
 
-  python3 -I game_world.py <villa.blend> <rail_arrive.blend> <metro_arrive.blend> <out_dir> [--no-export]
+  python3 -I game_world.py <villa.blend> <rail_arrive.blend> <metro_arrive.blend> <out_dir> <game_tex_dir> <district.blend> [--no-export]
 
 Node names the game reads: TRAIN_LA / TRAIN_LP / TRAIN_LT (locals), TRAIN_MT (metro), SPAWN (start), AREA_* (empties
 marking the map labels), NOCOL_* (visual only, no collision), COL_* (invisible collision helpers).
@@ -14,6 +14,7 @@ import bpy, bmesh
 from mathutils import Vector
 
 VILLA, RAIL, METRO, OUT = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]); OUT.mkdir(parents=True, exist_ok=True)
+DISTRICT = next((a for a in sys.argv[5:] if a.endswith('district.blend')), None)
 RAIL_OFF = Vector((13.0, -150.0, 0.0)); METRO_OFF = Vector((260.0, -12.5, -11.6))   # entrance on the south side of the main street
 MPZ = 0.495 + 1.1   # metro platform height in transit3d.py (local)
 
@@ -54,66 +55,135 @@ def empty(n, loc):
     e = bpy.data.objects.new(n, None); sc.collection.objects.link(e); e.location = loc; return e
 G = bpy.data.collections.new('Links'); sc.collection.children.link(G)
 
-# ---------------- metro entrance: stairway from the street (east end) down to the island platform
+# ---------------- metro entrances: stairway from the street down to the island platform (one per station)
 # local metro frame: island centre line y=0, stair from x=-31 (platform, z=MPZ) up to x=-13 (z = ground = +11.6)
-W0 = METRO_OFF; z_top = -W0.z; rise = z_top - MPZ; x0, x1 = -31.0, -13.0; run = x1 - x0; ang = math.atan2(rise, run)
-step_m = mat('stairStone', (0.62, 0.62, 0.6), 0.7); wall_m = mat('shaftWall', (0.86, 0.87, 0.88), 0.4); blue = mat('wBlueG', (0.08, 0.3, 0.78), 0.35)
-n_st = int(rise / 0.17)
-for k in range(n_st):
-    t = (k + 0.5) / n_st; x = x0 + run * t; z = MPZ + rise * t
-    box(f'NOCOL_Step{k}', W0 + Vector((x, 0, z - 0.09)), (run / n_st + 0.02, 2.6, 0.18), step_m, coll=G)
-ramp = box('COL_MetroRamp', W0 + Vector(((x0 + x1) / 2, 0, MPZ + rise / 2 - 0.02)), (math.hypot(run, rise), 2.6, 0.05), step_m, (0, -ang, 0), coll=G)
-for s in (-1, 1):
-    box(f'ShaftWall{s}', W0 + Vector(((x0 + x1) / 2 + 1, s * 1.45, MPZ + rise / 2 + 1.2)), (run + 2, 0.15, rise + 2.4), wall_m, coll=G)
-    box(f'ShaftBand{s}', W0 + Vector(((x0 + x1) / 2 + 1, s * 1.37, MPZ + rise / 2 + 1.2)), (run + 2, 0.02, 0.3), blue, (0, -ang, 0), coll=G)
-    hr = box(f'NOCOL_Rail{s}', W0 + Vector(((x0 + x1) / 2, s * 1.3, MPZ + rise / 2 + 0.95)), (math.hypot(run, rise), 0.05, 0.05), mat('steelG', (0.6, 0.62, 0.65), 0.3, 1.0), (0, -ang, 0), coll=G)
-box('ShaftRoof', W0 + Vector(((x0 + x1) / 2 + 4, 0, z_top + 2.6)), (14, 3.4, 0.2), mat('kioskRoof', (0.08, 0.3, 0.78), 0.4), coll=G)
-for sx in (-3, 11):
-    for s in (-1, 1): box(f'KioskPost{sx}{s}', W0 + Vector((x1 + sx - 3, s * 1.55, z_top + 1.3)), (0.15, 0.15, 2.6), mat('steelG', (0.6, 0.62, 0.65), 0.3, 1.0), coll=G)
-img = bpy.data.images.load(str(Path(METRO).parent / 'tex' / 'metro_name.png'))
-sm = bpy.data.materials.new('kioskSign'); sm.use_nodes = True; nt = sm.node_tree; b = nt.nodes['Principled BSDF']
-ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = img; nt.links.new(ti.outputs['Color'], b.inputs['Base Color']); nt.links.new(ti.outputs['Color'], b.inputs['Emission Color'])
-b.inputs['Emission Strength'].default_value = 1.0
-bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5); uv = bm.loops.layers.uv.new('UVMap')
-for f in bm.faces:
-    for lp in f.loops: lp[uv].uv = (lp.vert.co.x + 0.5, lp.vert.co.y + 0.5)
-bmesh.ops.scale(bm, vec=(4.0, 1.0, 1), verts=bm.verts); me = bpy.data.meshes.new('KioskSign'); bm.to_mesh(me); bm.free(); me.materials.append(sm)
-for s, rz in ((1, 0.0), (-1, math.pi)):
-    so = bpy.data.objects.new(f'KioskSign{s}', me); G.objects.link(so); so.location = W0 + Vector((x1 + 1, 0, z_top + 3.3)); so.rotation_euler = (math.pi / 2, 0, math.pi / 2 + rz)
-# holes for the stair: ceiling slabs of the station + the street ground above it
-HX0, HX1 = -29.0, -12.5   # opening (local x) through the station ceiling and the street: head room over the upper stairs
-cut = box('CUT_Stair', W0 + Vector(((HX0 + HX1) / 2, 0, 6.0)), (HX1 - HX0, 2.8, 30), step_m); cut.hide_render = True; cut.hide_viewport = True
-for o in list(metro):
-    if o.name not in bpy.data.objects: continue
-    if o.name.split('.')[0] in ('Ceil', 'CeilP') or o.name.startswith('Soffit') or o.name.startswith(('Col', 'Hang', 'Bench', 'Lin', 'MPax')):
-        if o.type == 'MESH' and (o.name.split('.')[0] in ('Ceil', 'CeilP') or (o.name.startswith('Lin') and abs((o.matrix_world.translation - W0).y) < 1.5)):
+x0, x1 = -31.0, -13.0; HX0, HX1 = -29.0, -12.5      # HX: opening through the station ceiling and the street (head room)
+TEXD = Path(METRO).parent / 'tex'; GTEX = Path(sys.argv[5]) if len(sys.argv) > 5 and not sys.argv[5].startswith('--') else TEXD
+def sign_mat(name, file):
+    sm = bpy.data.materials.new(name); sm.use_nodes = True; nt = sm.node_tree; b = nt.nodes['Principled BSDF']
+    ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(str(file)); nt.links.new(ti.outputs['Color'], b.inputs['Base Color'])
+    nt.links.new(ti.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.0; return sm
+def sign_plane(name, loc, w, h, m, rot):
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5); uv = bm.loops.layers.uv.new('UVMap')
+    for f in bm.faces:
+        for lp in f.loops: lp[uv].uv = (lp.vert.co.x + 0.5, lp.vert.co.y + 0.5)
+    bmesh.ops.scale(bm, vec=(w, h, 1), verts=bm.verts); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(m)
+    o = bpy.data.objects.new(name, me); G.objects.link(o); o.location = loc; o.rotation_euler = rot; return o
+HOLES = []
+def metro_entrance(W0, metro_objs, tag, sign_file):
+    z_top = -W0.z; rise = z_top - MPZ; run = x1 - x0; ang = math.atan2(rise, run)
+    step_m = mat('stairStone', (0.62, 0.62, 0.6), 0.7); wall_m = mat('shaftWall', (0.86, 0.87, 0.88), 0.4); blue = mat('wBlueG', (0.08, 0.3, 0.78), 0.35)
+    steel = mat('steelG', (0.6, 0.62, 0.65), 0.3, 1.0); n_st = int(rise / 0.17)
+    for k in range(n_st):
+        t = (k + 0.5) / n_st; box(f'NOCOL_Step{tag}{k}', W0 + Vector((x0 + run * t, 0, MPZ + rise * t - 0.09)), (run / n_st + 0.02, 2.6, 0.18), step_m, coll=G)
+    box(f'COL_MetroRamp{tag}', W0 + Vector(((x0 + x1) / 2, 0, MPZ + rise / 2 - 0.02)), (math.hypot(run, rise), 2.6, 0.05), step_m, (0, -ang, 0), coll=G)
+    for s in (-1, 1):
+        box(f'ShaftWall{tag}{s}', W0 + Vector(((x0 + x1) / 2 + 1, s * 1.45, MPZ + rise / 2 + 1.2)), (run + 2, 0.15, rise + 2.4), wall_m, coll=G)
+        box(f'ShaftBand{tag}{s}', W0 + Vector(((x0 + x1) / 2 + 1, s * 1.37, MPZ + rise / 2 + 1.2)), (run + 2, 0.02, 0.3), blue, (0, -ang, 0), coll=G)
+        box(f'NOCOL_Rail{tag}{s}', W0 + Vector(((x0 + x1) / 2, s * 1.3, MPZ + rise / 2 + 0.95)), (math.hypot(run, rise), 0.05, 0.05), steel, (0, -ang, 0), coll=G)
+    box(f'ShaftRoof{tag}', W0 + Vector(((x0 + x1) / 2 + 4, 0, z_top + 2.6)), (14, 3.4, 0.2), mat('kioskRoof', (0.08, 0.3, 0.78), 0.4), coll=G)
+    for sx in (-3, 11):
+        for s in (-1, 1): box(f'KioskPost{tag}{sx}{s}', W0 + Vector((x1 + sx - 3, s * 1.55, z_top + 1.3)), (0.15, 0.15, 2.6), steel, coll=G)
+    sm = sign_mat(f'kioskSign{tag}', sign_file)
+    for s, rz in ((1, 0.0), (-1, math.pi)): sign_plane(f'KioskSign{tag}{s}', W0 + Vector((x1 + 1, 0, z_top + 3.3)), 4.0, 1.0, sm, (math.pi / 2, 0, math.pi / 2 + rz))
+    cut = box(f'CUT_Stair{tag}', W0 + Vector(((HX0 + HX1) / 2, 0, 6.0)), (HX1 - HX0, 2.8, 30), step_m); cut.hide_render = True; cut.hide_viewport = True
+    for o in list(metro_objs):
+        if o.name not in bpy.data.objects or o.type != 'MESH': continue
+        base = o.name.split('.')[0]; wl = o.matrix_world.translation - W0
+        if base in ('Ceil', 'CeilP') or (o.name.startswith('Lin') and abs(wl.y) < 1.5):
             md = o.modifiers.new('stair', 'BOOLEAN'); md.object = cut; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
-        elif o.type == 'MESH' and o.name.startswith(('MPax', 'Bench', 'Col')):
-            wl = o.matrix_world.translation - W0
-            if x0 - 2 < wl.x < x1 + 2 and abs(wl.y) < 1.8: bpy.data.objects.remove(o, do_unlink=True)
+        elif o.name.startswith(('MPax', 'Bench', 'Col')) and x0 - 2 < wl.x < x1 + 2 and abs(wl.y) < 1.8:
+            bpy.data.objects.remove(o, do_unlink=True)
+    HOLES.append((W0.x + HX0, W0.x + HX1, W0.y - 1.4, W0.y + 1.4))
+    return W0 + Vector((x1, 0, z_top))
+CHOWK_TOP = metro_entrance(METRO_OFF, metro, 'A', TEXD / 'metro_name.png')
 
-# ---------------- one ground + roads + station access
+# second metro station "Cyber City" (same build, Cyber City signs, no train), a tunnel piece between the two stations
+M2_OFF = Vector((620.0, -12.5, -11.6))
+metro2 = append(METRO, M2_OFF, 'Metro2', drop=('Cam', 'Tgt', 'Protos', 'Esc', 'MT', 'MPax'))
+for o in list(metro2):
+    if o.name in bpy.data.objects and o.hide_render: bpy.data.objects.remove(o, do_unlink=True)
+metro2 = list(bpy.data.collections['Metro2'].all_objects)
+swap = {}      # Cyber City copies of the station-name materials
+for o in metro2:
+    for slot in getattr(o, 'material_slots', []):
+        m = slot.material
+        if not m or not m.use_nodes: continue
+        if m.name in swap: slot.material = swap[m.name]; continue
+        imgs = [n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and Path(n.image.filepath).name in ('metro_name.png', 'metro_wall.png')]
+        if not imgs: continue
+        m2 = m.copy(); m2.name = m.name.split('.')[0] + '_cc'; swap[m.name] = m2; slot.material = m2
+        for n in m2.node_tree.nodes:
+            if n.type == 'TEX_IMAGE' and n.image and Path(n.image.filepath).name in ('metro_name.png', 'metro_wall.png'):
+                n.image = bpy.data.images.load(str(GTEX / Path(n.image.filepath).name.replace('.png', '_cc.png')))
+print('cyber city signs swapped', len(swap))
+CYBER_TOP = metro_entrance(M2_OFF, metro2, 'B', GTEX / 'metro_name_cc.png')
+tun = bpy.data.materials.get('tunnel') or mat('tunnel', (0.55, 0.55, 0.55), 0.85)
+for s in (-1, 1):
+    y = METRO_OFF.y + s * 5.6; z = METRO_OFF.z + 2.35
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=48, radius1=2.6, radius2=2.6, depth=60.0)
+    bmesh.ops.reverse_faces(bm, faces=bm.faces); me = bpy.data.meshes.new(f'TubeLink{s}'); bm.to_mesh(me); bm.free(); me.materials.append(tun)
+    t = bpy.data.objects.new(f'TubeLink{s}', me); G.objects.link(t); t.location = (440.0, y, z); t.rotation_euler = (0, math.pi / 2, 0)
+    box(f'MTrackLink{s}', (440.0, y, METRO_OFF.z + 0.1), (60.0, 2.8, 0.2), mat('slab', (0.45, 0.45, 0.44), 0.9), coll=G)
+    for side in (-0.84, 0.84): box(f'MRailLink{s}{side}', (440.0, y + side, METRO_OFF.z + 0.41), (60.0, 0.07, 0.13), mat('steelG', (0.6, 0.62, 0.65), 0.3, 1.0), coll=G)
+
+# ---------------- railway extension east + "Cyber City" halt (side platform north of T2)
+RPZ = 0.495 + 0.84
+ball = bpy.data.materials.get('ballast') or mat('ballast', (0.32, 0.3, 0.28), 0.95); slpm = bpy.data.materials.get('sleeper') or mat('sleeper', (0.55, 0.55, 0.52), 0.85)
+railm = mat('railTopG', (0.7, 0.7, 0.72), 0.2, 1.0)
+for nm, ly in (('T1', -6.6), ('T2', 6.6), ('T3', 17.0), ('T4', 21.6)):
+    y = RAIL_OFF.y + ly; xa, xb = RAIL_OFF.x + 420, 1000.0; L = xb - xa
+    box(f'TrkX{nm}Bal', ((xa + xb) / 2, y, 0.1), (L, 3.4, 0.25), ball, coll=G)
+    sl = box(f'TrkX{nm}Slp', (xa + 0.3, y, 0.27), (0.26, 2.6, 0.16), slpm, coll=G)
+    md = sl.modifiers.new('A', 'ARRAY'); md.count = int(L / 0.65); md.use_relative_offset = False; md.use_constant_offset = True; md.constant_offset_displace = (0.65, 0, 0)
+    for side in (-0.84, 0.84): box(f'TrkX{nm}Rail{side}', ((xa + xb) / 2, y + side, 0.43), (L, 0.07, 0.16), railm, coll=G)
+pfm = bpy.data.materials.get('pfTop') or mat('pfTop', (0.47, 0.45, 0.42), 0.85); yl = mat('yLineG', (0.98, 0.78, 0.08), 0.6)
+hy0, hy1 = RAIL_OFF.y + 6.6 + 1.85, RAIL_OFF.y + 13.0; HX_0, HX_1 = 590.0, 800.0
+box('HaltPlatform', ((HX_0 + HX_1) / 2, (hy0 + hy1) / 2, RPZ / 2), (HX_1 - HX_0, hy1 - hy0, RPZ), pfm, coll=G)
+box('HaltYLine', ((HX_0 + HX_1) / 2, hy0 + 0.75, RPZ + 0.004), (HX_1 - HX_0, 0.15, 0.008), yl, coll=G)
+shed_m = bpy.data.materials.get('corr') or mat('corr', (0.48, 0.53, 0.51), 0.55, 0.4); post = mat('shedPaintG', (0.15, 0.32, 0.28), 0.5, 0.3)
+box('HaltShed', (695.0, (hy0 + hy1) / 2, 5.0), (110.0, hy1 - hy0 + 1.0, 0.12), shed_m, (0.06, 0, 0), coll=G)
+for k in range(19): box(f'HaltPost{k}', (641.0 + k * 6, hy1 - 0.8, (RPZ + 5.0) / 2), (0.25, 0.25, 5.0 - RPZ), post, coll=G)
+nm_m = sign_mat('haltName', GTEX / 'rail_name_cc.png')
+for k, x in enumerate((610, 680, 760)):
+    for s, rz in ((1, 0.0), (-1, math.pi)): sign_plane(f'HaltName{k}{s}', (x, (hy0 + hy1) / 2, RPZ + 2.6), 3.2, 1.0, nm_m, (math.pi / 2, 0, rz))
+    for lx in (-1.5, 1.5): box(f'HaltNameLeg{k}{lx}', (x + lx, (hy0 + hy1) / 2, RPZ + 1.3), (0.08, 0.08, 2.6), mat('legBlackG', (0.05, 0.05, 0.05), 0.5), coll=G)
+for k, x in enumerate(range(650, 790, 22)):
+    box(f'HaltBench{k}', (x, hy1 - 1.4, RPZ + 0.44), (2.0, 0.46, 0.06), mat('stoneSeat', (0.55, 0.53, 0.5), 0.8), coll=G)
+    box(f'HaltBenchB{k}', (x, hy1 - 1.15, RPZ + 0.78), (2.0, 0.05, 0.5), mat('stoneSeat', (0.55, 0.53, 0.5), 0.8), coll=G)
+
+# ---------------- Cyber City district (district.py)
+district = append(DISTRICT, Vector((0, 0, 0)), 'District', drop=('NPC_',)) if DISTRICT else []
+
+# ---------------- one ground (with holes over the metro stairs) + roads + station access
 grass = mat('groundGrass', (0.16, 0.3, 0.1), 0.95); asph = mat('asphalt', (0.08, 0.085, 0.09), 0.85); pave = mat('paving', (0.45, 0.43, 0.4), 0.85)
-ax0, ax1, hy = W0.x + HX0, W0.x + HX1, W0.y; hx, hw = (ax0 + ax1) / 2, ax1 - ax0      # hole in the street level over the stairs
-for nme, cx, cy, sx, sy in (('GroundW', (-700 + ax0) / 2, 0, 700 + ax0, 1400), ('GroundE', (ax1 + 700) / 2, 0, 700 - ax1, 1400),
-                            ('GroundN', hx, (hy + 1.4 + 700) / 2, hw, 700 - (hy + 1.4)), ('GroundS', hx, (hy - 1.4 - 700) / 2, hw, 700 + (hy - 1.4))):
-    box(nme, (cx, cy, -0.32), (sx, sy, 0.3), grass, coll=G)          # top at -0.17, just under the society road (-0.14)
-box('RoadE', ((163 + 272) / 2, -5.6, -0.17), (272 - 163, 7.2, 0.06), asph, coll=G)          # main street extended to the metro kiosk
+gnd = box('Ground', (150.0, 0.0, -0.32), (1700.0, 1400.0, 0.3), grass, coll=G)     # top at -0.17, just under the society road (-0.14)
+for k, (ax0, ax1, ay0, ay1) in enumerate(HOLES):
+    c = box(f'CUT_Hole{k}', ((ax0 + ax1) / 2, (ay0 + ay1) / 2, -0.3), (ax1 - ax0, ay1 - ay0, 2.0), grass); c.hide_render = True; c.hide_viewport = True
+    md = gnd.modifiers.new(f'hole{k}', 'BOOLEAN'); md.object = c; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
+box('RoadE', ((163 + 470) / 2, -5.6, -0.17), (470 - 163, 7.2, 0.06), asph, coll=G)          # main street east to the metro kiosk + Cyber City
 box('RoadSW', (-100.0, -73.0, -0.17), (8.0, 134.0, 0.06), asph, coll=G)                     # south road to the station
 box('RoadSW2', (-120.0, -5.6, -0.17), (44.0, 7.2, 0.06), asph, coll=G)
 box('Plaza', (RAIL_OFF.x - 60, RAIL_OFF.y + 20.5, -0.17), (120.0, 15.0, 0.06), pave, coll=G)
-RPZ = 0.495 + 0.84
 st = box('COL_P3Ramp', (RAIL_OFF.x - 70, RAIL_OFF.y + 15.2, RPZ / 2 - 0.05), (6.0, 4.6, 0.12), pave, (math.atan2(RPZ, 4.6), 0, 0), coll=G)
 st.name = 'P3Ramp'
 
-# open Avir's gate (the game lets you walk in) and drop the society's point lights' bulbs collision-free
+# open Avir's gate (the game lets you walk in)
 for o in list(sc.objects):
     if o.name.startswith(('GateDrive', 'GateWalk')): bpy.data.objects.remove(o, do_unlink=True)
 
-# ---------------- map markers + spawn
+# ---------------- map markers + spawn + stops (the game reads these)
 empty('SPAWN', (18.6, -4.5, 0.1))                        # on the street in front of Avir's gate
 empty('AREA_Avir_Villa', (13.0, 14.0, 0.0)); empty('AREA_Avir_Nagar_Station', RAIL_OFF + Vector((0, 0, 0)))
-empty('AREA_Avir_Chowk_Metro', W0 + Vector((x1, 0, z_top)))
+empty('AREA_Avir_Chowk_Metro', CHOWK_TOP); empty('AREA_Cyber_City_Metro', CYBER_TOP); empty('AREA_Cyber_City', (640.0, -5.6, 0.0))
+empty('AREA_Cyber_City_Halt', (700.0, (hy0 + hy1) / 2, RPZ))
+for key, (dx, dy) in (('roz', (520, 22)), ('unf', (575, 22)), ('nova', (705, 23)), ('bai', (765, 22)), ('sky', (530, -36)), ('ganga', (760, -36))):
+    empty(f'AREA_co_{key}', (dx, dy, 0.0))
+for k in range(8): empty(f'AREA_shop_{k}', (640 + (-1 if k % 2 == 0 else 1) * 12.5, -30 - (k // 2) * 9.0, 0.0))
+# platform-side alighting points (front-of-train x where it stops; the game puts Avir on the platform beside the doors)
+# (beside the middle of the train: the local trails 185 m behind its front towards -x, the metro 87 m towards +x)
+empty('STOP_LP_Avir_Nagar', (RAIL_OFF.x + 89 - 80, RAIL_OFF.y + 4.0, RPZ)); empty('STOP_LP_Cyber_City', (790.0 - 80, (hy0 + hy1) / 2, RPZ))
+empty('STOP_MT_Cyber_City', (M2_OFF.x - 20 + 40, M2_OFF.y - 3.0, -11.6 + MPZ)); empty('STOP_MT_Avir_Chowk', (METRO_OFF.x - 20 + 40, METRO_OFF.y - 3.0, -11.6 + MPZ))
 
 # ---------------- materials: keep image textures, bake every procedural base colour to a flat representative colour
 def rep_color(sock, depth=0):
