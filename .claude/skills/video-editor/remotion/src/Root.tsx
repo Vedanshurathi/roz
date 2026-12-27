@@ -25,6 +25,7 @@ import {UpiAvir, UPI_TOTAL} from './upi/UpiAvir';
 import {WaAvir, WA_TOTAL} from './wa/WaAvir';
 import {GpsAvir, GPS_TOTAL} from './gps/GpsAvir';
 import {BhAvir, BH_TOTAL} from './bh/BhAvir';
+import {TransitAvir, TRANSIT_TOTAL} from './transit/TransitAvir';
 import {Bench} from './ep1/Bench';
 import {Short, SHORTS} from './ep1/Short';
 
@@ -62,6 +63,8 @@ export const Root: React.FC = () => (
     <Composition id="WaAvir" component={WaAvir} durationInFrames={Math.ceil(WA_TOTAL * 24)} fps={24} width={1080} height={1920} />
     <Composition id="GpsAvir" component={GpsAvir} durationInFrames={Math.ceil(GPS_TOTAL * 24)} fps={24} width={1080} height={1920} />
     <Composition id="BhAvir" component={BhAvir} durationInFrames={Math.ceil(BH_TOTAL * 24)} fps={24} width={1920} height={1080} />
+    <Composition id="TransitAvirV" component={TransitAvir} durationInFrames={TRANSIT_TOTAL * 24} fps={24} width={1080} height={1920} defaultProps={{world: 'metro' as const, shot: 'close' as const, at: 10}} />
+    <Composition id="TransitAvirH" component={TransitAvir} durationInFrames={TRANSIT_TOTAL * 24} fps={24} width={1920} height={1080} defaultProps={{world: 'metro' as const, shot: 'close' as const, at: 10}} />
     <Composition id="PromptAvir" component={PromptAvir} durationInFrames={Math.ceil(PROMPT_TOTAL * 24)} fps={24} width={1080} height={1920} />
     <Composition id="DinAvir" component={DinAvir} durationInFrames={Math.ceil(DIN_TOTAL * 24)} fps={24} width={1080} height={1920} />
     <Composition id="Reel3Avir" component={Reel3Avir} durationInFrames={Math.ceil(REEL3_TOTAL * 24)} fps={24} width={1080} height={1920} />
