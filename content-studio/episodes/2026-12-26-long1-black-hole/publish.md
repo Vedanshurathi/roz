@@ -59,6 +59,11 @@ Sach batao 👇 Tum black hole mein jaoge? HAAN 🚀 ya NAA 😱
   pages — check them once before posting.
 - Nothing has been posted or scheduled.
 
+## Render notes (27 Dec 2026)
+- Final: 1920x1080, 24 fps, 3:02, −14.4 LUFS, true peak −4.0 dBTP. viral_check: all pass except "Length" (a Shorts rule;
+  this is a long video). Avir on screen ~58 s (library armchair, then the poolside cabana from chapter 3), 3D for the rest.
+- Captions file: `captions_hinglish.srt` (upload in YouTube Studio → Subtitles).
+
 ## Build notes
 - 3D: `host3d/bh3d.py` (15 clips). Voice + lip-sync: `build_timeline.py` (Kokoro hm_psi, speed 1.08–1.12).
 - Plates: `host3d/day_plates.py --w 1920 --land` (lib_close, cab_close). Avir: Remotion `BhAvir` (only the frames on screen).

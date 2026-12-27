@@ -162,6 +162,7 @@ chip(wt(13, 'spaghettification'), s(14), '🍝 SPAGHETTIFICATION', y=150, color=
 punch(wt(13, 'spaghettification'), 1.07); flash(wt(13, 'spaghettification'), 0.25)
 chip(wt(14, 'Chhote'), wt(14, 'Bade') - 0.05, '⚫ Chhota: kinaare se PEHLE 💀', y=150)
 chip(wt(14, 'Bade'), s(15), '⚫ Bada: andar… kuch hi second', y=150, src='NASA black hole visualization (2024)')
+punch(st(14) + 3.4, 1.05); punch(st(14) + 6.8, 1.05)   # keep the slowed small-vs-big scene moving
 chip(wt(15, 'koi'), s(16), '❓ KOI NAHI JAANTA', y=150, color='#5E5CE6')
 punch(wt(15, 'koi'), 1.07)
 
