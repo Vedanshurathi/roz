@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
-import { makeTextures } from './textures.js';
+import { makeTextures, GLOBAL } from './textures.js';
+import { Entrances, Grass, shedLights, crowdTrains, Bus } from './look11.js';
 import { Life, VEG, FOOD, PLACES, makeTalk, placeOf } from './life.js';
 import { Minimap, Bubbles } from './hud7.js';
 import { roofTanks, streetWires, kerbs, vendorCarts, Cows } from './look8.js';
@@ -320,6 +321,7 @@ function enterBuilding(kind, seed, opts, back) {
 }
 function exitBuilding() {
   if (!inside) return; const back = inside.back;
+  if (back.kind) { ENT.open(back, true); setTimeout(() => ENT.open(back, false), 1600); }
   fade(() => { INT.exit(); inside = null; player.collider = W.collider; ATM.indoor = null; player.mode = 'walk'; player.trainSit = false; player.workSeat = false;
     player.teleport(back.p.clone().add(back.out.clone().multiplyScalar(1.2)).add(new THREE.Vector3(0, 0.3, 0))); player.yaw = Math.atan2(-back.out.x, -back.out.z) + Math.PI; });
 }
@@ -342,7 +344,7 @@ function insideAction(p) {
   return 'none';
 }
 function outsideBuildingAction(p) {
-  for (const d of BDOORS) if (Math.hypot(d.p.x - p.x, d.p.z - p.z) < 1.8 && Math.abs(d.p.y - p.y) < 1.6) return ['Enter', `E · Knock and enter the ${d.name}`, () => { SND.tone?.([880, 660], 0.3, 'sine', 0.05); enterBuilding(d.kind, d.seed, {}, d); }];
+  for (const d of BDOORS) if (Math.hypot(d.p.x - p.x, d.p.z - p.z) < 1.8 && Math.abs(d.p.y - p.y) < 1.6) return ['Enter', `E · Knock and enter the ${d.name}`, () => { SND.tone?.([880, 660], 0.3, 'sine', 0.05); ENT.open(d); const go = () => enterBuilding(d.kind, d.seed, {}, d); if (params.has('shot')) go(); else setTimeout(go, 520); }];
   for (const L of LIFTS) if (L.p.distanceTo(p) < 6) return ['Lift', 'E · Take the lift to the office floor', () => enterBuilding('office', 7 + L.co.length, { co: L.co }, { p: L.p.clone(), out: new THREE.Vector3(0, 0, 1) })];
   return null;
 }
@@ -363,6 +365,17 @@ tap('dclaim', () => { CAR.claimDaily(); SND.coin(); $('daily').classList.remove(
 // continue where you left off
 if (LIFE.s.pos && !params.has('shot')) { player.teleport(new THREE.Vector3(...LIFE.s.pos)); setTimeout(() => MIS.toast('👋 Welcome back, Avir! Continuing where you left off'), 1800); }
 let saveT = 0;
+// ---------------- v11: entrances, grass, platform + station + coach lights at night, crowded coaches, city bus
+const ENT = new Entrances(scene, BDOORS, HUM.statics);
+const GRASS = new Grass(scene, W.grassMeshes, isTouch ? 1400 : 4200, W.collider);
+const SHED = shedLights(scene, W.sheds);
+ATM.lamps = [...W.lamps, ...SHED.pts, ...W.haltLamps];   // door lamps stay glowing bulbs (a real light 2 m from a white wall blows it out) ATM.metroLamps = W.metroLamps;
+const CROWD_T = crowdTrains(W.trains, HUM.statics, isTouch);
+const BUS = NPC.T.NPC_Bus ? new Bus(scene, NPC.T.NPC_Bus) : null;
+const nightMats = []; scene.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) if (m?.userData?.nightGlow && /^(NeighbourWindow|NeighbourGlass|glassDark)/.test(m.name) && m.emissive && !nightMats.includes(m)) { m.emissive.setHex(0xffd9a0); nightMats.push(m); } });
+if (ATM.emissive) ATM.emissive = ATM.emissive.filter(([m]) => !nightMats.includes(m));   // their night glow is set here, gently, not multiplied from Blender's value
+let onBus = false;
+console.log('v11 stats', JSON.stringify({ doors: BDOORS.length, shedLights: SHED.pts.length, metroLamps: W.metroLamps.length, grassMeshes: W.grassMeshes.length, trainCrowd: CROWD_T, nightMats: nightMats.length }));
 setP(1, 'Ready'); console.log('world stats', JSON.stringify({ ...W.stats, look: LOOK, crowd: HUM.nInst, walkers: HUM.walkers.length, cars: garage.cars.length, doors: DOORS.length, benches: benches.length }));
 
 const load = $('load'), play = $('play');
@@ -436,7 +449,10 @@ function findAction() {
       const a = left.clone().multiplyScalar(-sg); player.trainSit = true; player.mode = 'sit'; player.face = Math.atan2(a.x, a.z); player.sitDrop = -0.47; player.sitBack = 0.06;
       player.yaw = player.face + 0.55; player.pitch = 0.12; }];
   }
+  if (onBus) return BUS.stopped ? ['Get off', `E · Get off at ${BUS.stopName}`, () => { onBus = false; player.mode = 'walk'; const d = BUS.door(); player.teleport(new THREE.Vector3(d.x, 0.3, d.z < 5 ? 1.1 : 10.1)); player.yaw = d.z < 5 ? Math.PI : 0; player.pitch = 0.15; MIS.toast(`🚌 ${BUS.stopName}`); }] : null;
   if (player.mode === 'pose' || player.mode === 'passenger') return null;
+  if (BUS && BUS.stopped && player.mode === 'walk' && BUS.door().distanceTo(p.clone().setY(0)) < 3.2) return ['Board', 'E · Board AVIR BUS 1 (₹10)', () => {
+    if (LIFE.s.money < 10) { MIS.toast('💸 ₹10 chahiye'); return; } LIFE.money(-10); onBus = true; player.mode = 'passenger'; CAR.event('bus'); SND.coin(); MIS.toast('🚌 AVIR BUS 1 · Villa ⇄ Avir Chowk ⇄ RozBazaar ⇄ Cyber City — get off at any stop'); }];
   const R = LIFE.ride; if (R && R.state === 'waiting' && R.auto.position.distanceTo(p) < 3.2) return ['Sit', 'E · Sit in the auto', () => { LIFE.sitInAuto(); CAR.event('auto'); }];
   const hob = W.markers.OBJ_Hob, isl = W.markers.OBJ_IslandTop;
   if (hob && hob.distanceTo(p) < 2.2 && !LIFE.cooking) return ['Cook', vegCount() >= 2 ? 'E · Cook sabzi (uses 2 items)' : 'E · Cook (need 2 sabzi — 📱 RozBazaar)', () => {
@@ -470,7 +486,7 @@ function action() {
 }
 
 // headless test hooks: ?shot=1 then window.__avir.step(seconds, {KeyW:true}) / teleport / act()
-window.__avir = { player, W, NPC, HUM, garage, DOORS, LIFE, photo, COWS, CAR, INT, BDOORS, LIFTS, enterBuilding, exitBuilding, toggleRec, get inside() { return inside; }, UI, startTalk, endCall, togglePhone, eat, enterCab, endCab, buyTicket, BUB, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
+window.__avir = { player, W, NPC, HUM, garage, DOORS, LIFE, photo, COWS, CAR, INT, BDOORS, LIFTS, ENT, BUS, GRASS, get onBus() { return onBus; }, enterBuilding, exitBuilding, toggleRec, get inside() { return inside; }, UI, startTalk, endCall, togglePhone, eat, enterCab, endCab, buyTicket, BUB, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
   step: (sec, keys = {}) => { Object.assign(player.keys, keys); const n = Math.round(sec * 30); for (let i = 0; i < n; i++) frame(1 / 30, true); player.keys = {}; ATM.forceShadow = true; render(); },
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio() }),
   teleport: (x, y, z, yaw) => { player.teleport(new THREE.Vector3(x, y, z)); if (yaw !== undefined) player.yaw = yaw; }, act: () => { player.actReq = true; } };
@@ -508,7 +524,14 @@ function frame(dt, headless = false) {
   LIFE.update(dt, { running: player.keys?.ShiftLeft || player.run, receive: () => { CAR.event('delivery'); if (player.mode === 'walk') { player.mode = 'pose'; player.poseClip = 'Receive'; LIFE.eatT = 1.6; } } });
   if (ringT > 0) { ringT += dt; if (ringT % 1.2 < dt) SND.tone?.([880, 660], 0.18, 'sine', 0.06); if (ringT > 24) endCall(true); }
   { const t = trackText(); trackEl.textContent = t; trackEl.classList.toggle('show', !!t); }
-  updateLED(); INT.update(dt, performance.now() / 1000); CAR.update(dt);
+  updateLED(); INT.update(dt, performance.now() / 1000); CAR.update(dt); GLOBAL.uTime.value += dt;
+  const ng = ATM.night; ENT.update(dt, player.root.position, ng, inside ? [] : LIFTS.map((l) => ({ p: l.p }))); SHED.mat.emissiveIntensity = 0.3 + 2.6 * ng;
+  for (const m of nightMats) m.emissiveIntensity = 0.45 * ng;
+  if (!inside && !isTouch || !inside && fpsN % 2 === 0) GRASS.update(player.root.position);
+  if (inside) for (const v of inside.views) v.color.setScalar(1 - 0.72 * ng);
+  if (player.inTrain && !inside) { const t = player.inTrain, st = t.st; const fl = st.s.ride === 'metro' ? 1.12 : 0.94;    // coach ceiling lights around Avir
+    ATM.trainLights = [-6, 0, 6, 12].map((k) => [st.o.localToWorld(new THREE.Vector3(t.along + k, fl + 2.3, 0)), 0xf4f8ff, 5 + 3 * ng]); } else ATM.trainLights = null;
+  if (BUS) { BUS.update(dt); if (onBus) { player.root.position.copy(BUS.seat()); player.face = BUS.dir > 0 ? Math.PI / 2 : -Math.PI / 2; if (BUS.justStopped) MIS.toast(`🚏 ${BUS.stopName} — press E to get off`); } if (BUS.justStopped) BUS.justStopped = false; }
   if (inside && player.workSeat) { workT += dt; if (workT > 8) { workT = 0; LIFE.money(60); CAR.event('work'); const boss = inside.people.find((q) => q.line === 'boss'); if (boss?.obj && Math.random() < 0.5) BUB.say(boss.obj, ['Shabaash Avir! 👏', 'Great work!', 'Deadline met! 🎉'][(Math.random() * 3) | 0], 2.5); } }
   if (CAR.rec) { recT += dt; $('recp').textContent = `● REC ${Math.floor(recT / 60)}:${String(Math.floor(recT % 60)).padStart(2, '0')}`;
     if (ATM.night > 0.6 && !CAR.rec.ev.night) CAR.rec.ev.night = 1; if (ATM.rain > 0.5 && !CAR.rec.ev.rain) CAR.rec.ev.rain = 1;
@@ -521,10 +544,10 @@ function frame(dt, headless = false) {
   { const fc = car ? garage.forward(car) : null; const face = fc ? Math.atan2(fc.x, fc.z) : player.inTrain ? Math.atan2(player.inTrain.st.fwd.x, player.inTrain.st.fwd.z) : player.face;
     MINI.draw(player.root.position, face, [{ p: MIS.target, col: '#ffd23f', r: 5, e: '⭐', edge: true }, { p: LIFE.delivery?.auto.position, col: '#2fb35a', r: 5, e: '🛺', edge: true },
       { p: LIFE.ride?.auto.position, col: '#f5c518', r: 5, e: '🛺', edge: true }, ...garage.cars.filter((c) => c !== car).map((c) => ({ p: c.holder.position, col: '#6fa8ff', r: 3 })),
-      ...W.trains.map((t) => ({ p: t.o.position, col: t.k === 'MT' ? '#b06bff' : '#ff7a59', r: 3 }))]); }
+      ...W.trains.map((t) => ({ p: t.o.position, col: t.k === 'MT' ? '#b06bff' : '#ff7a59', r: 3 })), { p: BUS?.o.position, col: '#2f6fd6', r: 4, e: '🚌' }]); }
   if (!headless && phoneEl.classList.contains('open') && (fpsN % 30 === 0)) renderPhone();
   COWS.update(dt, player.mode === 'walk' ? player.root.position : new THREE.Vector3(1e5, 0, 1e5));
-  NPC.obstacles = [LIFE.delivery?.auto.position, LIFE.ride?.auto.position, ...COWS.positions()].filter(Boolean);
+  NPC.obstacles = [LIFE.delivery?.auto.position, LIFE.ride?.auto.position, BUS?.o.position, ...COWS.positions()].filter(Boolean);
   const honk = updateNPC(NPC, dt, player) && !inside; honkEl.style.opacity = honk ? 1 : 0;
   const p = player.root.position; const under = p.y < -3;
   updateHumans(HUM, dt, [{ x: p.x, y: p.y, z: p.z, r: player.mode === 'car' ? 2.6 : 0.7 }], camera.position);

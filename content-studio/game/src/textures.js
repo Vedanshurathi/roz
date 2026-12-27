@@ -18,7 +18,7 @@ function noiseFill(g, s, base, spread, n, r0, r1, seed = 3) {
   }
 }
 export const TEX = {};
-export const GLOBAL = { uNight: { value: 0 } };   // shared by every facade shader: 0 day .. 1 night
+export const GLOBAL = { uNight: { value: 0 }, uTime: { value: 0 } };   // shared by every facade shader: 0 day .. 1 night
 export function makeTextures() {
   TEX.tiles = canvas(1024, (g, s) => { g.fillStyle = '#c9c9c4'; g.fillRect(0, 0, s, s); const R = rnd(9);
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 196 + R() * 18; g.fillStyle = `rgb(${v},${v},${v - 3})`; g.fillRect(x * 128 + 2, y * 128 + 2, 124, 124); }
@@ -69,7 +69,10 @@ export function triplanar(mat, tex, scale = 2.0, mode = 'all') {
         diffuseColor.rgb *= tx.rgb * 1.25;
         float triH = dot(tx.rgb, vec3(0.333));`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor * mix(1.18, 0.82, triH), 0.04, 1.0);`)
+        roughnessFactor = clamp(roughnessFactor * mix(1.18, 0.82, triH), 0.04, 1.0);
+        ${mode === 'facade' ? 'float winGlass = (1.0 - smoothstep(0.25, 0.45, triH)) * (1.0 - bw.y); roughnessFactor = mix(roughnessFactor, 0.06, winGlass);' : ''}`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        ${mode === 'facade' ? 'metalnessFactor = mix(metalnessFactor, 0.55, winGlass);' : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {   // bump from the texture's own detail (screen-space derivatives): grout, cracks and grain catch the light
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float bx = dFdx(triH), by = dFdy(triH);

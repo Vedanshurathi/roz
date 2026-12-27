@@ -47,10 +47,12 @@ export function updateNPC(N, dt, player) {
       const at = loopAt(LOOPS[loop], v.s);
       // Avir in front of the vehicle within the lane?
       const rx = p.x - at.x, rz = p.z - at.z; const fwd = rx * at.dx + rz * at.dz, lat = Math.abs(-rx * at.dz + rz * at.dx);
-      let blocked = player.mode !== 'passenger' && Math.abs(p.y) < 3 && fwd > 0 && fwd < v.half + 7 && lat < 2.2;
+      const onRoad = loop === 'main' ? p.z > 2.0 && p.z < 9.2 && p.x > -132 && p.x < 822 : p.x > 637.5 && p.x < 642.5 && p.z > 10;   // carriageway, not the footpath
+      let blocked = player.mode === 'walk' && onRoad && Math.abs(p.y) < 3 && fwd > 0 && fwd < v.half + 7 && lat < 1.6;
+      const byAvir = blocked;
       for (const o of N.obstacles || []) { const ox = o.x - at.x, oz = o.z - at.z; const of_ = ox * at.dx + oz * at.dz, ol = Math.abs(-ox * at.dz + oz * at.dx); if (of_ > 0 && of_ < v.half + 6 && ol < 1.6) blocked = true; }
       let target = v.vmax; if (gap < v.half + ahead.half + 6) target = Math.min(target, Math.max(0, (gap - v.half - ahead.half - 2) * 0.8));
-      if (blocked) { target = 0; v.honk = 1.5; }
+      if (blocked) { target = 0; if (byAvir && fwd < v.half + 5) v.honk = 1.5; }
       v.v += Math.sign(target - v.v) * Math.min(Math.abs(target - v.v), (target < v.v ? 9 : 2.5) * dt);
       v.s = (v.s + v.v * dt) % v.L;
       const q = loopAt(LOOPS[loop], v.s); v.mesh.position.set(q.x, -0.14, q.z);

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { N8AOPass } from 'n8ao';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -40,11 +40,10 @@ export class Atmosphere {
     if (this.quality === 'fast') { this.composer = null; return; }
     const rt = new THREE.WebGLRenderTarget(w * this.dpr, h * this.dpr, { type: THREE.HalfFloatType, samples: 0 });
     const c = new EffectComposer(R, rt); c.setPixelRatio(this.dpr); c.setSize(w, h);
-    c.addPass(new RenderPass(scene, camera));
-    if (this.quality === 'hd') {
-      const ao = new GTAOPass(scene, camera, w, h); ao.output = GTAOPass.OUTPUT.Default;
-      ao.updateGtaoMaterial({ radius: 0.5, distanceExponent: 1.5, thickness: 1.0, scale: 1.0, samples: 12 }); ao.blendIntensity = 0.8; c.addPass(ao); this.ao = ao;
-    } else this.ao = null;
+    // ambient occlusion (N8AO, CC0): soft contact shadows in corners, under cars, people and furniture. It renders the scene itself.
+    const ao = new N8AOPass(scene, camera, w * this.dpr, h * this.dpr);
+    Object.assign(ao.configuration, { aoRadius: 1.6, distanceFalloff: 0.8, intensity: this.quality === 'hd' ? 3.2 : 2.6, halfRes: this.quality !== 'hd', aoSamples: this.quality === 'hd' ? 16 : 8, denoiseSamples: 4, gammaCorrection: false });
+    c.addPass(ao); this.ao = ao;
     this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.35, 0.55, 0.92); c.addPass(this.bloom);
     c.addPass(new OutputPass());
     if (this.quality === 'hd') c.addPass(new SMAAPass(w * this.dpr, h * this.dpr));
@@ -133,8 +132,13 @@ export class Atmosphere {
       near.forEach(([q], i) => this.lampLights[i].position.copy(q).add(new THREE.Vector3(0, -0.4, 0)));
     }
     for (const l of this.lampLights) { l.intensity = under ? 0 : 14 * this.night; l.distance = 16; }
-    if (this.indoor) {      // inside a building: the light pool becomes the room's ceiling lights; no rain indoors
-      this.lampLights.forEach((l, i) => { const L = this.indoor[i]; if (L) { l.position.copy(L[0]); l.color.setHex(L[1]); l.intensity = L[2] * 1.15; l.distance = 10; } else l.intensity = 0; });
+    if (under && this.metroLamps?.length && !this.indoor) {
+      if ((this.tMetro = (this.tMetro || 0) - dt) <= 0) { this.tMetro = 0.5; this.metroNear = this.metroLamps.map((q) => [q, q.distanceToSquared(p)]).sort((a, b) => a[1] - b[1]).slice(0, 6).map((x) => x[0]); }
+      (this.metroNear || []).forEach((q, i) => { const l = this.lampLights[i]; l.position.copy(q); l.intensity = 9; l.distance = 14; });
+    }
+    const roomL = this.indoor || this.trainLights;
+    if (roomL) {      // inside a building or a coach: the light pool becomes its ceiling lights; no rain indoors
+      this.lampLights.forEach((l, i) => { const L = roomL[i]; if (L) { l.position.copy(L[0]); l.color.setHex(L[1]); l.intensity = L[2] * 1.15; l.distance = 10; } else l.intensity = 0; });
     } else for (const l of this.lampLights) l.color.setHex(0xffc98a);
     if (this.headlight) { const l = this.lampLights[5]; l.position.copy(this.headlight); l.intensity = 70; l.distance = 45; }   // the metro cab's headlamp lights the tunnel ahead
     // rain + wet ground

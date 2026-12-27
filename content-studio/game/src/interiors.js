@@ -73,7 +73,7 @@ class Kit {      // collects coloured boxes into one merged mesh (+ a collider) 
 const PAL = { walls: [0xf3e9d8, 0xe9f0e6, 0xf6e1d6, 0xe7ecf4, 0xf4ecc9], sofa: [0x7b2d3b, 0x2f4d6f, 0x6b5a3a, 0x3e6b58, 0x8a5a2b], floor: [0xd9cfc2, 0xcfc6b8, 0xe6e0d6, 0xb99c7a] };
 function home(K, seed, flat) {
   const R = rnd(seed), wc = PAL.walls[seed % 5], sofa = PAL.sofa[(seed >> 1) % 5], H = 3.1, W = flat ? 10 : 14, D = flat ? 8 : 10, hw = W / 2;
-  const view = new THREE.MeshBasicMaterial({ map: viewTex(flat ? 'city' : 'trees', seed), fog: false });
+  const view = new THREE.MeshBasicMaterial({ map: viewTex(flat ? 'city' : 'trees', seed), fog: false }); K.views = [view];
   K.box(W, 0.1, D, PAL.floor[seed % 4], 0, -0.1, D / 2, { gloss: true }); K.box(W, 0.1, D, 0xfbfaf6, 0, H, D / 2, { solid: false });
   K.wall(-hw, 0, hw, 0, wc, H, [{ at: hw, w: 1.2, h: 2.2 }, { at: hw - 3.4, w: 1.8, h: 1.3, sill: 0.9, view }]);                       // front wall with the door
   K.wall(-hw, D, hw, D, wc, H, [{ at: 2.2, w: 2.0, h: 1.3, sill: 0.9, view }, { at: W - 2.4, w: 1.6, h: 1.3, sill: 0.9, view }]);
@@ -117,7 +117,7 @@ const CO = { roz: ['RozBazaar', 'Fresh sabzi in minutes', '#2fb35a'], unf: ['Unf
   bai: ['Bharat AI Labs', 'AI for everyone', '#7a3fd6'], sky: ['Skyline Infotech', 'IT services', '#1aa6c9'], ganga: ['Ganga Motors', 'Electric vehicles', '#c9361a'] };
 function office(K, seed, co) {
   const [name, sub, col] = CO[co] || CO.roz; const W = 24, D = 16, H = 3.4, hw = W / 2; const brand = new THREE.Color(col).getHex();
-  const view = new THREE.MeshBasicMaterial({ map: viewTex('city', seed + 11), fog: false });
+  const view = new THREE.MeshBasicMaterial({ map: viewTex('city', seed + 11), fog: false }); K.views = [view];
   K.box(W, 0.1, D, 0xd8dbe0, 0, -0.1, D / 2, { gloss: true }); K.box(W, 0.1, D, 0xf4f5f6, 0, H, D / 2, { solid: false });
   const glassRun = (n, len) => Array.from({ length: n }, (_, i) => ({ at: (i + 0.5) * len / n, w: len / n - 0.5, h: 2.3, sill: 0.5, view }));
   K.wall(-hw, 0, hw, 0, 0xe9ecef, H, [{ at: 2.5, w: 1.6, h: 2.3 }]); K.wall(-hw, D, hw, D, 0xe9ecef, H, glassRun(6, W)); K.wall(-hw, 0, -hw, D, 0xe9ecef, H, glassRun(4, D)); K.wall(hw, 0, hw, D, 0xe9ecef, H, glassRun(4, D));
@@ -163,7 +163,7 @@ export class Interiors {
     const toWorld = (v) => v.clone().add(BASE);
     this.cur = { kind, seed, opts, g, collider, info, K, door: toWorld(info.door), seats: K.seats.map((s) => ({ ...s, p: toWorld(s.p) })),
       spots: Object.fromEntries(Object.entries(K.spots).map(([k, v]) => [k, toWorld(v)])), lights: K.lights.map(([x, y, z, c, i]) => [toWorld(new THREE.Vector3(x, y, z)), c, i]),
-      people: K.people.map((p) => ({ ...p, w: toWorld(new THREE.Vector3(p.x, 0, p.z)) })), tv: K.tv };
+      people: K.people.map((p) => ({ ...p, w: toWorld(new THREE.Vector3(p.x, 0, p.z)) })), tv: K.tv, views: K.views || [] };
     return this.cur;
   }
   exit(silent) { if (!this.cur) return; this.scene.remove(this.cur.g); this.cur.g.traverse((o) => { if (o.isMesh && o.geometry && !this.statics.some((s) => s.geometry === o.geometry)) o.geometry.dispose(); }); this.cur = null; }

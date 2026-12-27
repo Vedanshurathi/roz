@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshBVH } from 'three-mesh-bvh';
-import { TEX, triplanar } from './textures.js';
+import { TEX, triplanar, GLOBAL } from './textures.js';
 
 const MAT_RULES = [   // material-name prefix -> [texture, metres per repeat, mode]
   ['pfTiles', 'tiles', 2.4], ['granite', 'tiles', 2.4], ['wallTile', 'wallTile', 1.2], ['shaftWall', 'wallTile', 1.2],
@@ -20,6 +20,15 @@ function upgradeMaterial(m) {
     g.name = m.name; g.userData.done = true; return g;
   }
   const n = (m.name || '').split('.')[0];
+  if (/^(Leaf|LeafLight|dLeaf|tree)$/.test(n)) {        // leaves sway in the wind (world-space chunks: position is world position)
+    m.userData.sway = true;
+    m.onBeforeCompile = (sh) => { sh.uniforms.uTime = GLOBAL.uTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float sw = sin(uTime * 1.3 + position.x * 0.21 + position.z * 0.17) * 0.09 + sin(uTime * 2.7 + position.y) * 0.03;
+        transformed.x += sw * clamp(position.y - 2.0, 0.0, 6.0) * 0.35; transformed.z += sw * clamp(position.y - 2.0, 0.0, 6.0) * 0.2;`); };
+    m.customProgramCacheKey = () => 'sway'; m.needsUpdate = true;
+  }
+  if (/Window|Glass|glassDark/.test(n)) m.userData.nightGlow = true;
   for (const [pre, tex, sc, mode] of MAT_RULES) if (n.startsWith(pre)) { triplanar(m, TEX[tex], sc, mode || 'all'); break; }
   if (/^asphalt/i.test(n)) { if (m.userData.tri) m.color.setRGB(0.85, 0.85, 0.88); else m.color.setRGB(0.2, 0.2, 0.21); }   // mid-grey Indian asphalt, not black
   if (/^groundGrass/.test(n)) m.color.setRGB(0.2, 0.3, 0.11);
@@ -40,7 +49,7 @@ FLAT.onBeforeCompile = (sh) => {
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRM.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vEm * uEm;');
 };
-function isFlat(m) { return m && m.isMeshStandardMaterial && !m.map && !m.userData.tri && !m.transparent && !m.alphaTest && m !== FLAT; }   // (Blender exports everything double-sided; the batch is front-sided)
+function isFlat(m) { return m && m.isMeshStandardMaterial && !m.map && !m.userData.tri && !m.userData.sway && !m.userData.nightGlow && !m.transparent && !m.alphaTest && m !== FLAT; }   // (Blender exports everything double-sided; the batch is front-sided)
 function paintFlat(g, m) {
   const n = g.attributes.position.count, col = new Float32Array(n * 3), rm = new Float32Array(n * 2), em = new Float32Array(n * 3);
   const c = m.color, e = m.emissive || new THREE.Color(0), ei = m.emissive ? (m.emissiveIntensity ?? 1) : 0;
@@ -57,7 +66,7 @@ function toFloat(attr) {
 export async function loadWorld(scene, url, onProgress) {
   const gltf = await new GLTFLoader().loadAsync(url, (e) => onProgress && e.total && onProgress(e.loaded / e.total));
   const root = gltf.scene; root.updateMatrixWorld(true);
-  const markers = {}; const trains = {}; const lamps = []; const drives = {}; const doors = {}; const buildings = [];
+  const markers = {}; const trains = {}; const lamps = []; const drives = {}; const doors = {}; const buildings = []; const sheds = [], haltLamps = [], metroLamps = [];
   root.traverse((o) => {
 
     const m = o.name.match(/^TRAIN_(L[APT]|MT)$/); if (m) trains[m[1]] = o;
@@ -68,6 +77,9 @@ export async function loadWorld(scene, url, onProgress) {
     { const tm = o.name.match(/^Tower(\d+)Podium$/); if (tm) buildings.push({ kind: 'flat', name: 'apartment tower', seed: 60 + +tm[1], box: new THREE.Box3().setFromObject(o) }); }
     { const cm = o.name.match(/^CitySB(-?\d+)$/); if (cm && o.isMesh) buildings.push({ kind: 'flat', name: 'building', seed: 100 + Math.abs(+cm[1]), box: new THREE.Box3().setFromObject(o) }); }
     if (/^(Hob|IslandTop)(\.\d+)?$/.test(o.name)) markers['OBJ_' + o.name.replace(/\.\d+$/, '')] = o.getWorldPosition(new THREE.Vector3());
+    if (o.isMesh && /^shedUnder/.test(o.material?.name || '')) sheds.push(new THREE.Box3().setFromObject(o));
+    if (o.isMesh && /^HaltPost/.test(o.name)) haltLamps.push(o.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 1.6, 0)));
+    if (o.isMesh && /^tunL/.test(o.material?.name || '')) metroLamps.push(o.getWorldPosition(new THREE.Vector3()));
     if (o.isMesh && /LampHead/.test(o.name)) lamps.push(o.getWorldPosition(new THREE.Vector3()));
   });
   const inTrain = (o) => { for (let p = o; p; p = p.parent) if (/^(TRAIN_|DRIVE_|DOOR_)/.test(p.name)) return true; return false; };
@@ -123,7 +135,9 @@ export async function loadWorld(scene, url, onProgress) {
   const stats = { drawMeshes: world.children.length, flat: [...buckets.values()].filter((b) => b.flat).length, colTris: colGeo.attributes.position.count / 3 };
   if (trains.MT) metroInterior(trains.MT);
   for (const k of ['LP', 'LA']) if (trains[k]) localInterior(trains[k], k === 'LP' ? 9 : 7);
-  return { collider, markers, lamps, drives, doors, buildings, trains: makeTrains(trains), stats, root: world };
+  const grassMeshes = world.children.filter((m) => /grass|lawn/i.test(m.material?.name || ''));
+  for (const g of grassMeshes) g.geometry.computeBoundsTree?.();
+  return { collider, markers, lamps, drives, doors, buildings, sheds, haltLamps, metroLamps, grassMeshes, trains: makeTrains(trains), stats, root: world };
 }
 // hide far chunks (phones): world meshes beyond drawDist from the camera are skipped
 export function cullWorld(W, cam, drawDist) {
