@@ -42,6 +42,9 @@ setP(0.8, 'Loading Avir…');
 const player = new Player(scene, camera, W.collider); await player.load(`${ASSETS}/avir_game.glb`);
 player.spawn = (W.markers.SPAWN || new THREE.Vector3(13, 0.2, 9.5)).clone().add(new THREE.Vector3(0, 0.3, 0)); player.teleport(player.spawn.clone());
 player.bindInput(renderer.domElement);
+const hot = window.claude?.hot;     // keep Avir's spot when a new version reloads the page
+hot?.snapshot?.(() => ({ p: player.root.position.toArray(), yaw: player.yaw }));
+hot?.ready?.((d) => { if (d && Array.isArray(d.p)) { player.teleport(new THREE.Vector3(...d.p)); if (typeof d.yaw === 'number') player.yaw = d.yaw; } });
 const TRAVEL = { villa: player.spawn.clone(), rail: (W.markers.AREA_Avir_Nagar_Station || new THREE.Vector3()).clone().add(new THREE.Vector3(-30, 1.6, 0)),
                  metro: (W.markers.AREA_Avir_Chowk_Metro || new THREE.Vector3()).clone().add(new THREE.Vector3(4, 0.3, 0)) };
 document.querySelectorAll('#travel button').forEach((b) => b.addEventListener('click', (e) => { player.teleport(TRAVEL[b.dataset.go].clone()); e.stopPropagation(); }));
