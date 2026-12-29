@@ -229,7 +229,7 @@ for o in metro2:
             if n.type == 'TEX_IMAGE' and n.image and Path(n.image.filepath).name in ('metro_name.png', 'metro_wall.png'):
                 n.image = bpy.data.images.load(str(GTEX / Path(n.image.filepath).name.replace('.png', '_cc.png')))
 print('cyber city signs swapped', len(swap))
-CYBER_TOP = metro_entrance(M2_OFF, metro2, 'B', GTEX / 'metro_name_cc.png')
+CYBER_TOP = big_station(M2_OFF, metro2, 'B', GTEX / 'metro_name_cc.png')
 tun = bpy.data.materials.get('tunnel') or mat('tunnel', (0.55, 0.55, 0.55), 0.85)
 for s in (-1, 1):
     y = METRO_OFF.y + s * 5.6; z = METRO_OFF.z + 2.35

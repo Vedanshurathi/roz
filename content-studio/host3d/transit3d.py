@@ -326,11 +326,9 @@ def metro_train(n, cars=4):
             box(f'{n}Lit{c}{side}', (cx, side * (W_ / 2 - 0.05), 2.62), (L - 1.6, 0.02, 0.8), WARM_IN, parent=g)
             box(f'{n}Blue{c}{side}', (cx, y * 1.001, 1.95), (L - 0.4, 0.02, 0.16), blue, parent=g)
             box(f'{n}Blue2{c}{side}', (cx, y * 1.001, 3.2), (L - 0.4, 0.02, 0.06), blue, parent=g)
-            for d in range(4):
+            for d in range(4):      # a dark doorway recess baked into the body; the sliding door panel is a separate object (below)
                 dx = cx - L / 2 + 2.6 + d * 5.27
-                box(f'{n}Dr{c}{side}{d}', (dx, y * 1.004, 2.05), (1.4, 0.02, 2.0), door, parent=g)
-                box(f'{n}DrW{c}{side}{d}', (dx, y * 1.006, 2.45), (1.0, 0.02, 0.85), GLASS, parent=g)
-                box(f'{n}DrL{c}{side}{d}', (dx, y * 1.007, 2.05), (0.03, 0.02, 2.0), DARK, parent=g)
+                box(f'{n}Dway{c}{side}{d}', (dx, side * (W_ / 2 - 0.03), 2.05), (1.5, 0.02, 2.05), mat('mDoorway', (0.06, 0.07, 0.09), 0.6), parent=g)
             plane(f'{n}No{c}{side}', (cx + L / 2 - 1.2, y * 1.008, 1.55), (0.42, 0.42), num, rot=(math.pi / 2, 0, 0 if side < 0 else math.pi), parent=g)
         for bx in (cx - L / 2 + 3.2, cx + L / 2 - 3.2):
             box(f'{n}Bog{c}{bx}', (bx, 0, 0.55), (2.6, 2.2, 0.45), DARK, parent=g)
@@ -340,6 +338,16 @@ def metro_train(n, cars=4):
         if c < cars - 1: box(f'{n}Gang{c}', (cx - L / 2 - 0.4, 0, 2.3), (1.0, 2.2, 2.6), RUBBER, parent=g)
         new = [o for o in sc.objects if o not in before and o.type == 'MESH']
         car = join(new, f'{n}Car{c}'); variants[key_] = car.data; car.parent = g; car.location = (cx_real, 0, 0)
+    # plug doors as SEPARATE sliding objects (the game slides them open while the metro dwells at a platform)
+    for c in range(cars):
+        cxr = -L / 2 - c * (L + 0.8)
+        for side in (-1, 1):
+            y = side * (W_ / 2 + 0.012); S = 'L' if side < 0 else 'R'
+            for d in range(4):
+                dx = cxr - L / 2 + 2.6 + d * 5.27
+                box(f'{n}Door{c}{S}{d}a', (dx, y, 2.05), (1.42, 0.03, 2.0), door, parent=g)
+                box(f'{n}Door{c}{S}{d}b', (dx, y * 1.001, 2.45), (1.0, 0.03, 0.85), GLASS, parent=g)
+                box(f'{n}Door{c}{S}{d}c', (dx - 0.71, y * 1.002, 2.05), (0.05, 0.03, 2.0), DARK, parent=g)
     # cab front (car 0, +x end): black glass mask over the upper half, headlights low at the corners, route display
     fx = 0.0
     box(f'{n}Mask', (fx + 0.01, 0, 3.0), (0.06, W_ - 0.35, 1.45), GLASS, parent=g, bev=0.08)
@@ -370,17 +378,17 @@ def build_metro():
         box(f'Tact{s}', (0, s * 3.3, MPZ + 0.003), (L, 0.6, 0.006), tact)
         box(f'Edge{s}', (0, s * 3.93, MPZ + 0.004), (L, 0.14, 0.008), mat('edgeW', (0.95, 0.95, 0.95), 0.4))
         box(f'EdgeF{s}', (0, s * 3.98, MPZ / 2), (L, 0.06, MPZ), mat('edgeG', (0.35, 0.36, 0.38), 0.5))
-        box(f'Wall{s}', (0, s * 7.95, 3.0), (L, 0.2, 6.2), wall)
-        box(f'WBand{s}', (0, s * 7.84, 3.25), (L, 0.02, 0.45), blue)
-        box(f'WBand2{s}', (0, s * 7.84, 2.85), (L, 0.02, 0.08), blue)
-        box(f'WSkirt{s}', (0, s * 7.84, 0.6), (L, 0.02, 1.2), mat('wSkirt', (0.25, 0.27, 0.3), 0.6))
+        box(f'Wall{s}', (0, s * 7.95, 0.75), (L, 0.2, 1.5), wall)                     # low track-side parapet (was a full tiled wall)
+        box(f'WBand{s}', (0, s * 7.84, 1.4), (L, 0.02, 0.18), blue)
+        box(f'WSkirt{s}', (0, s * 7.84, 0.25), (L, 0.02, 0.5), mat('wSkirt', (0.25, 0.27, 0.3), 0.6))
+        box(f'TunWall{s}', (0, s * 11.5, 2.9), (L, 0.25, 5.4), mat('tunWall', (0.28, 0.29, 0.31), 0.85))   # dark tunnel wall set back, so the track is open and the train reads clearly
         track(f'Trk{s}', -MX - 120, MX + 120, s * 5.6, 0.0, ballast=False, slab=True)
         box(f'Bed{s}', (0, s * 5.95, -0.05), (L + 240, 4.0, 0.1), noise_mat('bed', (0.3, 0.3, 0.3), (0.4, 0.4, 0.39), 4.0, 0.9))
         for k in range(7):      # wall roundels + name panels between them
             x = -36 + k * 12
-            plane(f'Roundel{s}{k}', (x, s * 7.83, 4.3), (2.6, 1.3), img_mat('mWall', TEX / 'metro_wall.png', 0.6), rot=(math.pi / 2, 0, 0 if s > 0 else math.pi))
-    box('Ceil', (0, 0, 6.3), (L, 16.0, 0.2), ceil)
-    for s in (-1, 1): box(f'Soffit{s}', (0, s * 5.6, 5.9), (L, 4.4, 0.04), ceil)
+            plane(f'Roundel{s}{k}', (x, s * 11.36, 3.4), (2.8, 1.4), img_mat('mWall', TEX / 'metro_wall.png', 0.8), rot=(math.pi / 2, 0, 0 if s > 0 else math.pi))
+    box('Ceil', (0, 0, 6.3), (L, 24.4, 0.2), ceil)
+    for s in (-1, 1): box(f'Soffit{s}', (0, s * 8.0, 5.9), (L, 7.2, 0.04), ceil)
     box('CeilP', (0, 0, 5.6), (L, 8.2, 0.08), ceil)
     for k in range(5):          # linear lights
         y = -3.2 + k * 1.6

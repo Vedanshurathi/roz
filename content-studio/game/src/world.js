@@ -172,6 +172,7 @@ function makeTrains(T) {
     const perp = o.position.clone().sub(fwd.clone().multiplyScalar(o.position.dot(fwd)));
     const st = { k, o, fwd, perp, s, sg, stops: s.stops.map((x) => x * sg), from: s.from * sg, to: s.to * sg, next: 0, t: 0, v: s.cruise };
     st.along = k === 'LP' ? st.stops[0] : st.from + 40; st.phase = k === 'LP' ? 'dwell' : 'run';
+    st.doors = []; st.doorT = 0; o.traverse((d) => { if (d.isMesh && /Door\d[LR]\d[abc]$/.test(d.name)) st.doors.push({ m: d, x0: d.position.x }); });   // sliding doors: opened while the train dwells
     out.push(st);
   }
   return out;
@@ -199,6 +200,11 @@ export function updateTrains(trains, dt) {
     } else if (st.phase === 'dwell') { st.v = 0; st.t += dt; if (st.t > s.dwell) { st.phase = 'run'; st.next++; st.v = 0.5; st.departed = true; } }
     st.along += st.v * dt;
     st.o.position.copy(st.perp).addScaledVector(st.fwd, st.along);
+    if (st.doors.length) {   // slide the plug doors open while stopped at a platform, shut again before departing
+      const open = st.phase === 'dwell' && st.t > 0.6 && (st.driver ? Math.abs(st.v) < 0.1 : st.t < s.dwell - 2.5) ? 1 : 0;
+      st.doorT += (open - st.doorT) * Math.min(1, dt * 2.6);
+      if (st.doorT > 0.002) for (const d of st.doors) d.m.position.x = d.x0 + st.doorT * 1.26;
+    }
     if (st.k === 'MT') TUNNEL.offset.x -= st.v * dt / 30;
     const label = { LA: 'AVIR FAST  (T1)', LP: 'AVIR LOCAL (T2)', LT: 'EXPRESS', MT: 'METRO A1' }[st.k];
     let eta;
