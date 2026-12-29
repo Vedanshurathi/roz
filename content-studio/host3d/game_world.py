@@ -115,8 +115,8 @@ def big_station(W0, metro_objs, tag, sign_file):
     HX0c, HX1c, HY0, HY1 = -46.0, -2.0, -15.0, 15.0
     # concourse floor slab with two stair openings
     floor = box('StnFloor', P((HX0c + HX1c) / 2, 0, CONC - 0.15), (HX1c - HX0c, HY1 - HY0, 0.3), floor_m, coll=G)
-    for nm, cx, w in (('D', -20.5, 21), ('U', -38, 8)):
-        cutb = box(f'CUT_Open{nm}{tag}', P(cx, 0, CONC), (w, 4.2, 8), floor_m); cutb.hide_render = cutb.hide_viewport = True
+    for nm, cx, w in (('D', -20.5, 21),):   # only the down-escalator opens the concourse floor (the up-stair base stays solid)
+        cutb = box(f'CUT_Open{nm}{tag}', P(cx, 0, CONC), (w, 8.0, 8), floor_m); cutb.hide_render = cutb.hide_viewport = True
         md = floor.modifiers.new('o', 'BOOLEAN'); md.object = cutb; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
     # perimeter walls + ceiling (ceiling opened over the up-stair)
     for yy in (HY0, HY1):
@@ -124,7 +124,7 @@ def big_station(W0, metro_objs, tag, sign_file):
         box(f'StnBandY{yy}{tag}', P((HX0c + HX1c) / 2, yy - 0.16 * (1 if yy > 0 else -1), CONC + 2.7), (HX1c - HX0c, 0.03, 0.45), blue, coll=G)
     box(f'StnWallX{tag}', P(HX1c, 0, (CONC + CEILC) / 2), (0.3, HY1 - HY0, CEILC - CONC), wall_m, coll=G)
     cc = box(f'StnCeil{tag}', P((HX0c + HX1c) / 2, 0, CEILC), (HX1c - HX0c, HY1 - HY0, 0.25), ceil_m, coll=G)
-    cutc = box(f'CUT_CeilU{tag}', P(-38, 0, CEILC), (8, 4.2, 6), ceil_m); cutc.hide_render = cutc.hide_viewport = True
+    cutc = box(f'CUT_CeilU{tag}', P(-38, 0, CEILC), (9, 8.0, 6), ceil_m); cutc.hide_render = cutc.hide_viewport = True
     md = cc.modifiers.new('o', 'BOOLEAN'); md.object = cutc; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
     for ix in range(-44, -2, 6):
         for iy in (-10, -3, 3, 10): box(f'StnLin{tag}{ix}{iy}', P(ix, iy, CEILC - 0.2), (3.2, 0.14, 0.05), light_m, coll=G)
@@ -135,15 +135,16 @@ def big_station(W0, metro_objs, tag, sign_file):
     # ---- escalator/stair banks
     def bank(cx0, z0, cx1, z1, name, head):
         run = cx1 - cx0; rise = z1 - z0; ang = math.atan2(rise, run); hyp = math.hypot(run, rise); mx = (cx0 + cx1) / 2; mz = (z0 + z1) / 2
-        box(f'COL_Ramp{name}', P(mx, 0, mz - 0.05), (hyp, 2.6, 0.1), escM, (0, -ang, 0), coll=G)   # walkable stair, top surface meets both floors
+        # one wide walkable ramp fills the whole 8 m stairwell (no side gap to fall into); escalators + stairs sit on it visually
+        box(f'COL_Ramp{name}', P(mx, 0, mz - 0.05), (hyp, 8.0, 0.1), escM, (0, -ang, 0), coll=G)
         n_st = max(6, int(rise / 0.17))
         for k in range(n_st):
-            t = (k + 0.5) / n_st; box(f'NOCOL_St{name}{k}', P(cx0 + run * t, 0, z0 + rise * t + 0.02), (run / n_st + 0.02, 2.4, 0.17), escM, coll=G)
-        for sy in (-2.6, 2.6):   # two escalators flanking the stair
-            box(f'NOCOL_Esc{name}{sy}', P(mx, sy, mz - 0.1), (hyp, 1.4, 0.4), escM, (0, -ang, 0), coll=G)
-            box(f'NOCOL_EscT{name}{sy}', P(mx, sy, mz + 0.06), (hyp, 1.2, 0.06), mat('escTread', (0.3, 0.32, 0.35), 0.5, 0.7), (0, -ang, 0), coll=G)
-            for gs in (-0.62, 0.62): box(f'NOCOL_EscG{name}{sy}{gs}', P(mx, sy + gs, mz + 0.55), (hyp, 0.03, 0.9), glass, (0, -ang, 0), coll=G)
-        for sy in (-3.9, 3.9): box(f'StnBalu{name}{sy}', P(mx, sy, mz + 0.45), (hyp, 0.12, 1.0), steel, (0, -ang, 0), coll=G)
+            t = (k + 0.5) / n_st; box(f'NOCOL_St{name}{k}', P(cx0 + run * t, 0, z0 + rise * t + 0.03), (run / n_st + 0.02, 3.0, 0.17), escM, coll=G)   # central stairs
+        for sy in (-2.7, 2.7):   # two escalators flanking the stair
+            box(f'NOCOL_Esc{name}{sy}', P(mx, sy, mz - 0.08), (hyp, 1.5, 0.45), escM, (0, -ang, 0), coll=G)
+            box(f'NOCOL_EscT{name}{sy}', P(mx, sy, mz + 0.1), (hyp, 1.3, 0.06), mat('escTread', (0.3, 0.32, 0.35), 0.5, 0.7), (0, -ang, 0), coll=G)
+            for gs in (-0.68, 0.68): box(f'NOCOL_EscG{name}{sy}{gs}', P(mx, sy + gs, mz + 0.6), (hyp, 0.03, 0.9), glass, (0, -ang, 0), coll=G)
+        for sy in (-3.95, 3.95): box(f'StnBalu{name}{sy}', P(mx, sy, mz + 0.5), (hyp, 0.16, 1.1), steel, (0, -ang, 0), coll=G)   # side rails
     bank(-30, PLAT, -11, CONC, f'D{tag}', False)      # platform -> concourse (base reaches onto the platform)
     bank(-42, CONC, -34, STREET, f'U{tag}', True)     # concourse -> street
     # ---- street headhouse over the up-stair (no floor slab — the stairwell must stay open to walk down)
@@ -196,7 +197,7 @@ def big_station(W0, metro_objs, tag, sign_file):
     for ax in range(-40, -4, 9):
         for ay, ry in ((HY0 + 0.2, 0), (HY1 - 0.2, math.pi)): box(f'NOCOL_Ad{tag}{ax}{ay:.0f}', P(ax, ay, CONC + 1.8), (4.0, 0.06, 2.2), mat(f'ad{(ax) % 3}', [(0.9, 0.3, 0.2), (0.2, 0.5, 0.8), (0.95, 0.75, 0.1)][ax % 3], 0.4, 0, [(0.9, 0.3, 0.2), (0.2, 0.5, 0.8), (0.95, 0.75, 0.1)][ax % 3], 0.5), coll=G)
     # ---- open the platform ceiling under the down-escalator so it connects
-    cut = box(f'CUT_StnStair{tag}', P(-20.5, 0, 6.0), (21, 4.4, 30), floor_m); cut.hide_render = cut.hide_viewport = True
+    cut = box(f'CUT_StnStair{tag}', P(-20.5, 0, 6.0), (21, 8.0, 30), floor_m); cut.hide_render = cut.hide_viewport = True
     for o in list(metro_objs):
         if o.name not in bpy.data.objects or o.type != 'MESH': continue
         base = o.name.split('.')[0]; wl = o.matrix_world.translation - W0
@@ -270,15 +271,22 @@ district = append(DISTRICT, Vector((0, 0, 0)), 'District', drop=('NPC_',)) if DI
 # ---------------- one ground (with holes over the metro stairs) + roads + station access
 grass = mat('groundGrass', (0.16, 0.3, 0.1), 0.95); asph = mat('asphalt', (0.08, 0.085, 0.09), 0.85); pave = mat('paving', (0.45, 0.43, 0.4), 0.85)
 gnd = box('Ground', (150.0, 0.0, -0.32), (1700.0, 1400.0, 0.3), grass, coll=G)     # top at -0.17, just under the society road (-0.14)
-for k, (ax0, ax1, ay0, ay1) in enumerate(HOLES):
-    c = box(f'CUT_Hole{k}', ((ax0 + ax1) / 2, (ay0 + ay1) / 2, -0.3), (ax1 - ax0, ay1 - ay0, 2.0), grass); c.hide_render = True; c.hide_viewport = True
-    md = gnd.modifiers.new(f'hole{k}', 'BOOLEAN'); md.object = c; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
 box('RoadE', ((163 + 470) / 2, -5.6, -0.17), (470 - 163, 7.2, 0.06), asph, coll=G)          # main street east to the metro kiosk + Cyber City
 box('RoadSW', (-100.0, -73.0, -0.17), (8.0, 134.0, 0.06), asph, coll=G)                     # south road to the station
 box('RoadSW2', (-120.0, -5.6, -0.17), (44.0, 7.2, 0.06), asph, coll=G)
 box('Plaza', (RAIL_OFF.x - 60, RAIL_OFF.y + 20.5, -0.17), (120.0, 15.0, 0.06), pave, coll=G)
 st = box('COL_P3Ramp', (RAIL_OFF.x - 70, RAIL_OFF.y + 15.2, RPZ / 2 - 0.05), (6.0, 4.6, 0.12), pave, (math.atan2(RPZ, 4.6), 0, 0), coll=G)
 st.name = 'P3Ramp'
+# punch each metro-stair opening through EVERY thin ground-level surface above it (main ground, roads, plaza, district paving)
+bpy.context.view_layer.update()
+for k, (ax0, ax1, ay0, ay1) in enumerate(HOLES):
+    c = box(f'CUT_Hole{k}', ((ax0 + ax1) / 2, (ay0 + ay1) / 2, -0.3), (ax1 - ax0 - 0.2, ay1 - ay0 - 0.2, 3.0), grass); c.hide_render = c.hide_viewport = True
+    for o in list(sc.objects):
+        if o.type != 'MESH' or o is c or not o.data.polygons: continue
+        if o.name.startswith(('CUT_', 'COL_', 'NOCOL_', 'Stn', 'Head', 'Kiosk', 'Shaft')) or 'Door' in o.name or o.name.startswith(('TRAIN_', 'DRIVE_')): continue
+        pts = [o.matrix_world @ Vector(cn) for cn in o.bound_box]; xs = [q.x for q in pts]; ys = [q.y for q in pts]; zs = [q.z for q in pts]
+        if max(zs) - min(zs) < 1.4 and -1.0 < (min(zs) + max(zs)) / 2 < 0.9 and max(xs) > ax0 and min(xs) < ax1 and max(ys) > ay0 and min(ys) < ay1:
+            md = o.modifiers.new(f'hole{k}', 'BOOLEAN'); md.object = c; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
 
 # ---------------- v4 interactives: gate + front door (animated by the game), Avir's cars (drivable), crowd + benches as data
 import json
