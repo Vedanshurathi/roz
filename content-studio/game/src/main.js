@@ -345,7 +345,7 @@ const CAR = new Career(LIFE, { toast: (m) => MIS.toast(m), sound: SND, refresh: 
 const INT = new Interiors(scene, HUM.statics);
 const BDOORS = findDoors(W.buildings, W.collider);
 const LIFTS = Object.entries(W.markers).filter(([k]) => /^AREA_co_/.test(k)).map(([k, p]) => ({ co: k.slice(8), p }));
-let inside = null, lastMeal = -1e9, workT = 0;
+let inside = null, lastMeal = -1e9, lastGol = -1e9, workT = 0;
 function fade(cb) { if (params.has('shot')) { cb(); return; } const f = $('fade'); f.style.opacity = 1; setTimeout(() => { try { cb(); } catch (e) { console.error('fade cb', e.message, e.stack); } setTimeout(() => (f.style.opacity = 0), 120); }, 260); }
 function enterBuilding(kind, seed, opts, back) {
   fade(() => {
@@ -511,6 +511,14 @@ function findAction() {
     for (const w of HUM.walkers) { if (!w.obj.visible) continue; const d = w.obj.position.distanceTo(p); if (d < bd) { bd = d; best = { w, x: w.obj.position.x, z: w.obj.position.z, seed: HUM.walkers.indexOf(w) }; } }
     if (!best) for (let i = 0; i < HUM.crowd.length; i++) { const c = HUM.crowd[i]; const d = Math.hypot(c[0] - p.x, c[2] - p.z); if (d < 1.7 && Math.abs(c[1] - p.y) < 1.5) { best = { x: c[0], z: c[2], seed: i }; break; } }
     if (best) return ['Talk', 'E · Talk', () => startTalk(best)]; }
+  // Avir Chowk concourse amenities (only when standing on the concourse level, world height ≈ -4.3)
+  if (p.y > -6.2 && p.y < -3.2) {
+    const nr = (x, z, r) => Math.hypot(x - p.x, z - p.z) < r;
+    if (nr(248, 24.4, 3.4)) return ['Eat', 'E · Golgappe ₹30 🥘', () => { if (performance.now() - lastGol < 20000) { MIS.toast('🥛 Thoda ruk ja bhai, abhi toh khaya!'); return; } lastGol = performance.now(); eat('Golgappe — teekha-meetha paani! 🥘', 30, 30); }];
+    if (nr(220, 23.5, 3.6) || nr(225, 22.5, 2.8)) return ['Scan', 'E · Put your bag through the X-ray scanner', () => { SND.tone?.([880, 1250], 0.16, 'sine', 0.04); setTimeout(() => SND.tone?.([700], 0.1, 'sine', 0.03), 300); MIS.toast('🧳 Bag scan: all clear ✅ — security pass, aage badho'); CAR.xp?.(5); }];
+    if (nr(236, 1.6, 2.8)) return ['Help', 'E · Ask at the help desk', () => { SND.tone?.([660, 880], 0.14, 'sine', 0.04); MIS.toast('🛈 Help desk: “Platform neeche hai — escalator se jao. Bahar jaana ho toh upar headhouse se.”'); }];
+    if (nr(240, -0.5, 3.2) || nr(252, 0.5, 2.6) || nr(256, 0.5, 2.6)) return ['Ticket', 'E · Buy a metro token ₹20 at the window', () => buyTicket('metro')];
+  }
   for (const [m, kind, r] of [['AREA_Avir_Chowk_Metro', 'metro', 14], ['AREA_Cyber_City_Metro', 'metro', 14], ['AREA_Avir_Nagar_Station', 'rail', 30], ['AREA_Cyber_City_Halt', 'rail', 20]]) {
     const q = W.markers[m]; if (q && Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs(q.y - p.y) < 8) return ['Ticket', `E · Buy a ${kind === 'metro' ? 'metro token ₹20' : 'local ticket ₹10'}`, () => buyTicket(kind)]; }
   return null;
