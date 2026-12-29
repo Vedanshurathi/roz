@@ -53,6 +53,10 @@ def box(n, loc, size, m, rot=(0, 0, 0), coll=None):
     o.location = loc; o.rotation_euler = rot; me.materials.append(m); return o
 def empty(n, loc):
     e = bpy.data.objects.new(n, None); sc.collection.objects.link(e); e.location = loc; return e
+def cyl(n, loc, r, d, m, rot=(0, 0, 0), v=16, coll=None):
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=v, radius1=r, radius2=r, depth=d)
+    me = bpy.data.meshes.new(n); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(n, me); (coll or sc.collection).objects.link(o)
+    o.location = loc; o.rotation_euler = rot; me.materials.append(m); o.data.polygons.foreach_set('use_smooth', [v >= 12] * len(o.data.polygons)); return o
 G = bpy.data.collections.new('Links'); sc.collection.children.link(G)
 
 # ---------------- metro entrances: stairway from the street down to the island platform (one per station)
@@ -98,7 +102,113 @@ def metro_entrance(W0, metro_objs, tag, sign_file):
             bpy.data.objects.remove(o, do_unlink=True)
     HOLES.append((W0.x + HX0, W0.x + HX1, W0.y - 1.4, W0.y + 1.4))
     return W0 + Vector((x1, 0, z_top))
-CHOWK_TOP = metro_entrance(METRO_OFF, metro, 'A', TEXD / 'metro_name.png')
+# ---------------- a LARGE two-level metro station: street headhouse -> concourse (ticketing, AFC gates, security, help
+# desk, shops, food, signage) -> escalators/stairs down to the island platform. Learned from the "Delhi After Six" ref.
+def big_station(W0, metro_objs, tag, sign_file):
+    PLAT, CONC, CEILC, STREET = MPZ, 7.0, 11.3, -W0.z
+    def P(x, y, z): return W0 + Vector((x, y, z))
+    floor_m = mat('granite', (0.55, 0.56, 0.58), 0.22); wall_m = mat('shaftWall', (0.9, 0.91, 0.92), 0.4); ceil_m = mat('ceil', (0.85, 0.86, 0.88), 0.6)
+    blue = mat('wBlueG', (0.08, 0.3, 0.78), 0.35); steel = mat('steelG', (0.6, 0.62, 0.65), 0.3, 1.0); glass = mat('glassC', (0.72, 0.84, 0.92), 0.08)
+    light_m = mat('lampBulb', (1, 1, 1), 0.5, 0, (1.0, 0.95, 0.85), 5.0); escM = mat('escSteel', (0.42, 0.45, 0.5), 0.3, 0.9)
+    gate_m = mat('afcGate', (0.22, 0.24, 0.28), 0.4, 0.6); counter_m = mat('counterW', (0.86, 0.8, 0.66), 0.5); screen_m = mat('scrBlue', (0.1, 0.35, 0.75), 0.3, 0, (0.12, 0.4, 0.9), 2.0)
+    red = mat('shopRed', (0.75, 0.14, 0.12), 0.5); orange = mat('shopOr', (0.95, 0.55, 0.1), 0.5); green = mat('shopGrn', (0.12, 0.5, 0.2), 0.5); yel = mat('kioskRoof', (1.0, 0.82, 0.1), 0.4)
+    HX0c, HX1c, HY0, HY1 = -46.0, -2.0, -15.0, 15.0
+    # concourse floor slab with two stair openings
+    floor = box('StnFloor', P((HX0c + HX1c) / 2, 0, CONC - 0.15), (HX1c - HX0c, HY1 - HY0, 0.3), floor_m, coll=G)
+    for nm, cx, w in (('D', -20.5, 21), ('U', -38, 8)):
+        cutb = box(f'CUT_Open{nm}{tag}', P(cx, 0, CONC), (w, 4.2, 8), floor_m); cutb.hide_render = cutb.hide_viewport = True
+        md = floor.modifiers.new('o', 'BOOLEAN'); md.object = cutb; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
+    # perimeter walls + ceiling (ceiling opened over the up-stair)
+    for yy in (HY0, HY1):
+        box(f'StnWallY{yy}{tag}', P((HX0c + HX1c) / 2, yy, (CONC + CEILC) / 2), (HX1c - HX0c, 0.3, CEILC - CONC), wall_m, coll=G)
+        box(f'StnBandY{yy}{tag}', P((HX0c + HX1c) / 2, yy - 0.16 * (1 if yy > 0 else -1), CONC + 2.7), (HX1c - HX0c, 0.03, 0.45), blue, coll=G)
+    box(f'StnWallX{tag}', P(HX1c, 0, (CONC + CEILC) / 2), (0.3, HY1 - HY0, CEILC - CONC), wall_m, coll=G)
+    cc = box(f'StnCeil{tag}', P((HX0c + HX1c) / 2, 0, CEILC), (HX1c - HX0c, HY1 - HY0, 0.25), ceil_m, coll=G)
+    cutc = box(f'CUT_CeilU{tag}', P(-38, 0, CEILC), (8, 4.2, 6), ceil_m); cutc.hide_render = cutc.hide_viewport = True
+    md = cc.modifiers.new('o', 'BOOLEAN'); md.object = cutc; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
+    for ix in range(-44, -2, 6):
+        for iy in (-10, -3, 3, 10): box(f'StnLin{tag}{ix}{iy}', P(ix, iy, CEILC - 0.2), (3.2, 0.14, 0.05), light_m, coll=G)
+    for ix in range(-42, -4, 8):
+        for iy in (-9, 9):
+            box(f'StnPil{tag}{ix}{iy}', P(ix, iy, (CONC + CEILC) / 2), (0.8, 0.8, CEILC - CONC), wall_m, coll=G)
+            box(f'StnPilB{tag}{ix}{iy}', P(ix, iy, CONC + 0.25), (0.86, 0.86, 0.3), blue, coll=G)
+    # ---- escalator/stair banks
+    def bank(cx0, z0, cx1, z1, name, head):
+        run = cx1 - cx0; rise = z1 - z0; ang = math.atan2(rise, run); hyp = math.hypot(run, rise); mx = (cx0 + cx1) / 2; mz = (z0 + z1) / 2
+        box(f'COL_Ramp{name}', P(mx, 0, mz - 0.05), (hyp, 2.6, 0.1), escM, (0, -ang, 0), coll=G)   # walkable stair, top surface meets both floors
+        n_st = max(6, int(rise / 0.17))
+        for k in range(n_st):
+            t = (k + 0.5) / n_st; box(f'NOCOL_St{name}{k}', P(cx0 + run * t, 0, z0 + rise * t + 0.02), (run / n_st + 0.02, 2.4, 0.17), escM, coll=G)
+        for sy in (-2.6, 2.6):   # two escalators flanking the stair
+            box(f'NOCOL_Esc{name}{sy}', P(mx, sy, mz - 0.1), (hyp, 1.4, 0.4), escM, (0, -ang, 0), coll=G)
+            box(f'NOCOL_EscT{name}{sy}', P(mx, sy, mz + 0.06), (hyp, 1.2, 0.06), mat('escTread', (0.3, 0.32, 0.35), 0.5, 0.7), (0, -ang, 0), coll=G)
+            for gs in (-0.62, 0.62): box(f'NOCOL_EscG{name}{sy}{gs}', P(mx, sy + gs, mz + 0.55), (hyp, 0.03, 0.9), glass, (0, -ang, 0), coll=G)
+        for sy in (-3.9, 3.9): box(f'StnBalu{name}{sy}', P(mx, sy, mz + 0.45), (hyp, 0.12, 1.0), steel, (0, -ang, 0), coll=G)
+    bank(-30, PLAT, -11, CONC, f'D{tag}', False)      # platform -> concourse (base reaches onto the platform)
+    bank(-42, CONC, -34, STREET, f'U{tag}', True)     # concourse -> street
+    # ---- street headhouse over the up-stair (no floor slab — the stairwell must stay open to walk down)
+    for yy in (-4.0, 4.0): box(f'HeadWall{tag}{yy}', P(-38, yy, STREET + 2.2), (11, 0.2, 4.4), glass, coll=G)
+    box(f'HeadWallEnd{tag}', P(-43.5, 0, STREET + 2.2), (0.2, 8, 4.4), glass, coll=G)
+    box(f'HeadRoof{tag}', P(-37.5, 0, STREET + 4.5), (13, 9, 0.3), mat('headRoof', (0.1, 0.32, 0.72), 0.4), coll=G)
+    for sx in (-43, -32):
+        for sy in (-4, 4): box(f'HeadPost{tag}{sx}{sy}', P(sx, sy, STREET + 2.2), (0.25, 0.25, 4.6), steel, coll=G)
+    box(f'HeadFascia{tag}', P(-37.5, -4.6, STREET + 3.9), (13, 0.15, 1.1), blue, coll=G)
+    sm = sign_mat(f'kioskSign{tag}', sign_file)
+    for s, rz in ((1, 0.0), (-1, math.pi)): sign_plane(f'KioskSign{tag}{s}', P(-37.5, -4.55 if s > 0 else 4.55, STREET + 3.9), 6.0, 0.9, sm, (math.pi / 2, 0, math.pi / 2 + rz))
+    box(f'HeadM{tag}', P(-37.5, 0, STREET + 5.1), (1.4, 1.4, 0.9), blue, coll=G)   # roof 'M' box
+    # ---- AFC turnstile gate line (paid / unpaid divide) at x -28
+    for k, gy in enumerate(range(-6, 8, 2)):
+        for gs in (-0.5, 0.5): box(f'NOCOL_Gate{tag}{k}{gs}', P(-28, gy + gs, CONC + 0.5), (1.1, 0.16, 1.0), gate_m, coll=G)
+        box(f'NOCOL_GateT{tag}{k}', P(-27.4, gy, CONC + 0.95), (0.3, 0.9, 0.08), mat('gateGlow', (0.1, 0.8, 0.3), 0.3, 0, (0.1, 0.9, 0.3), 3.0), coll=G)
+    # ---- ticket counter + windows along the back wall (y +14), paid side x -30..-8
+    box(f'TktCounter{tag}', P(-20, 13.2, CONC + 0.55), (18, 1.2, 1.1), counter_m, coll=G)
+    box(f'TktTop{tag}', P(-20, 13.2, CONC + 1.12), (18.4, 1.5, 0.06), mat('granite', (0.3, 0.31, 0.33), 0.2), coll=G)
+    for wx in range(-27, -9, 4): box(f'NOCOL_TktGlass{tag}{wx}', P(wx, 14.3, CONC + 2.1), (3.2, 0.05, 2.0), glass, coll=G)
+    box(f'NOCOL_TktSign{tag}', P(-20, 14.1, CONC + 3.4), (10, 0.1, 0.8), mat('tktSign', (0.08, 0.3, 0.78), 0.4, 0, (0.1, 0.4, 0.95), 1.5), coll=G)
+    for tx in (-8, -4):   # ticket vending machines
+        box(f'NOCOL_TVM{tag}{tx}', P(tx, 12.0, CONC + 0.9), (1.2, 0.8, 1.8), gate_m, coll=G); box(f'NOCOL_TVMScr{tag}{tx}', P(tx, 11.55, CONC + 1.4), (0.8, 0.05, 0.8), screen_m, coll=G)
+    # ---- security: bag scanner (X-ray) + walk-through arch near the unpaid side (x -38, y -11)
+    box(f'NOCOL_Xray{tag}', P(-40, -11, CONC + 0.6), (3.2, 1.0, 0.9), gate_m, coll=G); box(f'NOCOL_XrayBelt{tag}', P(-40, -11, CONC + 1.05), (3.2, 0.9, 0.08), mat('belt', (0.12, 0.12, 0.13), 0.6), coll=G)
+    box(f'NOCOL_XrayScr{tag}', P(-37.8, -11, CONC + 1.7), (0.1, 0.7, 0.6), screen_m, coll=G)
+    for ax in (-35, -34.2): box(f'NOCOL_SecArch{tag}{ax}', P(ax, -10, CONC + 1.1), (0.2, 0.2, 2.2), mat('arch', (0.85, 0.85, 0.88), 0.4), coll=G)
+    box(f'NOCOL_SecArchT{tag}', P(-34.6, -10, CONC + 2.2), (1.0, 0.2, 0.2), mat('arch', (0.85, 0.85, 0.88), 0.4), coll=G)
+    # ---- help desk + shops + golgappe/chai along the y -14 wall
+    box(f'NOCOL_Help{tag}', P(-24, 11.0, CONC + 0.5), (3.0, 1.0, 1.0), counter_m, coll=G); box(f'NOCOL_HelpScr{tag}', P(-24, 10.5, CONC + 1.4), (1.0, 0.05, 0.7), screen_m, coll=G)
+    shops = [('kirana', red, -36), ('mobile', orange, -28), ('books', green, -20)]
+    for nm2, cm, sx in shops:
+        box(f'NOCOL_Shop{tag}{nm2}', P(sx, -13.0, CONC + 1.3), (5.5, 2.5, 2.6), wall_m, coll=G)
+        box(f'NOCOL_ShopF{tag}{nm2}', P(sx, -11.6, CONC + 1.3), (5.5, 0.1, 2.6), glass, coll=G)
+        box(f'NOCOL_ShopAwn{tag}{nm2}', P(sx, -11.3, CONC + 2.7), (5.6, 1.0, 0.1), cm, coll=G)
+        box(f'NOCOL_ShopSign{tag}{nm2}', P(sx, -11.5, CONC + 2.95), (4.5, 0.08, 0.5), mat(f'shopSign{nm2}', (1, 1, 1), 0.4, 0, cm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3], 1.2), coll=G)
+    # golgappe cart
+    box(f'NOCOL_Cart{tag}', P(-12, -12.5, CONC + 0.5), (2.6, 1.4, 1.0), yel, coll=G); box(f'NOCOL_CartRoof{tag}', P(-12, -12.5, CONC + 1.9), (3.0, 1.8, 0.08), red, coll=G)
+    for cpx in (-1.2, 1.2):
+        for cpy in (-0.8, 0.8): box(f'NOCOL_CartP{tag}{cpx}{cpy}', P(-12 + cpx, -12.5 + cpy, CONC + 1.4), (0.06, 0.06, 1.0), steel, coll=G)
+    for bx in (-0.7, 0, 0.7): cyl(f'NOCOL_CartBowl{tag}{bx}', P(-12 + bx, -12.4, CONC + 1.08), 0.28, 0.16, mat('bowl', (0.3, 0.2, 0.12), 0.5), coll=G)
+    # benches + hanging direction signs
+    seatm = mat('benchS', (0.62, 0.64, 0.68), 0.25, 0.9)
+    for bx in (-32, -16):
+        box(f'NOCOL_SBench{tag}{bx}', P(bx, 0, CONC + 0.45), (3.0, 0.5, 0.1), seatm, coll=G); box(f'NOCOL_SBenchB{tag}{bx}', P(bx, 0.3, CONC + 0.75), (3.0, 0.08, 0.5), seatm, coll=G)
+    for hx in (-30, -14):
+        box(f'NOCOL_DirSign{tag}{hx}', P(hx, 0, CEILC - 1.2), (0.1, 3.0, 0.7), mat('dirSign', (0.08, 0.3, 0.78), 0.4, 0, (0.1, 0.4, 0.9), 1.4), coll=G)
+        box(f'NOCOL_DirRod{tag}{hx}', P(hx, 0, CEILC - 0.6), (0.04, 0.04, 0.9), steel, coll=G)
+    # ad panels on the long walls
+    for ax in range(-40, -4, 9):
+        for ay, ry in ((HY0 + 0.2, 0), (HY1 - 0.2, math.pi)): box(f'NOCOL_Ad{tag}{ax}{ay:.0f}', P(ax, ay, CONC + 1.8), (4.0, 0.06, 2.2), mat(f'ad{(ax) % 3}', [(0.9, 0.3, 0.2), (0.2, 0.5, 0.8), (0.95, 0.75, 0.1)][ax % 3], 0.4, 0, [(0.9, 0.3, 0.2), (0.2, 0.5, 0.8), (0.95, 0.75, 0.1)][ax % 3], 0.5), coll=G)
+    # ---- open the platform ceiling under the down-escalator so it connects
+    cut = box(f'CUT_StnStair{tag}', P(-20.5, 0, 6.0), (21, 4.4, 30), floor_m); cut.hide_render = cut.hide_viewport = True
+    for o in list(metro_objs):
+        if o.name not in bpy.data.objects or o.type != 'MESH': continue
+        base = o.name.split('.')[0]; wl = o.matrix_world.translation - W0
+        if base in ('Ceil', 'CeilP') or (o.name.startswith('Lin') and abs(wl.y) < 2.2 and -31 < wl.x < -10):
+            md = o.modifiers.new('stair', 'BOOLEAN'); md.object = cut; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
+        elif o.name.startswith(('Bench', 'Col')) and -32 < wl.x < -9 and abs(wl.y) < 2.6:
+            bpy.data.objects.remove(o, do_unlink=True)
+        elif o.name.startswith('MPax') and not o.name.startswith('NOCOL_'):
+            o.name = 'NOCOL_' + o.name   # the platform crowd no longer blocks the player (ambient, walk-through)
+    HOLES.append((W0.x - 43.5, W0.x - 32.5, W0.y - 4.0, W0.y + 4.0))   # ground opening for the headhouse
+    return P(-38, 0, STREET)
+CHOWK_TOP = big_station(METRO_OFF, metro, 'A', TEXD / 'metro_name.png')
 
 # second metro station "Cyber City" (same build, Cyber City signs, no train), a tunnel piece between the two stations
 M2_OFF = Vector((620.0, -12.5, -11.6))
