@@ -536,6 +536,7 @@ function action() {
 window.__avir = { VOX, player, W, NPC, HUM, garage, DOORS, LIFE, photo, COWS, CAR, INT, BDOORS, LIFTS, ENT, BUS, GRASS, ACT, SEA, enterSea, chaiSequence, cookSequence, makeBag, get onBus() { return onBus; }, enterBuilding, exitBuilding, toggleRec, get inside() { return inside; }, UI, startTalk, endCall, togglePhone, eat, enterCab, endCab, buyTicket, BUB, get ATM() { return ATM; }, get MIS() { return MIS; }, get car() { return car; },
   step: (sec, keys = {}) => { Object.assign(player.keys, keys); const n = Math.round(sec * 30); for (let i = 0; i < n; i++) frame(1 / 30, true); player.keys = {}; ATM.forceShadow = true; render(); },
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio() }),
+  scene, camera, renderer, THREE, GLOBAL, render,
   teleport: (x, y, z, yaw) => { player.teleport(new THREE.Vector3(x, y, z)); if (yaw !== undefined) player.yaw = yaw; }, act: () => { player.actReq = true; } };
 const areaEl = $('area'), trainEl = $('train'), fpsEl = $('fps'), honkEl = $('honk'), clockEl = $('clock'), kmh = $('kmh');
 let lastArea = '', fpsT = 0, fpsN = 0;
