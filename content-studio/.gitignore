@@ -2,3 +2,5 @@ episodes/*/media/
 *.mp4
 *.wav
 __pycache__/
+episodes/*/final/
+*.log
