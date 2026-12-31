@@ -129,7 +129,7 @@ export function makePerf(DATA: any, MORPH: any, opts: PerfOpts = {}) {
     const q = L[k].words.find((w) => w.w.includes('?'));
     const tilt = q ? 0.07 * bump((t - q.t0 + 0.5) / 1.3) : 0;
     let gx = 0, gy = 0;
-    for (const [li, [x, y]] of Object.entries(GLANCE)) { const s = st(+li) - 0.05; const a = smooth((t - s) / 0.15) * (1 - smooth((t - s - 0.75) / 0.3)); gx += x * a; gy += y * a; }
+    for (const [li, [x, y]] of Object.entries(GLANCE)) { if (+li >= L.length) continue; const s = st(+li) - 0.05; const a = smooth((t - s) / 0.15) * (1 - smooth((t - s - 0.75) / 0.3)); gx += x * a; gy += y * a; }
     let si = 0; for (let i = 0; i < SACC.length; i++) if (SACC[i].t <= t) si = i;
     const a = SACC[Math.max(0, si - 1)], b = SACC[si], qq = smooth((t - b.t) / 0.06);
     return {nod: 0.05 * nod, tilt, turn: 0.025 * Math.sin(t * 0.47 + 0.8) + 0.04 * gx, lean: 0.035 * e,
