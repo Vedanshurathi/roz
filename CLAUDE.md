@@ -266,6 +266,16 @@ Every `admin_*` RPC begins with `perform admin_guard();`.
   `signInWithOtp({phone:'+91…'})` + `verifyOtp` and `customer_phone_login` refuses (code `OTP_REQUIRED`) any
   session that is not the phone-verified Supabase user for that number. `customer_login_config()` (anon)
   tells the page. The platform/ API still uses the anonymous path — turn OTP on only for the live site.
+- **Login PIN (2 Jan 2027, migration `20270102a_customer_pin.sql`, switch `app_settings.customer_pin`, admin → Settings, OFF
+  until the new site is uploaded):** no SMS, so a phone number is protected by a 4-digit PIN. First phone login with a number →
+  `#pinSheet` asks for a PIN (`customer_set_pin`); a number that has a PIN → on a new device `#pinBox` asks for it
+  (`customer_phone_status` → `customer_pin_login`, which then runs the normal `customer_phone_login`). `customer_phone_login`
+  itself refuses such a number without a fresh PIN pass (code `PIN_REQUIRED`, patched in with regexp like the OTP switch). 5 wrong
+  → 30 min lock (account notified), 10 → locked until reset. Forgot → `#pinForgotSheet` → `customer_pin_forgot` (new PIN stored
+  as bcrypt hash, admins notified) → admin → Settings → "PIN bhool gaye — requests": call the number, then Approve
+  (`admin_decide_customer_pin_request`). PIN hashes live in `customer_pins`, never on `customers` (many functions return that
+  row whole). My account → "Login PIN" row (change needs the old PIN). Weak PINs (0000, 1234 …) refused. Google login unchanged.
+  The platform/ API does not know PINs yet.
 - Login is only required at booking time, never to browse.
 - **No spoken welcome any more** (removed 8 Oct 2026 on Vedanshu's request, both live sites; the `voice/` folders are
   deleted). The engine code (`introVoice`, `playVoice`, `say`, `VOX`, `#greetCard` CSS) is still in both files but nothing calls

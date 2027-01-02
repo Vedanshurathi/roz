@@ -1832,6 +1832,12 @@ img.ic.ph{width:1.45em;height:1.45em;object-fit:contain;vertical-align:-.36em;di
       <button class="ghostbtn" id="otpVerifyBtn" style="width:100%;margin-top:10px" onclick="phoneLogin()">✅ <span data-en="Verify code" data-hi="कोड वेरिफ़ाई करें">Verify code</span></button>
       <button id="otpResendBtn" style="display:block;margin:10px auto 0;background:none;border:0;color:var(--g);font-weight:800;font-size:12.5px;cursor:pointer" onclick="resendOtp()" data-en="Send the code again" data-hi="कोड दोबारा भेजें">Send the code again</button>
     </div>
+    <div id="pinBox" style="display:none;margin-top:14px">
+      <p style="font-size:12.5px;font-weight:700;color:var(--tx2);margin-bottom:8px" id="pinFor"></p>
+      <div class="phone-box"><div class="cc">🔒</div><input id="inPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" placeholder="● ● ● ●" oninput="this.value=this.value.replace(/\D/g,'');if(this.value.length===4)phoneLogin()"></div>
+      <button class="ghostbtn" style="width:100%;margin-top:10px" onclick="phoneLogin()">🔓 <span data-en="Log in with PIN" data-hi="PIN से लॉगिन करें">Log in with PIN</span></button>
+      <button style="display:block;margin:10px auto 0;background:none;border:0;color:var(--g);font-weight:800;font-size:12.5px;cursor:pointer" onclick="openPinForgot()" data-en="Forgot PIN?" data-hi="PIN भूल गए?">Forgot PIN?</button>
+    </div>
     <p id="phoneNote" style="text-align:center;font-size:11px;font-weight:600;color:var(--mut);margin-top:8px"
        data-en="No OTP — just your name and number" data-hi="कोई OTP नहीं — बस नाम और नंबर">No OTP — just your name and number</p>
 
@@ -1943,6 +1949,7 @@ img.ic.ph{width:1.45em;height:1.45em;object-fit:contain;vertical-align:-.36em;di
       <button class="arow" onclick="go('contact')"><div class="ai">💬</div><div><b data-en="Contact us" data-hi="संपर्क करें">Contact us</b><span data-en="drop a message, we read every one" data-hi="मैसेज छोड़ें, हम सब पढ़ते हैं">drop a message, we read every one</span></div><span class="ch">›</span></button>
       <button class="arow" onclick="openSaved()"><div class="ai">❤️</div><div><b data-en="Saved items" data-hi="सेव किया हुआ सामान">Saved items</b><span data-en="everything you tapped ♥ on — add to basket from here" data-hi="जिन पर ♥ दबाया — यहीं से टोकरी में डालें">everything you tapped ♥ on — add to basket from here</span></div><span class="ch" id="savedCount" style="font-size:13px;font-weight:800;color:var(--g)"></span></button>
       <button class="arow" onclick="openCheck()"><div class="ai">🩺</div><div><b data-en="Check notifications &amp; location" data-hi="सूचनाएँ और लोकेशन जाँचें">Check notifications &amp; location</b><span data-en="see what is blocked, send yourself a test" data-hi="देखें क्या बंद है, खुद को टेस्ट भेजें">see what is blocked, send yourself a test</span></div><span class="ch">›</span></button>
+      <button class="arow" id="acctPin" onclick="openPinSheet(PIN_HAS)" hidden><div class="ai">🔒</div><div><b data-en="Login PIN" data-hi="लॉगिन PIN">Login PIN</b><span id="acctPinSub"></span></div><span class="ch">›</span></button>
       <button class="arow" id="acctGetApp" onclick="getApp()" hidden><div class="ai"><i class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></i></div><div><b data-en="Download the RozBazaar app" data-hi="RozBazaar ऐप डाउनलोड करें">Download the RozBazaar app</b><span data-en="Android app · iPhone home-screen app" data-hi="Android ऐप · iPhone होम-स्क्रीन ऐप">Android app · iPhone home-screen app</span></div><span class="ch">›</span></button>
       <button class="arow" id="acctTheme" onclick="openTheme()" hidden><div class="ai">🌓</div><div><b data-en="Theme" data-hi="थीम">Theme</b><span id="acctThemeSub"></span></div><span class="ch">›</span></button>
       <button class="arow" onclick="rateApp(true)"><div class="ai">⭐</div><div><b data-en="Rate RozBazaar" data-hi="RozBazaar को रेटिंग दें">Rate RozBazaar</b><span data-en="tell others what you think — takes 10 seconds" data-hi="दूसरों को बताएँ आपको कैसा लगा — 10 सेकंड लगेंगे">tell others what you think — takes 10 seconds</span></div><span class="ch">›</span></button>
@@ -2209,6 +2216,50 @@ img.ic.ph{width:1.45em;height:1.45em;object-fit:contain;vertical-align:-.36em;di
       <button class="bk" onclick="closeCheck()" aria-label="Close">✕</button>
     </div>
     <div id="checkList" style="padding:0 16px 26px;max-height:66vh;overflow-y:auto"></div>
+  </div>
+</div>
+<div class="sheet-wrap" id="pinSheet" style="z-index:168">
+  <div class="sheet-bg" onclick="closePinSheet()"></div>
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-hd">
+      <div><b id="pinTitle" data-en="Set your 4-digit PIN" data-hi="अपना 4 अंकों का PIN बनाएँ">Set your 4-digit PIN</b>
+      <span data-en="you need it to log in on a new phone" data-hi="नए फ़ोन पर लॉगिन के लिए इसकी ज़रूरत होगी">you need it to log in on a new phone</span></div>
+      <button class="bk" onclick="closePinSheet()" aria-label="Close">✕</button>
+    </div>
+    <div style="padding:4px 16px 24px">
+      <div id="pinOldWrap" style="display:none">
+        <div class="h2" data-en="Your current PIN" data-hi="आपका अभी का PIN">Your current PIN</div>
+        <input class="field" id="pinOld" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="● ● ● ●" oninput="this.value=this.value.replace(/\D/g,'')">
+      </div>
+      <div class="h2" style="margin-top:12px" data-en="New PIN" data-hi="नया PIN">New PIN</div>
+      <input class="field" id="pinNew" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="● ● ● ●" oninput="this.value=this.value.replace(/\D/g,'')">
+      <div class="h2" style="margin-top:12px" data-en="Type it again" data-hi="दोबारा डालें">Type it again</div>
+      <input class="field" id="pinNew2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="● ● ● ●" oninput="this.value=this.value.replace(/\D/g,'')">
+      <p class="muted" style="font-size:12px;margin-top:10px" data-en="Don’t share it with anyone — RozBazaar and vendors never ask for your PIN." data-hi="किसी को न बताएँ — RozBazaar और वेंडर कभी आपका PIN नहीं माँगते।">Don’t share it with anyone — RozBazaar and vendors never ask for your PIN.</p>
+      <button class="bigbtn" style="width:100%;margin-top:14px" id="pinSave" onclick="savePin()" data-en="Save PIN" data-hi="PIN सेव करें">Save PIN</button>
+    </div>
+  </div>
+</div>
+<div class="sheet-wrap" id="pinForgotSheet" style="z-index:168">
+  <div class="sheet-bg" onclick="closePinForgot()"></div>
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-hd">
+      <div><b data-en="Forgot your PIN?" data-hi="PIN भूल गए?">Forgot your PIN?</b>
+      <span data-en="choose a new one — RozBazaar will call you to confirm" data-hi="नया PIN चुनें — RozBazaar आपको कॉल करके पक्का करेगा">choose a new one — RozBazaar will call you to confirm</span></div>
+      <button class="bk" onclick="closePinForgot()" aria-label="Close">✕</button>
+    </div>
+    <div style="padding:4px 16px 24px">
+      <div class="h2" data-en="Phone number" data-hi="फ़ोन नंबर">Phone number</div>
+      <div class="phone-box"><div class="cc">🇮🇳 +91</div><input id="pfPhone" inputmode="numeric" maxlength="10" placeholder="98XXXXXXXX" oninput="this.value=this.value.replace(/\D/g,'')"></div>
+      <div class="h2" style="margin-top:12px" data-en="New PIN" data-hi="नया PIN">New PIN</div>
+      <input class="field" id="pfPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="● ● ● ●" oninput="this.value=this.value.replace(/\D/g,'')">
+      <div class="h2" style="margin-top:12px" data-en="Type it again" data-hi="दोबारा डालें">Type it again</div>
+      <input class="field" id="pfPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="● ● ● ●" oninput="this.value=this.value.replace(/\D/g,'')">
+      <div class="note" style="margin-top:12px"><span>📞</span><span data-en="The RozBazaar team calls this number first. After they approve, log in with your new PIN." data-hi="RozBazaar टीम पहले इस नंबर पर कॉल करेगी। मंज़ूरी के बाद अपने नए PIN से लॉगिन करें।">The RozBazaar team calls this number first. After they approve, log in with your new PIN.</span></div>
+      <button class="bigbtn" style="width:100%;margin-top:14px" id="pfSend" onclick="sendPinForgot()" data-en="Send request" data-hi="रिक्वेस्ट भेजें">Send request</button>
+    </div>
   </div>
 </div>
 <div class="sheet-wrap" id="profSheet" style="z-index:166">
@@ -3799,6 +3850,7 @@ function go(s){
   window.scrollTo(0,0);
   if(s==='login') otpRequired();
   if(s==='acct'){ paintGetApp(); paintSavedCount(); }
+  if(PIN_DUE && (s==='success' || s==='home' || s==='acct')){ PIN_DUE=false; setTimeout(()=>openPinSheet(false), 1400); }
   if(s==='contact') renderFaq();
   const gated=needsProfile();
   document.getElementById('bn').classList.toggle('show', NAVS.includes(s) && !gated);
@@ -5986,19 +6038,21 @@ async function googleLogin(){
    it on (admin → Settings). customer_phone_login checks it in the DB too: with the switch on, the
    session must be the Supabase phone user for this exact number, so the page cannot skip it. */
 let OTP_ON=null, OTP_FOR='', OTP_SENT_AT=0;
+let PIN_ON=false, PIN_FOR='', PIN_HAS=null, PIN_ASKED=false, PIN_DUE=false;   /* login PIN, see LOGIN PIN below */
 async function otpRequired(){
   if(DEMO) return false;
   if(OTP_ON===null){
     const r=await rpc('customer_login_config',{});
     OTP_ON=!!(r.ok && r.data && r.data.otp);
+    PIN_ON=!!(r.ok && r.data && r.data.pin);
     paintOtpNote();
   }
   return OTP_ON;
 }
 function paintOtpNote(){
   const el=document.getElementById('phoneNote'); if(!el) return;
-  const en=OTP_ON?'We will send a 6-digit code by SMS':'No OTP — just your name and number';
-  const hi=OTP_ON?'हम SMS से 6 अंकों का कोड भेजेंगे':'कोई OTP नहीं — बस नाम और नंबर';
+  const en=OTP_ON?'We will send a 6-digit code by SMS':PIN_ON?'New here? You will set a 4-digit PIN. Been here before? You will need your PIN.':'No OTP — just your name and number';
+  const hi=OTP_ON?'हम SMS से 6 अंकों का कोड भेजेंगे':PIN_ON?'नए हैं? आप 4 अंकों का PIN बनाएँगे। पहले से खाता है? अपना PIN डालना होगा।':'कोई OTP नहीं — बस नाम और नंबर';
   el.dataset.en=en; el.dataset.hi=hi; el.textContent=T(en,hi);
 }
 function otpError(e){
@@ -6038,6 +6092,101 @@ async function resendOtp(){
   await sendOtp(await getSb(),p);
 }
 
+/* ---------------- LOGIN PIN (2 Jan 2027) ----------------
+   No SMS, so a phone number is protected by a 4-digit PIN instead (switch: admin → Settings, checked in the DB):
+   first login with a number → the customer sets a PIN; a new phone needs number + PIN (customer_pin_login);
+   forgot PIN → customer_pin_forgot (new PIN waits until an admin calls the number and approves). */
+const PIN_WEAK=['0000','1111','2222','3333','4444','5555','6666','7777','8888','9999','1234','4321'];
+function showPinBox(p, st){
+  PIN_FOR=p;
+  document.getElementById('pinBox').style.display='block';
+  document.getElementById('pinFor').textContent = st && st.request_pending
+    ? T('Your new-PIN request is waiting for RozBazaar’s call. Until it is approved, use your old PIN.','आपकी नए PIN की रिक्वेस्ट RozBazaar की कॉल का इंतज़ार कर रही है। मंज़ूरी तक पुराना PIN ही चलेगा।')
+    : st && st.locked_min
+    ? T('Too many wrong PINs — try again later, or tap “Forgot PIN?”','कई बार गलत PIN — बाद में कोशिश करें, या “PIN भूल गए?” दबाएँ')
+    : T('This number already has an account. Enter its 4-digit PIN.','इस नंबर का खाता पहले से है। उसका 4 अंकों का PIN डालें।');
+  const i=document.getElementById('inPin'); i.value=''; setTimeout(()=>i.focus(),50);
+}
+async function checkPinState(){
+  if(DEMO || !SESSION) return;
+  await otpRequired();
+  const r=await rpc('customer_pin_state',{});
+  if(!r.ok || !r.data) return;                    /* database not updated yet: nothing changes */
+  PIN_ON=!!r.data.pin_on; PIN_HAS=!!r.data.has_pin; paintPinRow();
+  if(PIN_ON && !PIN_HAS && !PIN_ASKED && user && user.phone){
+    PIN_ASKED=true;
+    if(pendingCheckout || document.querySelector('.scr.on#s-login, .scr.on#s-loc, .scr.on#s-basket, .scr.on#s-slot')) PIN_DUE=true;   /* finish the order first */
+    else setTimeout(()=>openPinSheet(false), 1400);
+  }
+}
+function paintPinRow(){
+  const row=document.getElementById('acctPin'); if(!row) return;
+  row.hidden = !(SESSION && PIN_ON && PIN_HAS!==null);
+  const sub=document.getElementById('acctPinSub');
+  if(sub) sub.textContent = PIN_HAS ? T('Set — tap to change','बना हुआ है — बदलने के लिए दबाएँ') : T('Not set — protect your account','नहीं बना — अपना खाता सुरक्षित करें');
+}
+function openPinSheet(change){
+  if(!SESSION) return go('login');
+  const ch=!!(change && PIN_HAS);
+  document.getElementById('pinOldWrap').style.display = ch ? '' : 'none';
+  const t=document.getElementById('pinTitle');
+  t.dataset.en = ch ? 'Change your PIN' : 'Set your 4-digit PIN'; t.dataset.hi = ch ? 'अपना PIN बदलें' : 'अपना 4 अंकों का PIN बनाएँ';
+  t.textContent = T(t.dataset.en, t.dataset.hi);
+  ['pinOld','pinNew','pinNew2'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('pinSheet').classList.add('on');
+  setTimeout(()=>document.getElementById(ch?'pinOld':'pinNew').focus(), 250);
+}
+function closePinSheet(){
+  document.getElementById('pinSheet').classList.remove('on');
+  if(PIN_ON && PIN_HAS===false) toast(T('You can set your PIN later in My account','आप बाद में My account में PIN बना सकते हैं'));
+}
+function pinProblem(a,b){
+  if(a.length!==4) return T('The PIN must be 4 digits','PIN 4 अंकों का होना चाहिए');
+  if(a!==b) return T('The two PINs are not the same','दोनों PIN एक जैसे नहीं हैं');
+  if(PIN_WEAK.includes(a)) return T('Too easy to guess — choose another PIN','आसानी से अंदाज़ा लग जाएगा — दूसरा PIN चुनें');
+  return '';
+}
+async function savePin(){
+  const a=document.getElementById('pinNew').value.trim(), b=document.getElementById('pinNew2').value.trim();
+  const old=document.getElementById('pinOld').value.trim();
+  const bad=pinProblem(a,b); if(bad) return toast(bad);
+  const btn=document.getElementById('pinSave'); btn.classList.add('busy');
+  const r=await rpc('customer_set_pin',{p_pin:a, p_old_pin: PIN_HAS ? old : null});
+  btn.classList.remove('busy');
+  if(!r.ok){
+    if(r.code==='PIN_WRONG') return toast(T('Your current PIN is wrong','आपका अभी का PIN गलत है'));
+    if(r.code==='PIN_WEAK')  return toast(T('Too easy to guess — choose another PIN','आसानी से अंदाज़ा लग जाएगा — दूसरा PIN चुनें'));
+    return toast(r.msg || T('Could not save — try again','सेव नहीं हुआ — दोबारा कोशिश करें'));
+  }
+  PIN_HAS=true; paintPinRow();
+  document.getElementById('pinSheet').classList.remove('on');
+  toast(T('PIN saved 🔒 Use it when you log in on a new phone','PIN सेव हो गया 🔒 नए फ़ोन पर लॉगिन करते समय इसे डालें'));
+}
+function openPinForgot(){
+  document.getElementById('pfPhone').value = document.getElementById('inPhone').value.trim() || (user&&user.phone) || '';
+  document.getElementById('pfPin').value=''; document.getElementById('pfPin2').value='';
+  document.getElementById('pinForgotSheet').classList.add('on');
+}
+function closePinForgot(){ document.getElementById('pinForgotSheet').classList.remove('on'); }
+async function sendPinForgot(){
+  const p=document.getElementById('pfPhone').value.trim();
+  const a=document.getElementById('pfPin').value.trim(), b=document.getElementById('pfPin2').value.trim();
+  if(p.length!==10) return toast(T('A 10-digit phone number is required','10 अंकों का नंबर भरना ज़रूरी है'));
+  const bad=pinProblem(a,b); if(bad) return toast(bad);
+  const btn=document.getElementById('pfSend'); btn.classList.add('busy');
+  try{
+    const c=await getSb();
+    let {data:{session}}=await c.auth.getSession();
+    if(!session){ const {data,error}=await c.auth.signInAnonymously(); if(error) throw error; session=data.session; }
+    const r=await rpc('customer_pin_forgot',{p_phone:p, p_pin:a, p_name:document.getElementById('inName').value.trim()||null});
+    btn.classList.remove('busy');
+    if(!r.ok) return toast(r.code==='PIN_WEAK' ? T('Too easy to guess — choose another PIN','आसानी से अंदाज़ा लग जाएगा — दूसरा PIN चुनें') : (r.msg||T('Could not send — try again','नहीं भेजा जा सका — दोबारा कोशिश करें')));
+    closePinForgot();
+    document.getElementById('pinFor').textContent=T('Request sent. The RozBazaar team will call +91 '+p+'. After they approve, log in with your new PIN.','रिक्वेस्ट चली गई। RozBazaar टीम +91 '+p+' पर कॉल करेगी। मंज़ूरी के बाद अपने नए PIN से लॉगिन करें।');
+    toast(T('Request sent — we will call you','रिक्वेस्ट चली गई — हम आपको कॉल करेंगे'));
+  }catch(e){ btn.classList.remove('busy'); toast(T('Could not send — try again','नहीं भेजा जा सका — दोबारा कोशिश करें')); }
+}
+
 async function phoneLogin(){
   const n=document.getElementById('inName').value.trim();
   const p=document.getElementById('inPhone').value.trim();
@@ -6060,10 +6209,16 @@ async function phoneLogin(){
     return;
   }
 
+  const btnOn=()=>{ btn.style.pointerEvents='auto'; btn.style.opacity='1'; };
   try{
+    const otp=await otpRequired();
+    if(PIN_ON && !otp && PIN_FOR!==p){           /* does this number have a PIN? then ask it first */
+      const st=await rpc('customer_phone_status',{p_phone:p});
+      if(st.ok && st.data && st.data.needs_pin){ showPinBox(p, st.data); btnOn(); return; }
+    }
     const c=await getSb();
     let {data:{session}}=await c.auth.getSession();
-    if(await otpRequired()){
+    if(otp){
       session=await otpSession(c,p,session);
       if(!session){ btn.style.pointerEvents='auto'; btn.style.opacity='1'; return; }
     }else if(!session){
@@ -6071,11 +6226,23 @@ async function phoneLogin(){
       if(error) throw error;
       session=data.session;
     }
-    const r=await rpc('customer_phone_login',{p_name:n, p_phone:p});
-    if(!r.ok && r.code==='OTP_REQUIRED'){ OTP_ON=true; paintOtpNote(); btn.style.pointerEvents='auto'; btn.style.opacity='1'; return toast(r.msg); }
+    let r;
+    if(PIN_ON && PIN_FOR===p){
+      const pin=document.getElementById('inPin').value.trim();
+      if(pin.length!==4){ btnOn(); return toast(T('Enter your 4-digit PIN','अपना 4 अंकों का PIN डालें')); }
+      r=await rpc('customer_pin_login',{p_name:n, p_phone:p, p_pin:pin});
+    }else r=await rpc('customer_phone_login',{p_name:n, p_phone:p});
+    if(!r.ok && r.code==='OTP_REQUIRED'){ OTP_ON=true; paintOtpNote(); btnOn(); return toast(r.msg); }
+    if(!r.ok && r.code==='PIN_REQUIRED'){ PIN_ON=true; showPinBox(p,{}); btnOn(); return toast(T('Enter the PIN for this number','इस नंबर का PIN डालें')); }
+    if(!r.ok && (r.code==='PIN_WRONG' || r.code==='PIN_LOCKED')){
+      document.getElementById('inPin').value=''; btnOn();
+      if(r.code==='PIN_LOCKED') return toast(T('Too many wrong PINs. Try again in 30 minutes, or tap “Forgot PIN?”','कई बार गलत PIN। 30 मिनट बाद कोशिश करें, या “PIN भूल गए?” दबाएँ'));
+      return toast(T('Wrong PIN','गलत PIN')+(r.left?' — '+T(r.left+(r.left===1?' try':' tries')+' left', r.left+' कोशिश बाकी'):''));
+    }
     if(!r.ok) throw new Error(r.msg||'login failed');
-    OTP_FOR='';
+    OTP_FOR=''; PIN_FOR='';
     document.getElementById('otpBox').style.display='none';
+    document.getElementById('pinBox').style.display='none'; document.getElementById('inPin').value='';
     const d=r.data;
     SESSION=session;
     user={name:d.name||n, phone:d.phone||p, email:d.email||'', photo:d.photo_url||null};
@@ -6088,6 +6255,7 @@ async function phoneLogin(){
     syncPush(); loadCustNotifs(true); clearInterval(window.__nPoll); window.__nPoll=setInterval(()=>loadCustNotifs(true), 60000);
     mockApi('getBookings').then(res=>{ if(res.ok){ if(!DEMO) BOOKINGS=res.data; checkForCompletedOrder(); paintWayBar(); } });
     startWayPolling();
+    checkPinState();
     btn.style.pointerEvents='auto'; btn.style.opacity='1';
     toast(T('Hello, '+n.split(' ')[0]+' 🙏','नमस्ते, '+n.split(' ')[0]+' 🙏'));
     if(pendingCheckout){
@@ -6283,6 +6451,7 @@ async function adoptSession(session){
        open it again, not only if they happen to tap "My bookings" */
     mockApi('getBookings').then(r=>{ if(r.ok){ if(!DEMO) BOOKINGS=r.data; checkForCompletedOrder(); paintWayBar(); } });
     startWayPolling();
+    checkPinState();
     if(needsProfile()){
       /* still missing something even after the combined flow (e.g. an old
          session from before this flow existed) — fall back to asking */
@@ -6337,6 +6506,7 @@ async function logout(){
   if(window.RBApp && !DEMO){ try{ RBApp.pushEnable(false); rpc('app_device_forget',{p_token:RBApp.token()}).catch(()=>{}); }catch(e){} }
   if(!DEMO){ try{ const c=await getSb(); await c.auth.signOut(); }catch(e){} }
   user=null; addr=null; ADDRS=[]; ADDR_PICKED=false; cart={}; BOOKINGS=[]; FAVS.clear(); REV.bk=REV.nt=null; paintWayBar();
+  PIN_HAS=null; PIN_ASKED=false; PIN_DUE=false;
   try{ localStorage.removeItem('rb_addr_draft'); }catch(e){}
   syncCart(); renderAcct(); paintHeaderIdentity(); go('home');
   toast(T('Logged out','लॉगआउट हो गया'));
@@ -7984,7 +8154,7 @@ function maybeAskAppRating(stars){
 
 /* ---------------- ACCOUNT ---------------- */
 function renderAcct(){
-  paintThemeRow();
+  paintThemeRow(); paintPinRow();
   const st=document.getElementById('acctState');
   if(st){
     st.innerHTML = SESSION_ERR

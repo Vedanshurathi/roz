@@ -6,7 +6,7 @@
 <title>RozBazaar Admin</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ocn6Y6UqhtwdXvyrTAYp8bMbEvg0+4KJgzr7Eg7jvg4=' https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://srvpfyjmwaruebbkqkdj.supabase.co https://server.arcgisonline.com https://tile.openstreetmap.org; connect-src https://srvpfyjmwaruebbkqkdj.supabase.co wss://srvpfyjmwaruebbkqkdj.supabase.co; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5v592ekSXqS1qGaezCH7SUWLaRzLipA2bxVKVKEcNlY=' https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://srvpfyjmwaruebbkqkdj.supabase.co https://server.arcgisonline.com https://tile.openstreetmap.org; connect-src https://srvpfyjmwaruebbkqkdj.supabase.co wss://srvpfyjmwaruebbkqkdj.supabase.co; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
 <meta name="theme-color" content="#1E8E3E">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -411,7 +411,7 @@ td.acts .btn+.btn{margin-left:6px}
     <button class="nav" data-act="go" data-arg="targets"><span class="ic">🎯</span>Sales targets</button>
     <button class="nav" data-act="go" data-arg="broadcast"><span class="ic">📣</span>Notification bhejo</button>
     <button class="nav" data-act="go" data-arg="dreport"><span class="ic">📬</span>Kisko mila / khola</button>
-    <button class="nav" data-act="go" data-arg="settings"><span class="ic">⚙️</span>Settings</button>
+    <button class="nav" data-act="go" data-arg="settings"><span class="ic">⚙️</span>Settings<span class="badge o hide" id="bSettings"></span></button>
     <button class="nav" data-act="go" data-arg="traffic"><span class="ic">📈</span>Traffic</button>
     <button class="nav" data-act="go" data-arg="launch"><span class="ic">🚀</span>Launch check<span class="badge hide" id="bLaunch"></span></button>
     <div class="foot">
@@ -618,12 +618,13 @@ async function refresh(silent) {
     customers: ['admin_customers_if_changed', { p_limit: 1000, p_rev: (D && REVA.customers) || null }], pending: ['admin_pending_products'],
     visits: ['admin_visit_stats', { p_days: 30 }], finance: ['admin_finance_dashboard', { p_days: 30 }],
     products: ['admin_products'], messages: ['admin_messages', { p_limit: 200 }], catalog: ['admin_catalog_list'], staff: ['admin_staff_list'], pwreq: ['admin_password_requests'], vpwreq: ['admin_vendor_password_requests'],
-    tasks: ['admin_tasks'], targets: ['admin_targets'], settings: ['admin_settings'], bcast: ['admin_broadcasts']
+    tasks: ['admin_tasks'], targets: ['admin_targets'], settings: ['admin_settings'], bcast: ['admin_broadcasts'],
+    pinreq: ['admin_customer_pin_requests']   /* customer login PIN (2 Jan 2027) — optional: older database has no such function */
   };
   const keys = Object.keys(calls);
   const res = await Promise.all(keys.map(k => rpc(calls[k][0], calls[k][1])));
   busy = false; $('rfIc').classList.remove('spin');
-  const bad = res.find(r => !r.ok);
+  const bad = res.find((r, i) => !r.ok && keys[i] !== 'pinreq');
   if (bad && bad.auth) { await sb.auth.signOut(); showLogin('Dubara login karo'); return; }
   if (bad) {
     if (!silent) toast('⚠️ Kuch data load nahi hua: ' + (bad.error || ''));
@@ -637,6 +638,7 @@ async function refresh(silent) {
   next.products = next.products || []; next.messages = next.messages || []; next.catalog = next.catalog || [];
   next.staff = next.staff || []; next.pwreq = next.pwreq || []; next.vpwreq = next.vpwreq || []; next.tasks = next.tasks || []; next.targets = next.targets || [];
   next.bcast = next.bcast || { history: [], reach: {} };
+  next.pinreq = next.pinreq || { missing: true, pin_on: false, requests: [] };
   next.settings = next.settings || { commission_rate: (next.finance || {}).commission_rate || 0 };
   loadNotifs(true); next.gaps = next.gaps || []; next.perf = next.perf || []; next.areas = next.areas || []; next.daily = next.daily || [];
   next.today = istToday();
@@ -656,6 +658,7 @@ function badges() {
   set('bLaunch', D.readiness.filter(x => x.state === 'no').length);
   set('bStaff', D.pwreq.filter(r => r.status === 'pending').length);
   set('bTasks', D.tasks.filter(t => t.status === 'not_done').length);
+  set('bSettings', (D.pinreq.requests || []).filter(q => q.status === 'pending').length);
 }
 function readiness(d) {
   const isDemo = v => (v.areas_served || []).every(a => /demo|test/i.test(a));
@@ -1878,6 +1881,7 @@ function vSettings(el, rv) {
         <span class="mu">${D.settings.min_order_updated_at ? 'Aakhri badlav ' + when(D.settings.min_order_updated_at) : 'Abhi default ₹50'}</span></div></div>
     ${serviceCard(rv)}
     ${galiCard(rv)}
+    ${pinCard(rv)}
     <div class="card ${rv} d2" style="margin-top:14px"><b style="font-size:16px">🔑 Customer login: SMS OTP</b>
       <p class="mu" style="margin:4px 0 12px;line-height:1.55">Abhi: <b>${D.settings.customer_otp ? 'ON — phone login pe SMS code lagta hai' : 'OFF — sirf naam + number (koi bhi number daal ke login kar sakta hai)'}</b>.<br>
         ON karne se pehle Supabase → Authentication → Sign In / Providers → <b>Phone</b> me SMS provider (MSG91 / Twilio) set karo aur khud ek baar test karo —
@@ -1944,6 +1948,42 @@ async function saveGali() {
   if (!(rad >= 50 && rad <= 1000)) return toast('Doori 50 se 1000 meter ke beech daalo');
   if (hi.length < 2 || en.length < 2) return toast('Inaam Hindi aur English dono me likho');
   await act('admin_set_gali', { p_on: on, p_min: mn, p_radius: rad, p_bonus_hi: hi, p_bonus_en: en });
+}
+/* customer login PIN: switch + forgotten-PIN requests (approve only after calling the number) */
+function pinCard(rv) {
+  const P = D.pinreq || {}, reqs = P.requests || [], pend = reqs.filter(q => q.status === 'pending');
+  if (P.missing) return `<div class="card ${rv} d2" style="margin-top:14px"><b style="font-size:16px">🔒 Customer login: 4-digit PIN</b>
+      <p class="mu" style="margin-top:6px;line-height:1.55">Database me abhi PIN wala update nahi hai — Supabase SQL editor me <b>20270102a_customer_pin.sql</b> chalao.</p></div>`;
+  const ST = { pending: ['⏳ Baaki', 'p-o'], approved: ['✓ Approve', 'p-g'], rejected: ['✕ Reject', 'p-r'], replaced: ['↻ Nayi aa gayi', 'p-m'] };
+  const rows = reqs.slice(0, 20).map(q => `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)">
+      <div style="flex:1;min-width:180px"><b>${esc(q.customer_name || q.name_typed || 'Customer')}</b> · ${esc(q.phone)}
+        <div class="mu" style="font-size:12px">${esc(when(q.created_at))} · ${num(q.orders || 0)} orders${q.name_typed && q.name_typed !== q.customer_name ? ' · naam likha: ' + esc(q.name_typed) : ''}</div></div>
+      <span class="pill ${(ST[q.status] || ['', 'p-m'])[1]}">${(ST[q.status] || [esc(q.status)])[0]}</span>
+      ${q.status === 'pending' ? `<a class="btn" href="tel:+91${esc(q.phone)}">📞 Call</a>
+        <button class="btn btn-g" data-act="pinReq" data-arg="${esc(q.id)}" data-arg2="1">Approve</button>
+        <button class="btn" data-act="pinReq" data-arg="${esc(q.id)}" data-arg2="0">Reject</button>` : ''}</div>`).join('');
+  return `<div class="card ${rv} d2" style="margin-top:14px"><b style="font-size:16px">🔒 Customer login: 4-digit PIN</b>
+      <p class="mu" style="margin:4px 0 12px;line-height:1.55">Abhi: <b>${P.pin_on ? 'ON — jis number ka PIN hai, naye phone pe PIN lagta hai' : 'OFF — koi bhi number daal ke us account me ghus sakta hai'}</b>.
+        ${num(P.with_pin || 0)} / ${num(P.customers || 0)} customers ne PIN banaya.<br>
+        ON karne se pehle naya customer site (index.html) Hostinger pe upload karo. Naye customer login ke baad PIN banate hain; PIN bhool gaye to request yahan aati hai.</p>
+      <button class="btn ${P.pin_on ? '' : 'btn-g'}" data-act="togglePin">${P.pin_on ? 'PIN band karo' : 'PIN chalu karo'}</button>
+      <div style="margin-top:16px"><b>PIN bhool gaye — requests</b> <span class="mu">${pend.length ? pend.length + ' baaki' : 'koi baaki nahi'}</span>
+        <p class="mu" style="font-size:12px;margin:4px 0 0">⚠️ Approve se pehle us number pe call karke pakka karo ki request usi customer ne bheji — koi aur bhi bhej sakta hai.</p>
+        ${rows || '<p class="mu" style="margin-top:8px">Abhi koi request nahi</p>'}</div></div>`;
+}
+async function togglePin() {
+  const on = !(D.pinreq && D.pinreq.pin_on);
+  const m = await modal({ title: on ? 'Customer PIN chalu karein?' : 'Customer PIN band karein?',
+    sub: on ? 'Pakka karo ki naya customer site (index.html) Hostinger pe upload ho gaya hai — purana site PIN nahi maangta, to PIN wale number se login nahi ho paayega.' : 'Phir koi bhi sirf naam + number se kisi bhi number ka account khol sakta hai.',
+    ok: on ? 'Haan, chalu karo' : 'Haan, band karo' });
+  if (m) await act('admin_set_customer_pin', { p_on: on });
+}
+async function pinReq(id, approve) {
+  const q = ((D.pinreq || {}).requests || []).find(x => x.id === id); if (!q) return;
+  const m = await modal({ title: approve ? 'Naya PIN approve karein?' : 'Request reject karein?',
+    sub: approve ? `${q.customer_name || 'Customer'} · ${q.phone} — kya aapne is number pe call karke pakka kiya?` : 'Customer ka purana PIN hi chalega.',
+    ok: approve ? 'Haan, call karke pakka kiya — approve' : 'Haan, reject', danger: !approve });
+  if (m) await act('admin_decide_customer_pin_request', { p_request: id, p_approve: approve });
 }
 async function toggleOtp() {
   const on = !D.settings.customer_otp;
@@ -2606,6 +2646,8 @@ document.addEventListener('click', e => {
     case 'delTarget': delTarget(a); break;
     case 'saveComm': saveComm(); break;
     case 'toggleOtp': toggleOtp(); break;
+    case 'togglePin': togglePin(); break;
+    case 'pinReq': pinReq(a, a2 === '1'); break;
     case 'saveMinOrder': saveMinOrder(); break;
     case 'saveGali': saveGali(); break;
     case 'saveServiceKm': saveServiceKm(); break;
