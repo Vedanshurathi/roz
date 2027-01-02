@@ -1,0 +1,7 @@
+# rozbazaar.shop - the customer website. Everything public may be crawled.
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /vendor.html
+
+Sitemap: https://rozbazaar.shop/sitemap.xml

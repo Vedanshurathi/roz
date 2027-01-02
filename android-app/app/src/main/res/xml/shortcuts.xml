@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: three quick ways in. Each opens a rozbazaar.shop link that the website acts on (?go=…). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="voice"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_voice"
+        android:shortcutShortLabel="@string/sc_voice_short"
+        android:shortcutLongLabel="@string/sc_voice_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="shop.rozbazaar.app"
+            android:targetClass="shop.rozbazaar.twa.MainActivity"
+            android:data="https://rozbazaar.shop/?go=voice&amp;source=pwa" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="bookings"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_bookings"
+        android:shortcutShortLabel="@string/sc_bookings_short"
+        android:shortcutLongLabel="@string/sc_bookings_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="shop.rozbazaar.app"
+            android:targetClass="shop.rozbazaar.twa.MainActivity"
+            android:data="https://rozbazaar.shop/?go=bookings&amp;source=pwa" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="rates"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_rates"
+        android:shortcutShortLabel="@string/sc_rates_short"
+        android:shortcutLongLabel="@string/sc_rates_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="shop.rozbazaar.app"
+            android:targetClass="shop.rozbazaar.twa.MainActivity"
+            android:data="https://rozbazaar.shop/?go=rates&amp;source=pwa" />
+    </shortcut>
+</shortcuts>

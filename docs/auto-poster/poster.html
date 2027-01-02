@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><title>RozBazaar auto poster</title>
+<style>
+@font-face{font-family:Deva;src:url(a/deva.woff2) format('woff2');font-weight:100 900;unicode-range:U+0900-097F,U+200C-200D,U+20B9,U+25CC}
+@font-face{font-family:Deva;src:url(a/deva-lat.woff2) format('woff2');font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Sora;src:url(a/sora.woff2) format('woff2');font-weight:100 900}
+@page{size:24in 18in;margin:0}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:2400px;height:1800px;overflow:hidden}
+body{font-family:Deva,Sora,sans-serif;background:#1E8E3E;position:relative;color:#fff}
+.bg{position:absolute;inset:0;background:radial-gradient(circle at 30% 35%,#38b85a 0,#1E8E3E 45%,#0e5524 100%)}
+.rays{position:absolute;left:-900px;top:-1300px;width:3600px;height:3600px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.07) 0 6deg,transparent 6deg 15deg)}
+.abs{position:absolute}
+.brand{left:110px;top:90px;display:flex;align-items:center;gap:44px}
+.brand .mark{width:300px;height:300px;background:#fff;border-radius:70px;display:flex;align-items:center;justify-content:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.brand .mark img{width:240px}
+.brand .word{font-family:Sora;font-weight:800;font-size:205px;letter-spacing:-7px;line-height:1;text-shadow:0 10px 0 rgba(0,0,0,.18)}
+.word .y{color:#FFD814}
+.tag{left:120px;top:440px;font-size:150px;font-weight:800;line-height:1.15;letter-spacing:-1px}
+.tag span{color:#FFD814}
+.slots{left:120px;top:850px;display:flex;gap:34px}
+.slot{background:#fff;color:#101B30;border-radius:44px;padding:28px 46px;text-align:center;box-shadow:0 16px 36px rgba(0,0,0,.25)}
+.slot b{display:block;font-size:72px;font-weight:800;line-height:1.1}
+.slot i{display:block;font-style:normal;font-family:Sora;font-weight:800;font-size:80px;color:#1E8E3E;line-height:1.1}
+.how{left:120px;top:1140px;font-size:68px;font-weight:700;line-height:1.35}
+.how .d{display:inline-block;width:30px;height:30px;border-radius:50%;background:#FFD814;margin-right:26px;vertical-align:middle}
+.veg{position:absolute;object-fit:contain;filter:drop-shadow(0 18px 20px rgba(0,0,0,.35))}
+.card{right:100px;top:110px;width:600px;background:#fff;border-radius:60px;padding:50px 50px 46px;color:#101B30;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.35)}
+.card .qr{width:500px;height:500px;display:block;margin:0 auto}
+.card .scan{font-size:58px;font-weight:800;margin-top:18px;line-height:1.2}
+.play{right:100px;top:930px;width:600px;display:flex;align-items:center;gap:30px;background:#111;border:6px solid #fff;border-radius:44px;padding:30px 44px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.play .t1{font-family:Sora;font-size:40px;font-weight:600;opacity:.85}
+.play .t2{white-space:nowrap;font-family:Sora;font-size:62px;font-weight:800;line-height:1}
+.bar{left:0;right:0;bottom:0;height:230px;background:#F2760D;display:flex;align-items:center;justify-content:space-between;padding:0 110px;box-shadow:0 -12px 30px rgba(0,0,0,.2)}
+.bar .l{font-size:80px;font-weight:800}
+.bar .r{font-family:Sora;font-size:96px;font-weight:800;background:#fff;color:#1E8E3E;border-radius:999px;padding:14px 60px}
+</style></head><body>
+<div class="bg"></div><div class="rays"></div>
+
+<div class="abs brand"><div class="mark"><img src="a/logo-mark.png"></div><div class="word"><span class="y">Roz</span>Bazaar</div></div>
+<div class="abs tag">सब्ज़ी मंडी,<br><span>अब आपके घर!</span></div>
+
+<div class="abs slots">
+ <div class="slot"><b>सुबह</b><i>7–11</i></div>
+ <div class="slot"><b>दोपहर</b><i>12–4</i></div>
+ <div class="slot"><b>शाम</b><i>5–8</i></div>
+</div>
+<div class="abs how"><span class="d"></span>ऐप में समय चुनिए — सब्ज़ी वाला घर आएगा<br><span class="d"></span>सामने तौल, पैसे नकद या UPI</div>
+
+<!-- vegetable heap -->
+<img class="veg" src="a/i/cabbage.webp" style="left:1240px;top:720px;width:300px;height:300px">
+<img class="veg" src="a/i/banana.webp" style="left:1330px;top:560px;width:240px;height:240px">
+<img class="veg" src="a/i/tomato.webp" style="left:1440px;top:780px;width:280px;height:280px">
+<img class="veg" src="a/i/apple.webp" style="left:1560px;top:640px;width:190px;height:190px">
+<img class="veg" src="a/i/onion.webp" style="left:1210px;top:900px;width:220px;height:220px">
+<img class="veg" src="a/i/potato.webp" style="left:1380px;top:930px;width:220px;height:220px">
+<img class="veg" src="a/i/carrot.webp" style="left:1560px;top:930px;width:200px;height:200px">
+<img class="veg" src="a/i/chilli.webp" style="left:1660px;top:820px;width:130px;height:130px">
+
+<img class="veg" src="a/i/pumpkin.webp" style="left:1700px;top:1190px;width:300px;height:300px">
+<img class="veg" src="a/i/brinjal.webp" style="left:1930px;top:1180px;width:240px;height:240px">
+<img class="veg" src="a/i/mango.webp" style="left:2100px;top:1290px;width:220px;height:220px">
+<img class="veg" src="a/i/capsicum.webp" style="left:1560px;top:1300px;width:220px;height:220px">
+<img class="veg" src="a/i/grapes.webp" style="left:1880px;top:1340px;width:230px;height:230px">
+<img class="veg" src="a/i/peas.webp" style="left:1430px;top:1360px;width:180px;height:180px">
+<div class="abs card"><img class="qr" src="qr.png"><div class="scan">स्कैन करें, ऑर्डर करें</div></div>
+<div class="abs play"><svg width="110" height="110" viewBox="0 0 48 48"><path d="M8 4 L 40 24 L 8 44 Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M8 4 L 26 24 L 8 44" fill="none" stroke="#7ECB53" stroke-width="5" stroke-linejoin="round"/></svg><div><div class="t1">Get it on</div><div class="t2">Google Play</div></div></div>
+
+<div class="abs bar"><div class="l">ताज़ी सब्ज़ी · फल · प्याज़-आलू</div><div class="r">rozbazaar.shop</div></div>
+</body></html>
